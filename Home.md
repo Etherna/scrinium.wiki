@@ -22,7 +22,7 @@ integrate MongODM with Asp.NET Core, and register its components inside Asp.NET'
 * `MongODM.Hangfire`
 integrate MongODM with [Hangfire](https://www.hangfire.io/), using [Hangfire.Mongo](https://github.com/sergeyzwezdin/Hangfire.Mongo) as Hangfire's data storage. Implements `ITaskRunner` and offer a default asynchronous task executor system
 * `ExecutionContext`  
-component developed as independent utility for create accessible static context inside of async method invocations. Used specially with serialization, due to lack of possibility to pass custom values to descendant serializers. Please se [[ExecutionContext]] page for more information
+component developed as independent utility for create accessible static context inside of async method invocations. Used specially with serialization, due to lack of possibility to pass custom values to descendant serializers. Please see [[ExecutionContext]] page for more information
 
 ## Installation
 
