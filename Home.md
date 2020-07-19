@@ -1,6 +1,6 @@
 # MongODM Documentation
 
-MongODM is a project under active development. We are still adding new features and changing interfaces. Documentation could so be partial or outdated.
+MongODM is a project under active development. We are still adding new features and changing interfaces. Documentation could be partial or outdated.
 
 In this documentation are reported only topics directly related to MongODM.
 
@@ -20,16 +20,17 @@ contains core business of MongODM. Here is implemented all the logic, agnostic f
 * `MongODM.AspNetCore`  
 integrate MongODM with Asp.NET Core, and register its components inside Asp.NET's default dependency system. It's the package to way if you want to use MongODM with Asp.NET Core
 * `MongODM.Hangfire`
-integrate MongODM with [Hangfire](https://www.hangfire.io/), using [Hangfire.Mongo](https://github.com/sergeyzwezdin/Hangfire.Mongo) as Hangfire's data storage. Implements `ITaskRunner` and offer a default asynchronous task executor system
+integrate MongODM with [Hangfire](https://www.hangfire.io/), using [Hangfire.Mongo](https://github.com/sergeyzwezdin/Hangfire.Mongo) as Hangfire's data storage. Implements the task runner interface, and offer a default asynchronous task executor system
 * `ExecutionContext`  
 component developed as independent utility for create accessible static context inside of async method invocations. Used specially with serialization, due to lack of possibility to pass custom values to descendant serializers. Please see [[ExecutionContext]] page for more information
 
-## Installation
+# Index of contents
 
-Asp.Net
+Usage documentation:
 
-## Configuration
+* [[First steps]]: follow this guide for start with a sample project
+* [[Model restrictions]]: list of rules to follow creating Domain Models
 
-### Startup
+Implementation details:
 
-### DbContext
+* [[ExecutionContext]]
