@@ -1,5 +1,3 @@
-# Packages and feeds
-
 MongODM packages are published on different nuget feeds:
 
 * Official public releases are published on [Nuget.org](https://www.nuget.org/profiles/etherna)
