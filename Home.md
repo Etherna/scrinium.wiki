@@ -17,6 +17,9 @@ Usage documentation:
 * [[CRUD operations]]: how to use basic operations on DB
 * [[Migrations]]: how to handle migrations between document schemes
 
-Implementation details:
+Component details:
 
+* [[Collection repository]]
+* [[DbContext]]
 * [[ExecutionContext]]
+* [[GridFS repository]]
