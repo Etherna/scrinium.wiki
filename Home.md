@@ -13,6 +13,9 @@ Usage documentation:
 * [[Packages and feeds]]: list of nuget packages and feeds
 * [[First steps]]: follow this guide for start with a sample project
 * [[Model restrictions]]: list of rules to follow creating Domain Models
+* [[Model relations]]: how to use model relations and document denormalization
+* [[CRUD operations]]: how to use basic operations on DB
+* [[Migrations]]: how to handle migrations between document schemes
 
 Implementation details:
 
