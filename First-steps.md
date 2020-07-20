@@ -85,6 +85,43 @@ Our `Cat` class heritage from `EntityModelBase<string>` specific so to have a `s
 
 For this very easy sample, our domain models are completed.
 
+### DbContext
+
+The database context is a provider of repositories that administrate data management around a domain defined boundary. Each repository works directly only with Entity models, so every CRUD operation can be performed with models owning an Id.
+
+Each database context has to heritage from `DbContext` abstract class, which implement the `IDbContext` interface. Naming of database context is arbitrary to application, but is advised that it describes the domain boundary. Using of an interface exposing the domain repositories is not mandatory, but also this advised for be used with Dependency Injection systems, and MongODM support this.
+
+So let's add interface and class implementing our database context, describing domain boundary of our sample application:
+
+```csharp
+public interface ISampleDbContext
+{
+    ICollectionRepository<Cat, string> Cats { get; }
+}
+```
+
+```csharp
+public class SampleDbContext : DbContext, ISampleDbContext
+{
+    public SampleDbContext(
+        IDbDependencies dependencies,
+        DbContextOptions<SampleDbContext> options)
+        : base(dependencies, options)
+    { }
+
+    public ICollectionRepository<Cat, string> Cats { get; } = new CollectionRepository<Cat, string>("cats");
+
+    protected override IEnumerable<IModelMapsCollector> ModelMapsCollectors { get; }
+}
+```
+
+The interface `ISampleDbContext` exposes the property `ICollectionRepository<Cat, string> Cats { get; }`. It is a [[Collection repository]] for the model type `Cat`, which implements a `string` Id. It is a collection of cats, so it's named `Cats`, and is readonly.
+
 ### Startup
 
-### DbContext
+In our sample solution we have to configure several components. By design they are very decoupled, an advantage is that they are interchangeable with others provided by users, a disadvantage is that we have to configure each one of them.
+
+
+### Model mapping
+
+## Usage
