@@ -1,5 +1,3 @@
-# First steps
-
 Let see how to start to use quickly MongODM with default configurations on an Asp.NET Core project running a local MongoDB Server instance.  
 You can also find sample projects [here](https://github.com/Etherna/mongodm/tree/master/samples).
 
@@ -54,12 +52,38 @@ public abstract class EntityModelBase<TKey> : ModelBase, IEntityModel<TKey>
     public virtual void DisposeForDelete() { }
 }
 ```
+
 `ModelBase` is a relative simple class. It implements `IModel` with its required property `IDictionary<string, object> ExtraElements`, and it's declared as abstract because its only base for other models, but already here we can note 2 important things:
 
 * Every property and methods in our models have to be declared `virtual`. This because MongODM make use of [Proxy pattern](https://en.wikipedia.org/wiki/Proxy_pattern) implemented with [Castle.Core](http://www.castleproject.org/) for perform several actions.
 * Every property that have to be writable by serializer must have a setter, but it can be also non pubblic. Currently only `protected` and `public` declarations are supported, but in future also `private` will be available [MODM-23](https://etherna.atlassian.net/browse/MODM-23)
 
-`EntityModelBase<TKey>` instead exposes more things. 
+`EntityModelBase<TKey>` instead exposes more things. At first it implements `IEntityModel<TKey>` which heritage `IModel`, so we can directly heritage from `ModelBase` for avoid to repeat `ExtraElements` declaration.  
+Moreover this class exposes two ne properties: `TKey Id { get; protected set; }` and `DateTime CreationDateTime { get; protected set; }`. Both of them are virtual and have protected setters. Id is of generic type `TKey`, so each entity model will be able to use the preferred type. `CreationDateTime` is instantiated with current date/time in constructor, but `Id` isn't. In fact, Id will be automatically set by MongoDB drivers when model will be created as a document in db, if a value hasn't been set. It's used reflection in this operation, so also not public setter is fine.  
+The method `void DisposeForDelete() { }` is invoked whenever the model is required for deletion from db, and its references have to be removed from other objects that still remain, but will be probably removed in future releases for be replaced with an easier an autonomous way. It can be empty here.
+
+At this point, we can start to create effective domain models. I love cats, so in this sample we will implement a really simple archive of cats.
+
+```csharp
+public class Cat : EntityModelBase<string>
+{
+    public Cat(string name, DateTime birthday)
+    {
+        Name = name;
+        Birthday = birthday;
+    }
+    protected Cat() { }
+
+    public virtual int Age => (int)((DateTime.Now - Birthday).TotalDays / 365);
+    public virtual DateTime Birthday { get; protected set; }
+    public virtual string Name { get; protected set; }
+}
+```
+
+Our `Cat` class heritage from `EntityModelBase<string>` specific so to have a `string Id`. After this, a `public` constructor take a name and a birthday date for create a consistence new instance of a Cat, but a `protected` empty constructor is also declared. This is needed because when serializator will try to read the model from a document, it also will need a way for create a new `Cat` instance able to be filled with retrieved data. The empty constructor gives this way.  
+`Birthday` and `Name` properties don't have nothing of special, but `Age` property is missing of a setter. Because of this, by default serializer will ignore to report it on serialized documents.
+
+For this very easy sample, our domain models are completed.
 
 ### Startup
 
