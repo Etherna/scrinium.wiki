@@ -132,11 +132,40 @@ Now we are going to create our first model map. Model maps are descriptors used 
 
 MongODM uses the serialization system provided by the official MongoDB's C# drivers, so it does an estense use of model mapping ([class mapping](https://mongodb.github.io/mongo-csharp-driver/2.0/reference/bson/mapping/) in MongoDB's jargon). Each model has to register a base model map, and this model map is handled with specific serializers implementing MongODM's features. Luckily, these kind of registrations are managed by MongODM, what we have to do is to create a `ModelMapsCollector` for each model type (or logical group of types), and inside of them we will define how to serialize the full model, and optionally all it's summary versions used for denormalization references.
 
-Is not mandatory to have different model maps collectors, but this can help to keep model map definitions organized. Also, in this sample we will not use summary reference with denormalization features, so we will have only to register containers with simple definition of basic model maps.
+Is not mandatory to have different model maps collectors, but this can help to keep model map definitions organized. Let's add these classes to our project:
 
-Let's add these classes to our project:
+```csharp
+class ModelBaseMap : IModelMapsCollector
+{
+    public void Register(IDbContext dbContext)
+    {
+        dbContext.DocumentSchemaRegister.RegisterModelSchema<ModelBase>("1.0.0");
 
+        dbContext.DocumentSchemaRegister.RegisterModelSchema<EntityModelBase<string>>("1.0.0",
+            modelMap =>
+            {
+                modelMap.AutoMap();
 
+                modelMap.IdMemberMap.SetSerializer(new StringSerializer(BsonType.ObjectId))
+                                    .SetIdGenerator(new StringObjectIdGenerator());
+            });
+    }
+}
+```
+
+```csharp
+class CatMap : IModelMapsCollector
+{
+    public void Register(IDbContext dbContext)
+    {
+        dbContext.DocumentSchemaRegister.RegisterModelSchema<Cat>("1.0.0");
+    }
+}
+```
+
+The class `ModelBaseMap` contains model maps for `ModelBase` and `EntityModelBase<string>`. These two types are in fact the base models of `Cat`. `IModelMapsCollector` require implementation for method `void Register(IDbContext dbContext)`, here are registered our models maps. The parameter `dbContext`is relative to current dbContext where we are going to register maps, and can be useful for access to different dependencies.
+
+Registration has to be done with `DocumentSchemaRegister`, it is a transient instance of a register containing all schemes used into the current database context. We have to invoke the `RegisterModelSchema<TModel>()` method.
 
 ### Startup
 
