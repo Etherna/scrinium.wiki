@@ -94,7 +94,7 @@ Each database context has to heritage from `DbContext` abstract class, which imp
 So let's add interface and class implementing our database context, describing domain boundary of our sample application:
 
 ```csharp
-public interface ISampleDbContext
+public interface ISampleDbContext : IDbContext
 {
     ICollectionRepository<Cat, string> Cats { get; }
 }
@@ -115,13 +115,23 @@ public class SampleDbContext : DbContext, ISampleDbContext
 }
 ```
 
-The interface `ISampleDbContext` exposes the property `ICollectionRepository<Cat, string> Cats { get; }`. It is a [[Collection repository]] for the model type `Cat`, which implements a `string` Id. It is a collection of cats, so it's named `Cats`, and is readonly.
+The interface `ISampleDbContext` heritages from `IDbContext`, so injecting it we will have directly access to methods implemented by db context. It exposes also the property `ICollectionRepository<Cat, string> Cats { get; }`. It is a [[Collection repository]] for the model type `Cat`, which implements a `string` Id. It is a collection of cats, so it's named `Cats`, and is readonly.
+
+The class `SampleDbContext` heritages from `DbContext` and implements `ISampleDbContext`. The constructor takes two arguments:
+
+* `IDbDependencies dependencies` inject all the required dependencies for `DbContext`. They are injected for be compliant to Dependency Injection pattern requirements, but they are also grouped into this type for avoid to have a long list of passed arguments
+* `DbContextOptions<SampleDbContext> options` are the options for the database context. They are optional here, but have to be passed to the base constructor. Injecting it we can take advantage of the dependency injection system and group all configuration on Startup file, but it is not mandatory. The generic type has the same type of the database context class, and it's used for differentiate different options for different contexts.
+
+The collection repository here is instantiate with `new CollectionRepository<Cat, string>("cats")`, which take the name of the collection on db as parameter, or an instance of `CollectionRepositoryOptions<TModel>` with more options.
+
+The overridden property `IEnumerable<IModelMapsCollector> ModelMapsCollectors { get; }` is necessary, and will enumerate all our model maps collectors that have to be registered, and that will describe how data will have to be serialized in documents. Keep it uninitialized for now.
+
+### Model mapping
+
+Now we are going to create our first model map. Model maps are descriptors used by serializators for understand how a model has to be treated when it has to be wrote or read on documents.
 
 ### Startup
 
 In our sample solution we have to configure several components. By design they are very decoupled, an advantage is that they are interchangeable with others provided by users, a disadvantage is that we have to configure each one of them.
-
-
-### Model mapping
 
 ## Usage
