@@ -20,6 +20,13 @@ Usage documentation:
 Component details:
 
 * [[Collection repository]]
+* [[DbCache]]
 * [[DbContext]]
+* [[DbMaintainer]]
+* [[DbMigrationManager]]
+* [[DocumentSchemaRegister]]
 * [[ExecutionContext]]
 * [[GridFS repository]]
+* [[ProxyGenerator]]
+* [[RepositoryRegister]]
+* [[SerializerModifierAccessor]]
