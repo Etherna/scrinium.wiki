@@ -130,6 +130,14 @@ The overridden property `IEnumerable<IModelMapsCollector> ModelMapsCollectors { 
 
 Now we are going to create our first model map. Model maps are descriptors used by serializators for understand how a model has to be treated when it has to be wrote or read on documents.
 
+MongODM uses the serialization system provided by the official MongoDB's C# drivers, so it does an estense use of model mapping ([class mapping](https://mongodb.github.io/mongo-csharp-driver/2.0/reference/bson/mapping/) in MongoDB's jargon). Each model has to register a base model map, and this model map is handled with specific serializers implementing MongODM's features. Luckily, these kind of registrations are managed by MongODM, what we have to do is to create a `ModelMapsCollector` for each model type (or logical group of types), and inside of them we will define how to serialize the full model, and optionally all it's summary versions used for denormalization references.
+
+Is not mandatory to have different model maps collectors, but this can help to keep model map definitions organized. Also, in this sample we will not use summary reference with denormalization features, so we will have only to register containers with simple definition of basic model maps.
+
+Let's add these classes to our project:
+
+
+
 ### Startup
 
 In our sample solution we have to configure several components. By design they are very decoupled, an advantage is that they are interchangeable with others provided by users, a disadvantage is that we have to configure each one of them.
