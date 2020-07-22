@@ -163,9 +163,15 @@ class CatMap : IModelMapsCollector
 }
 ```
 
-The class `ModelBaseMap` contains model maps for `ModelBase` and `EntityModelBase<string>`. These two types are in fact the base models of `Cat`. `IModelMapsCollector` require implementation for method `void Register(IDbContext dbContext)`, here are registered our models maps. The parameter `dbContext`is relative to current dbContext where we are going to register maps, and can be useful for access to different dependencies.
+The class `ModelBaseMap` contains model maps for `ModelBase` and `EntityModelBase<string>`. These two types are in fact the base models of `Cat`. `IModelMapsCollector` require implementation for method `void Register(IDbContext dbContext)`, here are registered our models maps. The parameter `dbContext`is relative to current dbContext where we are going to register maps, and can be useful for access to different dependencies during registrations.
 
-Registration has to be done with `DocumentSchemaRegister`, it is a transient instance of a register containing all schemes used into the current database context. We have to invoke the `RegisterModelSchema<TModel>()` method.
+Registration has to be done with `DocumentSchemaRegister`, it is a transient instance of a register containing all schemes used into the current database context. We have to invoke the `RegisterModelSchema<TModel>()` method. The generic argument describes the type that we are going to register.
+
+The first (or only) parameter is the first application version (expressed in [Semantic Versioning](https://semver.org/)) that support that schema. This is important because the current application version is saved within the document, so reading it we can reach the correct model mapping knowing how model data is currently serialized into the document. And this avoids to have to align all documents to current schema (Yippee, one big point for documental!). Here is reported `"1.0.0"` because we are assuming that our sample application will have this default assembly version.
+
+The second and optional parameter is the definition of the model map. Currently it's used the MongoDB's `BsonClassMap` implementation, in future probably will be provided a custom one. If a model map is not configured, by default it's created one with the only invocation of `modelMap.AutoMap();`. For more information on how to use `BsonClassMap`, we link here the [official documentation](https://mongodb.github.io/mongo-csharp-driver/2.0/reference/bson/mapping/) about it.
+
+On the second collector `CatMap` we are simply mapping the model `Cat` using the default `AutoMap()` method provided by `BsonClassMap`.
 
 ### Startup
 
