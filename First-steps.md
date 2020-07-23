@@ -215,4 +215,10 @@ services.UseMongODM<HangfireTaskRunner, ModelBase>()
     .AddDbContext<ISampleDbContext, SampleDbContext>();
 ```
 
+Here we are using cascade configuration for set our MongODM environment. With `UseMongODM` we are configuring global settings. First generic parameter pass the type of the async task runner to use. We are using Hangfire, so we have to pass the imported `HangfireTaskRunner` type. The second parameter our lowest model base type. It's needed because of this [CSHARP-3154](https://jira.mongodb.org/browse/CSHARP-3154).
+
+The method `AddDbContext<ISampleDbContext, SampleDbContext>()` instead register our database context and its interface into the dependency injection system. Currently only one database contexts are supported at time ([MODM-18](https://etherna.atlassian.net/browse/MODM-18)), but in future we will be able to configure more.
+
 ## Usage
+
+We have configured now our MongODM environment. We can start to develop a simple application.
