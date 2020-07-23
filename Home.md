@@ -30,3 +30,4 @@ Component details:
 * [[ProxyGenerator]]
 * [[RepositoryRegister]]
 * [[SerializerModifierAccessor]]
+* [[TaskRunner]]
