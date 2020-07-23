@@ -173,8 +173,46 @@ The second and optional parameter is the definition of the model map. Currently 
 
 On the second collector `CatMap` we are simply mapping the model `Cat` using the default `AutoMap()` method provided by `BsonClassMap`.
 
+Now we can go back to our dbContext and update the property `ModelMapsCollectors` as follows:
+
+```csharp
+protected override IEnumerable<IModelMapsCollector> ModelMapsCollectors =>
+    new IModelMapsCollector[]
+    {
+        new ModelBaseMap(),
+        new CatMap()
+    };
+```
+
 ### Startup
 
-In our sample solution we have to configure several components. By design they are very decoupled, an advantage is that they are interchangeable with others provided by users, a disadvantage is that we have to configure each one of them.
+Now it's time to register MongODM components into our project. By design MongoDB's components are very decoupled, an advantage of this is that they are interchangeable with others provided by users, but a disadvantage is that we have to configure each one of them. Probably in future this will be simplified ([MODM-54](https://etherna.atlassian.net/browse/MODM-54)).
+
+In our `Startup` class we have the method `ConfigureServices(IServiceCollection services)` where we can register components to the dependency injection system.
+
+Let's start configuring Hangfire, the asynchronous task manager, with its storage layer set to MongoDB with the library `Hangfire.Mongo`. We refer to respective documentations for details on how to configure them: [Hangfire docs](https://docs.hangfire.io/en/latest/), [Hangfire.Mongo docs](https://github.com/sergeyzwezdin/Hangfire.Mongo).
+
+For configuring Hangfire with Asp.Net Core we have also to add the package [Hangfire.AspNetCore](https://www.nuget.org/packages/Hangfire.AspNetCore/) to our project. After have done this, add this code to the configuration method:
+
+```csharp
+services.AddHangfire(options =>
+{
+    options.UseMongoStorage("mongodb://localhost/localHangfireDb", new MongoStorageOptions
+    {
+        MigrationOptions = new MongoMigrationOptions
+        {
+            MigrationStrategy = new MigrateMongoMigrationStrategy(),
+            BackupStrategy = new CollectionMongoBackupStrategy()
+        }
+    });
+});
+```
+
+After have configured Hangfire, we can configure MongODM adding this code to the same method:
+
+```csharp
+services.UseMongODM<HangfireTaskRunner, ModelBase>()
+    .AddDbContext<ISampleDbContext, SampleDbContext>();
+```
 
 ## Usage
