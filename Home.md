@@ -16,6 +16,7 @@ Usage documentation:
 * [[Model relations]]: how to use model relations and document denormalization
 * [[CRUD operations]]: how to use basic operations on DB
 * [[Migrations]]: how to handle migrations between document schemes
+* [[Database Seeding]]: how to initially populate the database
 
 Component details:
 
