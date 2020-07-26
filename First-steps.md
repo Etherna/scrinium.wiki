@@ -1,7 +1,9 @@
-Let see how to start to use quickly MongODM with default configurations on an Asp.NET Core project running a local MongoDB Server instance.  
-You can also find sample projects [here](https://github.com/Etherna/mongodm/tree/master/samples).
+Let see how to start to use MongODM with default configurations on an Asp.NET Core project running a local MongoDB Server instance.  
+You can also find a copy of this sample project [here](https://github.com/Etherna/mongodm/tree/dev/samples).
 
 ## Installation
+
+As first thing we have to create a new Asp.Net Core project. We will choose the template "Web Application" with support for Razor Pages. From here we can start to work on our application.
 
 MongODM is available as a NuGet packages. By default we will use `MongODM.AspNetCore` and `MongODM.Hangfire` for integration respectively with Asp.NET Core and [Hangfire](https://www.hangfire.io/) task runner.
 
@@ -221,4 +223,135 @@ The method `AddDbContext<ISampleDbContext, SampleDbContext>()` instead register 
 
 ## Usage
 
-We have configured now our MongODM environment. We can start to develop a simple application.
+We have configured now our MongODM environment. We can start to develop a simple application with it. From our Asp.Net Core application template, go to replace the view file `Index.cshtml` with this:
+
+```html
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Home page";
+}
+
+<div class="row">
+    <div class="col-md-4">
+        <form method="post">
+            <div class="form-group">
+                <label asp-for="Input.Name"></label>
+                <input asp-for="Input.Name" class="form-control" />
+                <span asp-validation-for="Input.Name" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Input.Birthday"></label>
+                <input asp-for="Input.Birthday" class="form-control" />
+                <span asp-validation-for="Input.Birthday" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary">Add cat</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-md-6 col-md-offset-2">
+        <section>
+            <h4>List of cats</h4>
+            <form method="post">
+                <div>
+                    @foreach (var cat in Model.Cats)
+                    {
+                        <p>
+                            <label asp-for="@cat.Name"></label>
+                            <input asp-for="@cat.Name" disabled />
+                            <label asp-for="@cat.Birthday"></label>
+                            <input asp-for="@cat.Birthday" type="date" disabled />
+                            <button type="submit" class="btn btn-link" asp-page-handler="Remove" asp-route-id="@cat.Id">X</button>
+                        </p>
+                    }
+                </div>
+            </form>
+        </section>
+    </div>
+</div>
+```
+
+and the `IndexModel` class in `Index.cshtml.cs` with this:
+
+```csharp
+public class IndexModel : PageModel
+{
+    // Models.
+    public class InputModel
+    {
+        [Required]
+        [DataType(DataType.Date)]
+        public DateTime Birthday { get; set; }
+
+        [Required]
+        public string Name { get; set; }
+    }
+
+    // Fields.
+    private readonly ISampleDbContext sampleDbContext;
+
+    // Constructor.
+    public IndexModel(ISampleDbContext sampleDbContext)
+    {
+        this.sampleDbContext = sampleDbContext;
+    }
+
+    // Properties.
+    public List<Cat> Cats { get; } = new List<Cat>();
+
+    [BindProperty]
+    public InputModel Input { get; set; }
+
+    // Methods.
+    public async Task<IActionResult> OnGetAsync()
+    {
+        await LoadCats();
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostAsync()
+    {
+        await LoadCats();
+
+        if (!ModelState.IsValid)
+            return Page();
+
+        var cat = new Cat(Input.Name, Input.Birthday);
+        await sampleDbContext.Cats.CreateAsync(cat);
+
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostRemoveAsync(string id)
+    {
+        await sampleDbContext.Cats.DeleteAsync(id);
+
+        return RedirectToPage();
+    }
+
+    // Private helpers.
+    private async Task LoadCats()
+    {
+        var cats = await sampleDbContext.Cats.QueryElementsAsync(elements =>
+            elements.ToListAsync());
+
+        Cats.AddRange(cats);
+    }
+}
+```
+
+Here we will not concentrate on how Asp.Net Core pages works, let see how MongODM is involved.
+
+From `IndexModel` constructor we are injecting an `ISampleDbContext sampleDbContext` instance. This is configured by a singleton in our application. So the constructor saves it as a field.
+
+From methods `OnGetAsync()` and `OnPostAsync()` the method `LoadCatsAsync()`. This uses our database context for access to `Cats` repository, and run a LINQ query on repository elements, ending with `ToListAsync()`. This will return asynchronously all the cats on db. Our cats from database are so added to the `Cats` list outgoing to the view.
+
+On method `OnPostAsync()` we can also see how to create a new entity. We simply are going to create a `new Cat(Input.Name, Input.Birthday)` instance, and this is passed to `CreateAsync(cat)` method on `Cats` repository.
+
+The last method `OnPostRemoveAsync(string id)` is even simpler, because we have only to invoke method `DeleteAsync(id)` from the repository.
+
+This was simply an "Hello world" on how to start to work with MongODM. Source code is available in repository, and this is the final result:
+
+[[img/first-steps/result.png]]
