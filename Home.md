@@ -18,6 +18,19 @@ Usage documentation:
 * [[Migrations]]: how to handle migrations between document schemes
 * [[Database Seeding]]: how to initially populate the database
 
+Custom serializers:
+
+* [[DictionarySerializer]]
+* [[EnumerableSerializer]]
+* [[ExtendedClassMapSerializer]]
+* [[ExtraElementsSerializer]]
+* [[GeoPointSerializer]]
+* [[HexToBinaryDataSerializer]]
+* [[ReadOnlyDictionarySerializer]]
+* [[ReferenceSerializer]]
+* [[ReferenceSerializerAdapter]]
+* [[ReferenceSerializerSwitch]]
+
 Component details:
 
 * [[Collection repository]]
