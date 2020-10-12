@@ -1,4 +1,4 @@
-MongODM make use of several different components, and these have to be constructed. Despite it's always possibile to construct them manually, the simpliest way is to make use of dependency injection systems for authomatize these processes. MongODM support native Asp.NET Core dependency injection system out of the box.
+MongODM make use of several different components, and these have to be initialized. Despite it's always possible to construct them manually, the simpliest way is to make use of dependency injection systems for authomatize these processes. MongODM support native Asp.NET Core dependency injection system out of the box.
 
 Here we assume that we are using Asp.NET Core for our application, and it's so available a `Startup` class exposing configuration methods.
 
@@ -9,7 +9,7 @@ There are different way for initialize the system, according to the degree of cu
 * `MongODM.Hangfire` integrate MongODM with [Hangfire](https://www.hangfire.io/) and implements a task runner that use it for handle jobs
 * `MongODM` simplify configuration using by default both `MongODM.AspNetCore` and `MongODM.Hangfire`
 
-First package is always included, others are optional. In this guide we will propose two configuration way, both using Asp.NET Core and Hangfire, but first is the easier, using `MongODM` package that simplify the process, second instead is implemented with `MongODM.AspNetCore` and `MongODM.Hangfire` packages, where Hangfire could be replaced with any other task runner implementation.
+`MongODM.Core` is always included, others are optional. In this guide we will propose two configuration way, both using Asp.NET Core and Hangfire, but first is the easier, using `MongODM` package that simplify the process, second instead is implemented with `MongODM.AspNetCore` and `MongODM.Hangfire` packages, where Hangfire could be replaced with any other task runner implementation.
 
 # Use MongODM package
 
@@ -34,7 +34,7 @@ This method configure MongODM and Hangfire components with our environemnt. It h
 
 The generic parameter represent our lowest model base type in domain. It's needed because of this issue on MongoDB's official drivers [CSHARP-3154](https://jira.mongodb.org/browse/CSHARP-3154). Here we assume to have a common base model in domain of type `ModelBase`.
 
-On how to add configuration for one or more dbContexts we refer to successive paragraph.
+On how to add configuration for one or more dbContexts we refer to a successive paragraph.
 
 # Use MongODM.AspNetCore and MongODM.Hangfire packages
 
@@ -61,7 +61,7 @@ In application's `Startup` class we register components to the dependency inject
 services.UseMongODM<HangfireTaskRunner, ModelBase>();
 ```
 
-This method configure MongODM components with our environemnt. There are also two generic parameters passed to it.
+This method configure MongODM components with our environment. There are also two generic parameters passed to it.
 
 The first parameter represent an implementation of `ITaskRunner` interface. It is the MongODM reference type for identify how to handle execution of asynchronous tasks. Any implementation of that interface is valid, in this case `HangfireTaskRunner` implements it for Hangfire.
 
@@ -87,7 +87,7 @@ services.AddHangfire(options =>
 
 Details on this configuration are demanded to official [Hangfire documentation](https://docs.hangfire.io/en/latest/getting-started/aspnet-core-applications.html), and to [Hangfire.Mongo GitHub](https://github.com/sergeyzwezdin/Hangfire.Mongo) page.
 
-On how to add configuration for one or more dbContexts we refer to successive paragraph.
+On how to add configuration for one or more dbContexts we refer to a successive paragraph.
 
 # Add DbContexts
 
@@ -104,7 +104,7 @@ services.UseMongODMWithHangfire<ModelBase>()
 
 The method `AddDbContext<ISampleDbContext, SampleDbContext>()` register our database context and its interface into the dependency injection system. Also its variant without interface is available `AddDbContext<SampleDbContext>()`. It takes also an optional parameter:
 
-* `Action<DbContextOptions<SampleDbContext>> dbContextConfig`: this action permits to configure options specific to this DbContext of type SampleDbContext
+* `Action<DbContextOptions<SampleDbContext>> dbContextConfig`: this action permits to configure options specific to this DbContext of type `SampleDbContext`
 
 ## DbContextOptions
 
@@ -117,9 +117,9 @@ The connection string to MongoDB database instance
 * `string DbName  { get; }`  
 A readonly property that read database name from provided connection string
 * `string DbOperationsCollectionName { get; set; }`  
-Internal collection name, used for keep trace of operations performed by MongODM on database
+Internal collection name, used for keep track of operations performed by MongODM on database
 * `string Identifier { get; set; }`  
-Database context internal identifier. Used for keep trace of performed operations
+Database context internal identifier. Used for keep track of performed operations
 
 # Hangfire configuration
 
