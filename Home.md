@@ -12,6 +12,7 @@ Usage documentation:
 
 * [[Packages and feeds]]: list of nuget packages and feeds
 * [[First steps]]: follow this guide for start with a sample project
+* [[Startup configuration]]: how to configure components with Asp.NET Startup class
 * [[Model restrictions]]: list of rules to follow creating Domain Models
 * [[Model relations]]: how to use model relations and document denormalization
 * [[CRUD operations]]: how to use basic operations on DB
