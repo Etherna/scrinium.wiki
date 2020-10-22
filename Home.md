@@ -16,7 +16,7 @@ Usage documentation:
 * [[Model restrictions]]: list of rules to follow creating Domain Models
 * [[Model relations]]: how to use model relations and document denormalization
 * [[CRUD operations]]: how to use basic operations on DB
-* [[Admin page]]: how to configure and use the administration page
+* [[Admin dashboard]]: how to configure and use the administration dashboard
 * [[Migrations]]: how to handle migrations between document schemes
 * [[Database Seeding]]: how to initially populate the database
 

@@ -24,7 +24,7 @@ PM> Install-Package MongODM
 In application's `Startup` class we register components to the dependency injection system with the method `ConfigureServices(IServiceCollection services)`. Add this code to the method:
 
 ```csharp
-services.UseMongODMWithHangfire<ModelBase>();
+services.AddMongODMWithHangfire<ModelBase>();
 ```
 
 This method configure MongODM and Hangfire components with our environemnt. It has optional parameters. By default this configuration uses a local running instance of MongoDB, but can be configured otherwise:
@@ -95,10 +95,10 @@ With MongODM we can organize information in database contexts, builded on concep
 
 With this sample we assume to have a DbContext called `SampleDbContext` that implements `ISampleDbContext` interface. The interface is optional, but its use can simplify testing operations with dependency injection.
 
-Registration of domain contexts are performed with cascade style on MongODM configuration. In `ConfigureServices(IServiceCollection services)` method identify where we have configured MongODM, for example using `UseMongODMWithHangfire`, and add this code:
+Registration of domain contexts are performed with cascade style on MongODM configuration. In `ConfigureServices(IServiceCollection services)` method identify where we have configured MongODM, for example using `AddMongODMWithHangfire`, and add this code:
 
 ```csharp
-services.UseMongODMWithHangfire<ModelBase>()
+services.AddMongODMWithHangfire<ModelBase>()
     .AddDbContext<ISampleDbContext, SampleDbContext>();
 ```
 
@@ -132,3 +132,7 @@ app.UseHangfireServer();
 ```
 
 It can be added at top of method, or after other calls. With simple applications it should be not a problem, but in general with this method the invoke order is important. For more information on how to configure it, look at [Asp.NET Core documentation](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-3.1)
+
+# Admin dashboard configuration
+
+For instructions on how to configure the admin dashboard, look at its dedicated page: [[Admin dashboard]].

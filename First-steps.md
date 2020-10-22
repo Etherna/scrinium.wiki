@@ -192,13 +192,13 @@ Now it's time to register MongODM components into our project. By design MongoDB
 In our `Startup` class we have the method `ConfigureServices(IServiceCollection services)` where we can register components to the dependency injection system. We will use here the simplest configuration with default components, so add this code to the method:
 
 ```csharp
-services.UseMongODMWithHangfire<ModelBase>()
+services.AddMongODMWithHangfire<ModelBase>()
     .AddDbContext<ISampleDbContext, SampleDbContext>();
 ```
 
 Here we are using cascade configuration for set our MongODM environment with Hangfire. This configuration will use a local running instance of MongoDB.
 
-With `UseMongODMWithHangfire` we are configuring global settings. The generic parameter represent our lowest model base type, it's needed because of this issue on MongoDB's official drivers [CSHARP-3154](https://jira.mongodb.org/browse/CSHARP-3154).
+With `AddMongODMWithHangfire` we are configuring global settings. The generic parameter represent our lowest model base type, it's needed because of this issue on MongoDB's official drivers [CSHARP-3154](https://jira.mongodb.org/browse/CSHARP-3154).
 
 The method `AddDbContext<ISampleDbContext, SampleDbContext>()` instead register our database context and its interface into the dependency injection system. Currently only one database contexts are supported at time ([MODM-18](https://etherna.atlassian.net/browse/MODM-18)), but in future we will be able to configure more.
 
@@ -210,7 +210,37 @@ Into `Startup` class find the method `Configure(IApplicationBuilder app)` (it co
 app.UseHangfireServer();
 ```
 
-It can be added at top of method, or after other calls. With simple applications it should be not a problem, but in general here invoke position is important. For more information on how to configure this method, look at [Asp.NET Core documentation](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-3.1)
+It can be added just before `app.UseEndpoints(...)` or where you prefer, but pay attention because here invoke position is important. For more information on how to configure this method, look at [Asp.NET Core documentation](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-3.1)
+
+Optionally you can also add this method call for enable Hangfire's Dashboard:
+
+```csharp
+app.UseHangfireDashboard();
+```
+
+For more info we refer to Hangfire's documentation.
+
+## Optional: Admin dashboard
+
+Optionally we can also use a default administration dashboard for MongODM. We can add it importing in project the package `MongODM.AspNetCore.UI`:
+
+```
+PM> Install-Package MongODM.AspNetCore.UI
+```
+
+After this we have to add this line in method `ConfigureServices(IServiceCollection services)` for configure the dashbord options:
+
+```csharp
+services.AddMongODMAdminDashboard();
+```
+
+In `Configure(IApplicationBuilder app)` method we also need to add to the pipeline (if not already present) the Asp.NET's Authorization middleware. The dashboard use it for manage authorizations. It's advised to add it between `app.UseRouting()` and `app.UseEndpoints(...)` invokes:
+
+```csharp
+app.UseAuthorization();
+```
+
+At this point, we can easily find the dashboard routing our browser to the default path `/mongodm`.
 
 ## Usage
 
