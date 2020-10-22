@@ -58,7 +58,7 @@ PM> Install-Package Hangfire.AspNetCore
 In application's `Startup` class we register components to the dependency injection system with the method `ConfigureServices(IServiceCollection services)`. Add this code to the method:
 
 ```csharp
-services.UseMongODM<HangfireTaskRunner, ModelBase>();
+services.AddMongODM<HangfireTaskRunner, ModelBase>();
 ```
 
 This method configure MongODM components with our environment. There are also two generic parameters passed to it.
