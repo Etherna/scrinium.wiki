@@ -27,12 +27,9 @@ In application's `Startup` class we register components to the dependency inject
 services.AddMongODMWithHangfire<ModelBase>();
 ```
 
-This method configure MongODM and Hangfire components with our environemnt. It has optional parameters. By default this configuration uses a local running instance of MongoDB, but can be configured otherwise:
+This method configure MongODM and Hangfire components with our environemnt. It can take parameters for configure options. `Action<HangfireOptions>? configureHangfireOptions` permits to configure Hangfire, and `Action<MongODMOptions>? configureMongODMOptions` permits to configure MongODM. For details on options composition we refer to a next section.
 
-* `string hangfireConnectionString`: connection string for Hangfire on MongoDB instance
-* `MongoStorageOptions hangfireMongoStorageOptions`: storage options for Hangfire on MongoDB
-
-The generic parameter represent our lowest model base type in domain. It's needed because of this issue on MongoDB's official drivers [CSHARP-3154](https://jira.mongodb.org/browse/CSHARP-3154). Here we assume to have a common base model in domain of type `ModelBase`.
+The generic parameter instead represent our lowest model base type in domain. It's needed because of this issue on MongoDB's official drivers [CSHARP-3154](https://jira.mongodb.org/browse/CSHARP-3154). Here we assume to have a common base model in domain of type `ModelBase`.
 
 On how to add configuration for one or more dbContexts we refer to a successive paragraph.
 
@@ -61,11 +58,11 @@ In application's `Startup` class we register components to the dependency inject
 services.AddMongODM<HangfireTaskRunner, ModelBase>();
 ```
 
-This method configure MongODM components with our environment. There are also two generic parameters passed to it.
+This method configure MongODM components with our environment. It can take an optional `Action<MongODMOptions>? configureMongODMOptions` parameter for configure global MongODM options. For details on options composition we refer to a next section.
 
-The first parameter represent an implementation of `ITaskRunner` interface. It is the MongODM reference type for identify how to handle execution of asynchronous tasks. Any implementation of that interface is valid, in this case `HangfireTaskRunner` implements it for Hangfire.
+There are also two generic parameters passed to it. The first generic parameter represent an implementation of `ITaskRunner` interface. It is the MongODM reference type for identify how to handle execution of asynchronous tasks. Any implementation of that interface is valid, in this case `HangfireTaskRunner` implements it for Hangfire.
 
-The second parameter represent our lowest model base type in domain. It's needed because of this issue on MongoDB's official drivers [CSHARP-3154](https://jira.mongodb.org/browse/CSHARP-3154). Here we assume to have a common base model in domain of type `ModelBase`.
+The second generic parameter represent our lowest model base type in domain. It's needed because of this issue on MongoDB's official drivers [CSHARP-3154](https://jira.mongodb.org/browse/CSHARP-3154). Here we assume to have a common base model in domain of type `ModelBase`.
 
 We also need to configure Hangfire to work with our system. Because we are using MongoDB, automatically we assume that Hangfire will use it also as its own task execution storage. Exists a library that permits this, it's `Hangfire.Mongo` ([GitHub page](https://github.com/sergeyzwezdin/Hangfire.Mongo)) and it's automatically included with `MongODM.Hangfire`.
 
@@ -105,6 +102,23 @@ services.AddMongODMWithHangfire<ModelBase>()
 The method `AddDbContext<ISampleDbContext, SampleDbContext>()` register our database context and its interface into the dependency injection system. Also its variant without interface is available `AddDbContext<SampleDbContext>()`. It takes also an optional parameter:
 
 * `Action<DbContextOptions<SampleDbContext>> dbContextConfig`: this action permits to configure options specific to this DbContext of type `SampleDbContext`
+
+# Options
+
+## HangfireOptions
+
+This class is a wrapper for `Hangfire.Mongo` package configuration options. These are the exposed properties:
+
+* `string ConnectionString`: connection string for Hangfire on MongoDB instance
+* `MongoStorageOptions StorageOptions`: storage options for Hangfire on MongoDB
+
+By default it uses a local running instance of MongoDB.
+
+## MongODMOptions
+
+Options for MongODM configure global settings for the full running instance. It exposes these properties:
+
+* `string DbMaintenanceQueueName`: name of queue used by task runner for execute db maintenance tasks. By default it's configured to `"default"`
 
 ## DbContextOptions
 
