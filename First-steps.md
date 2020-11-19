@@ -131,25 +131,24 @@ The overridden property `IEnumerable<IModelMapsCollector> ModelMapsCollectors { 
 
 Now we are going to create our first model map. Model maps are descriptors used by serializators for understand how a model has to be treated when it has to be wrote or read on documents.
 
-MongODM uses the serialization system provided by the official MongoDB's C# drivers, so it does an estense use of model mapping ([class mapping](https://mongodb.github.io/mongo-csharp-driver/2.0/reference/bson/mapping/) in MongoDB's jargon). What we have to do is to create a `ModelMapsCollector` for each model type (or logical group of types), and inside of them we will define how to serialize the full model, and optionally all it's summary versions used for denormalizated references.
+MongODM uses the serialization system provided by the official MongoDB's C# drivers, so it does an estense use of model mapping ([class mapping](https://mongodb.github.io/mongo-csharp-driver/2.0/reference/bson/mapping/) in MongoDB's jargon). What we have to do is to create an instance of `IModelMapsCollector` for each model type (or logical group of types), and inside of them we will define how to serialize the models, and optionally all their summary versions used for denormalizated references.
 
-Is not mandatory to have different model maps collectors, but this can help to keep model map definitions organized. Let's add these classes to our project:
+Is not mandatory to have different model maps collectors, but this can help to keep model maps organized. Let's add these classes to our project:
 
 ```csharp
 class ModelBaseMap : IModelMapsCollector
 {
     public void Register(IDbContext dbContext)
     {
-        dbContext.DocumentSchemaRegister.RegisterModelSchema<ModelBase>("1.0.0");
+        dbContext.SchemaRegister.AddModelMapsSchema<ModelBase>("1252861f-82d9-4c72-975e-3571d5e1b6e6");
 
-        dbContext.DocumentSchemaRegister.RegisterModelSchema<EntityModelBase<string>>("1.0.0",
-            modelMap =>
-            {
-                modelMap.AutoMap();
+        dbContext.SchemaRegister.AddModelMapsSchema<EntityModelBase<string>>("81dd8b35-a0af-44d9-80b4-ab7ae9844eb5", modelMap =>
+        {
+            modelMap.AutoMap();
 
-                modelMap.IdMemberMap.SetSerializer(new StringSerializer(BsonType.ObjectId))
-                                    .SetIdGenerator(new StringObjectIdGenerator());
-            });
+            modelMap.IdMemberMap.SetSerializer(new StringSerializer(BsonType.ObjectId))
+                                .SetIdGenerator(new StringObjectIdGenerator());
+        });
     }
 }
 ```
@@ -159,16 +158,18 @@ class CatMap : IModelMapsCollector
 {
     public void Register(IDbContext dbContext)
     {
-        dbContext.DocumentSchemaRegister.RegisterModelSchema<Cat>("1.0.0");
+        dbContext.SchemaRegister.AddModelMapsSchema<Cat>("cd37bafa-a36d-4b1f-815a-deb50c49d030");
     }
 }
 ```
 
 The class `ModelBaseMap` contains model maps for `ModelBase` and `EntityModelBase<string>`. These two types are in fact the common base models for our domain. `IModelMapsCollector` require implementation of method `void Register(IDbContext dbContext)`, here our models maps are registered. The parameter `dbContext`is relative to current dbContext where we are going to register maps, and can be useful for access to different components during registrations.
 
-Registration has to be done with `DocumentSchemaRegister`, it is a transient instance of a register containing all schemes used into the current database context. We have to invoke the `RegisterModelSchema<TModel>()` method. The generic argument describes the type that we are going to register.
+Registration has to be done with `SchemaRegister`, it is a transient instance of a register containing all schemas used into the current database context. We have to invoke the `AddModelMapsSchema<TModel>()` method for add a new model maps schema. The generic argument describes the model type that we are going to register.
 
-The first (or only) parameter is the first application version (expressed in [Semantic Versioning](https://semver.org/)) that support that schema. This is important because the current application version is saved within the document, so reading it we can reach the correct model mapping knowing how model data has been serialized with the document. This also avoids to have to align all documents to current schema, and so avoid to perform a lot of migrations (Yippee, one big point for documental!). Here is reported `"1.0.0"` because we are assuming that our sample application will have this default assembly version.
+Registering a model maps schema we have to provide information about the current active model map for the model, and optionally we can also add information about secondary maps. Every model maps schema is a collector of model maps for a specific model type. The current active map is used for document serialization and deserialization, instead any secondary schema is used only for deserialization.
+
+The first (or maybe only) parameter for register a new model maps schema is the unique active map's Id. In fact any model map has to have an immutable and unique id. It's used during deserialization for understand what instance of model map to use. This multi model maps support avoids to have to align all documents to current schema, and so avoid to perform a lot of migrations (one big point for documental!). In this case, because a model map id is any type of not-empty string, we are are using random GUIDs.
 
 The second and optional parameter is the definition of the model map. Currently it's used the MongoDB's `BsonClassMap` implementation, in future probably will be provided a custom one. If a model map is not configured, by default it's created one with the only invocation of `modelMap.AutoMap();`. For more information on how to use `BsonClassMap`, we link here the [official documentation](https://mongodb.github.io/mongo-csharp-driver/2.0/reference/bson/mapping/) about it.
 
