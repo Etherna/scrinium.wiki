@@ -71,6 +71,7 @@ Add this code to the same `ConfigureServices(IServiceCollection services)` metho
 ```csharp
 services.AddHangfire(options =>
 {
+    options.UseMongODM();
     options.UseMongoStorage(hangfireConnectionString, new MongoStorageOptions
     {
         MigrationOptions = new MongoMigrationOptions
