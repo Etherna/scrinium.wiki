@@ -16,5 +16,7 @@
 **Working with data**
 - [[CRUD operations]]
 - [[Querying]]
+- [[Change tracking and saving]]
+- [[Transactions]]
 
 <sub>More sections are being added — see the [[Home]] documentation map.</sub>
