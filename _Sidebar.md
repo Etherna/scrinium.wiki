@@ -19,4 +19,8 @@
 - [[Change tracking and saving]]
 - [[Transactions]]
 
+**Serialization & mapping**
+- [[Model mapping]]
+- [[Versioned schemas]]
+
 <sub>More sections are being added — see the [[Home]] documentation map.</sub>
