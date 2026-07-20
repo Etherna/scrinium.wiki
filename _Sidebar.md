@@ -22,5 +22,7 @@
 **Serialization & mapping**
 - [[Model mapping]]
 - [[Versioned schemas]]
+- [[References and denormalization]]
+- [[Custom serializers]]
 
 <sub>More sections are being added — see the [[Home]] documentation map.</sub>
