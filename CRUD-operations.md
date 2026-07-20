@@ -11,7 +11,7 @@ await db.Cats.CreateAsync(cat);              // inserts, assigns the Id
 await db.Cats.CreateAsync([cat1, cat2]);     // batch insert
 ```
 
-> **Note (MODM-83).** A just-created instance is not yet a tracked proxy. If you need to mutate and
+> **Note.** A just-created instance is not a tracked proxy. If you need to mutate and
 > save it in the same flow, re-read it first (`FindOneAsync(cat.Id)`) to get the tracked instance.
 
 ## Read one

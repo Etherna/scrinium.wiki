@@ -19,16 +19,27 @@ actual MongODM source before writing it.
   the public API, configuration, features or architecture updates the affected wiki pages in the same
   work line (the `mongodm` repo's `AGENTS.md` mandates this).
 
-## Documented version
+## Documented version & versioning
 
-The wiki documents **MongODM 0.25.0** — the first supported release. This is the API of the current
-`dev` branch (scoped `DbContext` over a singleton `DbContextEngine`, `MapRegistry`, member-level
-saves, per-scope identity map, source repositories; no `DbCache`). Do **not** document pre-0.25.0
-APIs (`DbCache`, `SchemaRegister.AddModelMapsSchema`, `ICollectionRepository`, the `<TModelBase>`
-generic on `AddMongODMWithHangfire`, the standalone `ExecutionContext` package). There is no
-"upgrading" guide yet — it will be added when a release supersedes 0.25.0.
+The wiki documents **one** line of MongODM at a time — the **current development line** — and tracks its
+release status on the [[Versions]] page. Today that line is **`0.25.0`**, still in **`dev`** (not yet
+released): the first supported release, the API of the current `dev` branch (scoped `DbContext` over a
+singleton `DbContextEngine`, `MapRegistry`, member-level saves, per-scope identity map, source
+repositories; no `DbCache`). Do **not** document pre-0.25.0 APIs (`DbCache`,
+`SchemaRegister.AddModelMapsSchema`, `ICollectionRepository`, the `<TModelBase>` generic on
+`AddMongODMWithHangfire`, the standalone `ExecutionContext` package).
 
-State the version once, near the top of `Home`, not on every page.
+Version status lives in exactly two places — the banner near the top of `Home` and the `Versions`
+table — not on every page. Keep the two in sync.
+
+**When a version ships or a new line opens:**
+- On **release**, flip that version's row on `Versions` from `dev` to released and drop the `dev` mark
+  from the `Home` banner. Tag the wiki repo (e.g. `v0.25.0`) so the released page set stays recoverable.
+- When the **next line** opens (e.g. `0.26.0`, with new principles), it becomes the new `dev` entry at
+  the top of `Versions` and the `Home` banner; the last released line stays listed. Document the new
+  behavior in place and flag what differs **inline** on the affected pages — **Since `0.26.0`** for new
+  behavior, **Changed in `0.26.0`** / **Until `0.25.0`** where it changed — so one page set serves both
+  lines. Add the "upgrading" guide at that point.
 
 ## How a GitHub wiki works
 
@@ -92,8 +103,15 @@ related pages. Prefer one well-scoped page over a sprawling one; link liberally 
   file changes its URL — update every `[[...]]` and `[...](slug)` reference to it.
 - Do not commit `.idea/` or `.vs/` (git-ignored).
 
-## Issue tracker
+## Document only what exists — no todos, no issue references
 
-MongODM issues are tracked in Jira project **MODM** (<https://etherna.atlassian.net/projects/MODM>).
-Reference issue ids (`MODM-<id>`) when a feature or limitation is tied to one, as the code and its
-`AGENTS.md` do.
+The wiki documents **only behavior that already exists in the code** — somewhere in `../mongodm`, even
+if not yet released — never planned, "todo" or future work. Write current behavior in the present tense
+as plain fact: a genuine limitation is documented as *how it works today*, with the workaround the code
+already supports, not as something "not yet" done, "coming", or tied to a future change.
+
+Do **not** cite specific Jira issues (`MODM-<id>`) in published pages to explain a feature or
+limitation, and don't frame behavior as pending work — document the observable behavior instead. (Issue
+keys belong in commit messages and code, not in page prose.) A plain link to the issue tracker as a
+**resource** — in the `Home` resources list or the footer — is fine; it's a pointer, not a todo. This
+rule governs the published pages, not this `AGENTS.md`.

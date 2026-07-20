@@ -16,22 +16,43 @@ lazy-loads the full document from the entity's origin [repository](Repositories)
 ## Defining a reference serializer
 
 A reference is a member serialized by a `ReferenceSerializer<TModelBase, TKey>`. Its configuration is a
-[model map](Model-mapping) (its own schema-id space) that maps **only the summary members**. The
-common case — one repository per referenced type — needs no source declaration:
+[model map](Model-mapping) in **its own schema-id space** that maps **only the summary members** — and,
+because that space doesn't infer base types, one map for **every type in the referenced hierarchy, up to
+the last base before `object`**. The common case — one repository per referenced type — needs no source
+declaration:
 
 ```csharp
+using Etherna.MongoDB.Bson;
+using Etherna.MongoDB.Bson.Serialization.Serializers;
 using Etherna.MongODM.Core.Serialization.Serializers;
 
 // Summary of a User: its id plus one denormalized field.
+// One AddModelMap per level of User's hierarchy — ModelBase, EntityModelBase<string>, User.
 public static ReferenceSerializer<User, string> UserReference(IDbContextEngine engine) =>
-    new(engine, config => config.AddModelMap<User>(
-        "3f2c…user-summary",
-        map =>
+    new(engine, config =>
+    {
+        config.AddModelMap<ModelBase>("1a2b…modelbase", map => { });         // no summary members at this level
+        config.AddModelMap<EntityModelBase<string>>("2b3c…entitybase", map =>
         {
-            map.MapIdMember(u => u.Id);
-            map.MapMember(u => u.DisplayName);   // denormalized into every reference
-        }));
+            map.MapIdMember(m => m.Id);                                      // required — every summary must carry the id
+            map.IdMemberMap.SetSerializer(new StringSerializer(BsonType.ObjectId));  // the same id serializer the origin uses
+        });
+        config.AddModelMap<User>("3f2c…user-summary", map =>
+        {
+            map.MapMember(u => u.DisplayName);                               // denormalized into every reference
+        });
+    });
 ```
+
+> **Every summary must carry the id.** The id is the reference's reason to exist — the
+> [identity-map](DbContext-and-engine) key, and the handle each non-denormalized member lazy-loads from;
+> a summary that deserializes without one is dropped, and the reference resolves to `null`. Map it
+> explicitly, on your entity base. And because a reference config **doesn't infer base types** — a level
+> you leave out gets an **empty** default map that drops whatever it declares, the id included — add a
+> map for the concrete type **and every base up to the last before `object`**, each mapping only that
+> level's summary members (empty where a level has none). The reference config is a separate schema
+> space, so re-declare the id's serializer here to match the origin; it isn't inherited from the
+> [model map](Model-mapping). For a polymorphic reference, add a map for each concrete subtype too.
 
 Apply it to a referencing member in the **owner's** map with `SetSerializer`:
 
@@ -62,6 +83,7 @@ declare it when it isn't:
   ```csharp
   ReferenceSerializer.Create<IMyDbContext, User, string>(
       dbContextEngine,
+      // config also declares User's base hierarchy — elided here (see "Defining a reference serializer")
       config => config.AddModelMap<User>("…user-summary", map => { map.MapIdMember(u => u.Id); }),
       sourceRepository: dbContext => dbContext.Users);
   ```
@@ -69,9 +91,9 @@ declare it when it isn't:
   The untyped constructor parameter (`sourceRepository: dbContext => ((IMyDbContext)dbContext).Repo`)
   stays as an escape hatch for the one case invariance can't express — a base-typed repository sourcing
   derived-typed references.
-- **Cross-context (MODM-101).** A reference to an entity owned by **another** db context can't be bound
-  yet, so it stays unresolved: store just the id and resolve it by hand against the other context — the
-  standard workaround until MODM-101 lands.
+- **Cross-context.** A reference to an entity owned by **another** db context isn't resolved
+  automatically — MongODM binds and lazy-loads a reference only within its own db context. Store just
+  the id and resolve it by hand against the other context.
 
 ## Summary members and lazy loading
 

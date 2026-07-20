@@ -1,6 +1,7 @@
 ### MongODM
 
 [[Home]]
+[[Versions]]
 
 **Getting started**
 - [[Packages and feeds]]

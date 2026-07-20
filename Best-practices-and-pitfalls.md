@@ -88,7 +88,7 @@ await db.UserBalances.AccessToCollectionAsync(c =>
 ```
 
 ### After `CreateAsync`, re-find before mutating
-A just-created instance isn't a tracked proxy yet (MODM-83). Re-read it with `FindOneAsync` if you need
+A just-created instance isn't a tracked proxy. Re-read it with `FindOneAsync` if you need
 to change and save it in the same flow.
 
 ## Comparing entities
@@ -103,10 +103,11 @@ instances from the **same** identity map. Across scopes or contexts it wrongly r
 
 ## References across contexts
 
-### Cross-context references aren't first-class yet (MODM-101)
+### Cross-context references aren't resolved automatically
 A [reference](References-and-denormalization) to an entity owned by **another** db context can't be
-bound or lazy-loaded. Store just the id and resolve it by hand against the other context (this is what
-the services do for shared user info). Keep such denormalized copies minimal and hand-synced.
+bound or lazy-loaded — MongODM resolves a reference only within its own db context. Store just the id
+and resolve it by hand against the other context, keeping such denormalized copies minimal and
+hand-synced.
 
 ## Background threads and events
 

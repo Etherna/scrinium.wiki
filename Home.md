@@ -5,8 +5,8 @@ applications. It maps your domain objects to documents and takes care of the har
 documental data layer for you: **denormalized references** between documents with **automatic
 dependency updates**, **versioned document schemas** in the same collection, and **data migrations**.
 
-> **Documentation version.** This wiki documents **MongODM 0.25.0**, the first supported release.
-> Examples are written against that API.
+> **Version.** This wiki documents **MongODM `0.25.0`**, currently in **`dev`** (not yet released) —
+> examples track the `dev` branch and become the `0.25.0` docs on release. See [[Versions]] for status.
 
 ## Why MongODM
 

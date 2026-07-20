@@ -13,7 +13,7 @@ Loaded entities are [proxies](Domain-models). A proxy interceptor watches for mu
   [[Domain models]]).
 
 Only tracked instances are audited. A **freshly created** instance isn't a tracked proxy until you
-re-read it (MODM-83), and models read under the **no-cache** modifier aren't tracked at all — that's
+re-read it, and models read under the **no-cache** modifier aren't tracked at all — that's
 the point of using it for [large scans](Querying).
 
 ## Saving
