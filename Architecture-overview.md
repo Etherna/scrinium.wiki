@@ -28,7 +28,7 @@ This is the single most important idea in MongODM. There are two related objects
   the serializer modifiers, the proxy generator, seeding state, and exclusive-access locking. The
   serialization pipeline is wired to the engine.
 - **`DbContext` — one per scope (request or background job).** It is the **unit of work**: it exposes
-  the [[Repositories|repositories]], tracks changed models (`ChangedModelsList`), holds the per-scope
+  the [repositories](Repositories), tracks changed models (`ChangedModelsList`), holds the per-scope
   **identity map**, and provides `SaveChangesAsync` and `ExecuteInTransactionAsync`. Each context
   **attaches to** the singleton engine of its type, reachable as `IDbContext.Engine`.
 
@@ -80,12 +80,12 @@ Details: [[Model mapping]].
 
 ## Repositories and the unit of work
 
-You read and write through [[Repositories|repositories]] (`IRepository<TModel, TKey>`). All collection
+You read and write through [repositories](Repositories) (`IRepository<TModel, TKey>`). All collection
 access funnels through `AccessToCollectionAsync`, which is also your hook for **driver-level atomic
 operations** (e.g. `FindOneAndUpdateAsync`). As you mutate tracked models, a proxy interceptor records
 the changes; `SaveChangesAsync` then persists **only the changed members** in one atomic statement per
 model ([[Change tracking and saving]]). When the deployment supports it, that flush can run inside an
-implicit [[Transactions|transaction]].
+implicit [transaction](Transactions).
 
 ## Background maintenance
 
@@ -94,7 +94,7 @@ by default — [[Background tasks]]):
 
 - **`UpdateDocDependenciesTask`** propagates a changed summary to every document that denormalized it,
   keeping denormalized copies in sync.
-- **`MigrateDbContextTask`** runs a context [[Migrations|migration]] under exclusive access.
+- **`MigrateDbContextTask`** runs a context [migration](Migrations) under exclusive access.
 
 ## Putting it together — a request
 

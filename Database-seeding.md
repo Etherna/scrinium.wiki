@@ -3,7 +3,7 @@ configuration. MongODM tracks whether a context has been seeded and skips it on 
 
 ## Override `SeedAsync`
 
-Put your initialization in a `SeedAsync` override on the [[DbContext and engine|context]]. Use its
+Put your initialization in a `SeedAsync` override on the [context](DbContext-and-engine). Use its
 repositories as usual:
 
 ```csharp
@@ -25,7 +25,7 @@ The default `SeedAsync` does nothing, so override it only when you have data to 
 ## Trigger it at startup
 
 Call `SeedDbContexts()` on the built app. It resolves every registered context in a dedicated scope,
-sets up an [[Execution contexts|execution context]], and runs each one's seed **only if not already
+sets up an [execution context](Execution-contexts), and runs each one's seed **only if not already
 seeded**:
 
 ```csharp
@@ -40,7 +40,7 @@ You can also trigger a single context directly with `SeedIfNeededAsync()`.
 ## Once-only semantics
 
 - `SeedIfNeededAsync()` checks `IsSeeded`, and under a lock (double-checked) runs `SeedAsync` **under
-  [[Exclusive access|exclusive access]]**, applying any pending [[Migrations|migration]] first. On
+  [exclusive access](Exclusive-access)**, applying any pending [migration](Migrations) first. On
   success it marks the context seeded (cached on the engine as `IsSeededCache`) and logs a
   `SeedOperation` in the `_db_ops` collection.
 - `IsSeeded` reflects that state, so seeding never runs twice for the same database.

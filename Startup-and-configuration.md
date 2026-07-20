@@ -48,7 +48,7 @@ builder.Services.AddMongODMWithHangfire(
 
 ### Compose it yourself (another task runner)
 
-Use `MongODM.AspNetCore` directly when you want a different [[Background tasks|task runner]], or to
+Use `MongODM.AspNetCore` directly when you want a different [task runner](Background-tasks), or to
 configure Hangfire by hand. `AddMongODM<TTaskRunner>` takes any `TTaskRunner` implementing both
 `ITaskRunner` and `ITaskRunnerBuilder`; MongODM's Hangfire runner is `HangfireTaskRunner` (namespace
 `Etherna.MongODM.HF.Tasks`, from `MongODM.Hangfire`):
@@ -83,7 +83,7 @@ job. See [[Background tasks]] to implement a custom `ITaskRunner`.
 
 ## Registering database contexts
 
-`AddDbContext` adds one [[DbContext and engine|database context]]. The common form registers an
+`AddDbContext` adds one [database context](DbContext-and-engine). The common form registers an
 interface and its implementation (best for DI and testing):
 
 ```csharp

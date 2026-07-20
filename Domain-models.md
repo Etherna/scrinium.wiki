@@ -8,7 +8,7 @@ MongODM they must follow a few rules. This page is the complete contract for a p
 | **Entity** | `IEntityModel<TKey>` | Yes — an `Id` of type `TKey` | Mutable through methods |
 | **Value object** | `IModel` | No | Immutable after construction; lives only inside an entity or another value object |
 
-Only entities are stored as top-level documents and handled by [[Repositories|repositories]]. Value
+Only entities are stored as top-level documents and handled by [repositories](Repositories). Value
 objects are serialized inline within their owner.
 
 ## The model interfaces
@@ -34,7 +34,7 @@ public interface IEntityModel<TKey> : IEntityModel
 ```
 
 - **`ExtraElements`** captures document fields not mapped to a property — essential for
-  [[Versioned schemas|schema evolution]] (old fields survive round-trips and can be migrated).
+  [schema evolution](Versioned-schemas) (old fields survive round-trips and can be migrated).
 - **`DisposeForDelete()`** is called when the entity is being deleted, to let it release references
   held by other objects. Leave it empty when there's nothing to do.
 
@@ -109,7 +109,7 @@ is the most common source of "my update didn't save" bugs — see [[Change track
 
 ### 6. Let MongoDB assign the `Id`
 Leave `Id` unset on new entities; it's assigned on insert. A common setup stores a `string` id as a
-MongoDB `ObjectId` and generates it automatically, configured in the [[Model mapping|model map]]:
+MongoDB `ObjectId` and generates it automatically, configured in the [model map](Model-mapping):
 
 ```csharp
 schema.IdMemberMap.SetSerializer(new StringSerializer(BsonType.ObjectId))

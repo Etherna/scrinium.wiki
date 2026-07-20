@@ -1,7 +1,7 @@
 MongODM ships serializers for common shapes and lets you register your own for value types. You attach
 a serializer in one of two places:
 
-- **On a member**, inside a [[Model mapping|model map]]: `map.GetMemberMap(x => x.Member).SetSerializer(...)`.
+- **On a member**, inside a [model map](Model-mapping): `map.GetMemberMap(x => x.Member).SetSerializer(...)`.
 - **On a type**, engine-wide: `dbContextEngine.MapRegistry.AddCustomSerializerMap(new MySerializer())`.
 
 ## Built-in serializers
@@ -10,11 +10,11 @@ All live in `Etherna.MongODM.Core.Serialization.Serializers`.
 
 | Serializer | For | Notes |
 |---|---|---|
-| `EnumerableSerializer<TItem>` | `IEnumerable<TItem>` | Wrap a child item serializer — e.g. a collection of [[References and denormalization|references]]. |
+| `EnumerableSerializer<TItem>` | `IEnumerable<TItem>` | Wrap a child item serializer — e.g. a collection of [references](References-and-denormalization). |
 | `DictionarySerializer<TKey, TValue>` | `IDictionary<TKey, TValue>` | Configurable representation and key/value serializers. |
 | `ReadOnlyDictionarySerializer<TKey, TValue>` | `IReadOnlyDictionary<TKey, TValue>` | As above, read-only. |
 | `HexToBinaryDataSerializer` | `string` (hex) | Stores a hex string as BSON `Binary` — compact for hashes/addresses. |
-| `GeoPointSerializer<TInModel>` | a model with lon/lat members | Stores it as a GeoJSON `Point` for geospatial [[Indexes|indexes]]/queries. |
+| `GeoPointSerializer<TInModel>` | a model with lon/lat members | Stores it as a GeoJSON `Point` for geospatial [indexes](Indexes)/queries. |
 | `ExtraElementsSerializer` | `object` | Migration helper: read legacy values out of `ExtraElements`. |
 | `ReferenceSerializer<TModelBase, TKey>` | an entity reference | Denormalized summary + lazy load — see [[References and denormalization]]. |
 
@@ -59,7 +59,7 @@ map.GetMemberMap(x => x.Location)
 
 ### ExtraElementsSerializer
 
-A helper for [[Versioned schemas|schema fix functions]] and [[Migrations|migrations]]: pull a typed
+A helper for [schema fix functions](Versioned-schemas) and [migrations](Migrations): pull a typed
 value out of the raw `ExtraElements` bag of a legacy document.
 
 ```csharp

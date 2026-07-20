@@ -1,12 +1,12 @@
-A database context is MongODM's **unit of work**: it groups the [[Repositories|repositories]] of one
+A database context is MongODM's **unit of work**: it groups the [repositories](Repositories) of one
 domain boundary, tracks what you change, and flushes it on `SaveChangesAsync`. Every context is backed
 by a process-wide **engine**. Understanding this split — and the per-scope **identity map** — is key
 to using MongODM correctly.
 
 ## Defining a context
 
-Derive from `DbContext`, declare your repositories, and list the [[Model mapping|model-map]]
-collectors. Optionally override `SeedAsync` for [[Database seeding|seeding]]:
+Derive from `DbContext`, declare your repositories, and list the [model-map](Model-mapping)
+collectors. Optionally override `SeedAsync` for [seeding](Database-seeding):
 
 ```csharp
 public interface ISampleDbContext : IDbContext
@@ -25,7 +25,7 @@ public class SampleDbContext : DbContext, ISampleDbContext
 }
 ```
 
-Register it with [[Startup and configuration|`AddDbContext`]]. You never write a constructor that
+Register it with [`AddDbContext`](Startup-and-configuration). You never write a constructor that
 takes dependencies — MongODM builds and wires the context.
 
 ## Engine vs context
@@ -56,11 +56,11 @@ graph LR
 |---|---|
 | `Client`, `Database` | The MongoDB client and database. |
 | `GetMongoCollection<T>(name, settings?)` | A raw driver collection (escape hatch). |
-| `MapRegistry` | Registered [[Model mapping|model maps]] and schemas. |
+| `MapRegistry` | Registered [model maps](Model-mapping) and schemas. |
 | `Options` | This context's `IDbContextOptions`. |
-| `SupportsTransactions` | True when the deployment allows [[Transactions|transactions]] (replica set / sharded), detected from topology. |
+| `SupportsTransactions` | True when the deployment allows [transactions](Transactions) (replica set / sharded), detected from topology. |
 | `StartSessionAsync(ct)` | Start a driver session. |
-| `RunWithExclusiveAccessAsync(action, lockOnRead)` | Run under [[Exclusive access|exclusive access]] (used by seeding/migrations). |
+| `RunWithExclusiveAccessAsync(action, lockOnRead)` | Run under [exclusive access](Exclusive-access) (used by seeding/migrations). |
 | `IsExclusiveReadEnabled` / `IsExclusiveWriteEnabled` | Whether an exclusive operation is locking access. |
 | `ProxyGenerator`, `SerializerRegistry`, `DiscriminatorRegistry`, `SerializerModifierAccessor`, `ExecutionContext`, `DbMaintainer`, `DbMigrationManager` | Infrastructure components. |
 
@@ -71,11 +71,11 @@ graph LR
 | repositories (your properties) + `RepositoryRegistry` | Read and write documents. |
 | `ChangedModelsList` | Models with pending changes, from change auditing. |
 | `SaveChangesAsync(ct)` | Persist pending changes (see [[Change tracking and saving]]). |
-| `ExecuteInTransactionAsync(...)` | Run a block in a [[Transactions|transaction]]. |
+| `ExecuteInTransactionAsync(...)` | Run a block in a [transaction](Transactions). |
 | `DbOperations` | Log of MongODM's own operations (`_db_ops`). |
-| `DocumentMigrationList` | Registered [[Migrations|migrations]]. |
-| `IsSeeded` / `SeedIfNeededAsync()` | [[Database seeding|Seeding]] state and trigger. |
-| `ExecuteMigrationAsync`, `TryStartMigrationAsync`, `GetLastMigrationsAsync`, `GetMigrationAsync`, `IsMigrationRunningAsync` | [[Migrations|Migration]] control. |
+| `DocumentMigrationList` | Registered [migrations](Migrations). |
+| `IsSeeded` / `SeedIfNeededAsync()` | [Seeding](Database-seeding) state and trigger. |
+| `ExecuteMigrationAsync`, `TryStartMigrationAsync`, `GetLastMigrationsAsync`, `GetMigrationAsync`, `IsMigrationRunningAsync` | [Migration](Migrations) control. |
 | `TryGetLoadedModel(...)`, `RegisterLoadedModel`, `UnregisterLoadedModel`, `RegisterChangedModel`, `UnregisterChangedModel` | Identity-map / change-tracking internals (rarely called directly). |
 
 ## The identity map
@@ -86,7 +86,7 @@ Within one context instance (one scope), MongODM keeps an **identity map**: each
 - Loading the same document twice returns the **same instance**; a reference to an already-loaded
   document resolves to it instead of a new object.
 - A full load **upgrades a summary in place**: if you first saw an entity as a denormalized
-  [[References and denormalization|summary]] and later load it fully, the same instance gains the
+  [summary](References-and-denormalization) and later load it fully, the same instance gains the
   extra data.
 - `FindOneAsync` by id can return a loaded instance **without a database round trip**.
 - Deleting a document, or replacing a stale snapshot, **evicts** it from the map.

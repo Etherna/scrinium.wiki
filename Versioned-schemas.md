@@ -5,7 +5,7 @@ MongODM's biggest wins over a hand-rolled data layer.
 
 ## Active and secondary schemas
 
-- The **active schema** (the one you pass to [[Model mapping|`AddModelMap`]]) serializes new writes and
+- The **active schema** (the one you pass to [`AddModelMap`](Model-mapping)) serializes new writes and
   is stamped into the documents it produces.
 - **Secondary schemas** are **read-only**: they teach MongODM how to deserialize documents written by
   earlier versions. Add them on the builder returned by `AddModelMap`.
@@ -42,7 +42,7 @@ dbContextEngine.MapRegistry.AddModelMap<Thumbnail>("d2f…v2", map => map.AutoMa
 
 Some evolutions need logic, not just remapping: hoist a value out of `ExtraElements`, split a field,
 or recompute a denormalized value. `fixDeserializedModelFunc` runs **after deserialization**, receives
-the current [[DbContext and engine|db context scope]] and the loaded model, and returns the repaired
+the current [db context scope](DbContext-and-engine) and the loaded model, and returns the repaired
 model:
 
 ```csharp
@@ -78,7 +78,7 @@ are handled by a fallback, if you register one:
 .AddFallbackCustomSerializer(new MyLegacySerializer());  // a custom serializer instead
 ```
 
-Without a fallback, a [[References and denormalization|referenced]] document with an unknown id
+Without a fallback, a [referenced](References-and-denormalization) document with an unknown id
 deserializes by reading **only its reference id** (other members lazy-load from the origin). The id
 `fallback` is reserved for these schemas and can't be used as a normal schema id.
 
@@ -86,7 +86,7 @@ deserializes by reading **only its reference id** (other members lazy-load from 
 
 Two ways to evolve stored data — use both as needed:
 
-| | Secondary schema | [[Migrations|`DocumentMigration`]] |
+| | Secondary schema | [`DocumentMigration`](Migrations) |
 |---|---|---|
 | When it runs | On read, per document, in memory | Eagerly, rewriting all documents |
 | Cost | None up front; documents upgrade as touched | A full pass over the collection |

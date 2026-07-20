@@ -5,7 +5,7 @@ driver's `BsonClassMap`, so if you know driver class mapping you already know mo
 ## Collectors
 
 Implement `IModelMapsCollector` and register maps in `Register`, which receives the
-[[DbContext and engine|engine]]:
+[engine](DbContext-and-engine):
 
 ```csharp
 using Etherna.MongODM.Core;
@@ -44,8 +44,8 @@ IModelMapBuilder<TModel> AddModelMap<TModel>(
 - **The initializer** receives a `BsonClassMap<TModel>` (the driver's class map). Without it, MongODM
   applies `AutoMap()`.
 
-The returned `IModelMapBuilder<TModel>` is where you add [[Versioned schemas|secondary and fallback
-schemas]].
+The returned `IModelMapBuilder<TModel>` is where you add [secondary and fallback
+schemas](Versioned-schemas).
 
 ## Customizing with BsonClassMap
 
@@ -67,8 +67,8 @@ dbContextEngine.MapRegistry.AddModelMap<EntityModelBase<string>>(
 
 Common customizations: `AutoMap()`, `MapMember(x => x.Prop)` / `UnmapMember(...)`,
 `GetMemberMap(x => x.Prop).SetElementName("db_name")`, `.SetSerializer(...)`,
-`.SetDefaultValue(...)`, `.SetIgnoreIfNull(true)`. To attach a [[References and denormalization|
-reference serializer]] to a member, set it with `SetSerializer` here.
+`.SetDefaultValue(...)`, `.SetIgnoreIfNull(true)`. To attach a [
+reference serializer](References-and-denormalization) to a member, set it with `SetSerializer` here.
 
 > **Note.** The sample names the initializer parameter `schema`; it is a `BsonClassMap<TModel>`. We use
 > `map` here to avoid confusion with a *schema* (a versioned map — see below).
@@ -76,9 +76,9 @@ reference serializer]] to a member, set it with `SetSerializer` here.
 ## Schema id rules
 
 Schema ids must be **unique across the whole database context**, not just within one map. The id
-`fallback` is reserved for [[Versioned schemas|fallback schemas]]. A duplicate id fails fast at engine
+`fallback` is reserved for [fallback schemas](Versioned-schemas). A duplicate id fails fast at engine
 build with a detailed `MongodmDuplicateSchemaIdException`, so collisions surface at startup, never in
-production data. ([[References and denormalization|Reference serializer]] configurations are separate id
+production data. ([Reference serializer](References-and-denormalization) configurations are separate id
 spaces and aren't part of this check.)
 
 ## Custom serializer maps

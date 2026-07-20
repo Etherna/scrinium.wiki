@@ -34,9 +34,11 @@ State the version once, near the top of `Home`, not on every page.
 
 - Each `.md` file at the repo root is one page. The filename is the page identity: hyphens render as
   spaces (`First-steps.md` → page "First steps"). Use **kebab-case filenames**, **Sentence-case titles**.
-- Internal links use the wiki syntax `[[Page title]]` (or `[[custom text|Page-title]]`). A link whose
-  target page does not exist yet renders but 404s — only link to pages that exist, or that this change
-  creates.
+- Internal links use `[[Page title]]` for a full-title link, and standard Markdown
+  `[custom text](Page-title-slug)` (slug = filename without `.md`, e.g. `DbContext-and-engine`) when
+  the link text must differ. **Avoid the piped `[[a|b]]` form** — its argument order is ambiguous
+  across wiki renderers. A link whose target page does not exist yet renders but 404s — only link to
+  pages that exist, or that this change creates.
 - `Home.md` is the landing page. `_Sidebar.md` (navigation, shown on every page) and `_Footer.md` are
   special reserved pages — keep the sidebar in sync with the pages that actually exist.
 - Images live under `img/` and are embedded with `[[img/<folder>/<file>.png]]`. Diagrams are authored
@@ -79,7 +81,7 @@ related pages. Prefer one well-scoped page over a sprawling one; link liberally 
   agents or assistants** in commits or content — no agent names, no "generated/assisted by" notes,
   no `Co-Authored-By` agent trailers.
 - Keep `_Sidebar.md` and cross-links consistent when adding, renaming or removing pages. Renaming a
-  file changes its URL — update every `[[...]]` reference to it.
+  file changes its URL — update every `[[...]]` and `[...](slug)` reference to it.
 - Do not commit `.reference/`, `.idea/` or `.vs/` (git-ignored).
 
 ## Issue tracker

@@ -14,7 +14,7 @@ Loaded entities are [proxies](Domain-models). A proxy interceptor watches for mu
 
 Only tracked instances are audited. A **freshly created** instance isn't a tracked proxy until you
 re-read it (MODM-83), and models read under the **no-cache** modifier aren't tracked at all — that's
-the point of using it for [[Querying|large scans]].
+the point of using it for [large scans](Querying).
 
 ## Saving
 
@@ -37,7 +37,7 @@ schemas and corrupt it.
 A document **on a non-active schema** (or with changed members the active schema doesn't map) can't be
 patched safely, so it falls back to a **whole-document replace that migrates it** to the active schema.
 You can force whole-document replacement per repository with
-`RepositoryOptions.SaveWithDocumentReplace = true`, and [[CRUD operations|`ReplaceAsync`]] always
+`RepositoryOptions.SaveWithDocumentReplace = true`, and [`ReplaceAsync`](CRUD-operations) always
 replaces.
 
 ### Save refreshes the model
@@ -53,22 +53,22 @@ After the write, MongODM refreshes the saved model in place from the returned do
 Conflict granularity is the **member**: concurrent changes to **disjoint** members all survive;
 concurrent changes to the **same** member (arrays included — e.g. two scopes each adding to the same
 collection) are **last-writer-wins**. Full protection would require optimistic concurrency, which is
-tracked as a separate proposal. For hot fields, prefer an [[CRUD operations|atomic server-side update]].
+tracked as a separate proposal. For hot fields, prefer an [atomic server-side update](CRUD-operations).
 
 ### Saves and transactions
 
 With `EnableTransactionsWithReplicaSet` (default `true`) and a deployment that supports transactions,
 `SaveChangesAsync` flushes its changed models inside an **implicit transaction** of its own — atomic
 with no extra code. It's skipped when there are no changes, and when a session is already ambient
-(inside [[Transactions|`ExecuteInTransactionAsync`]]) the saves **enlist in it** instead of nesting.
-[[DbContext and engine|Child contexts]] save on their own connections, outside both. Standalone
+(inside [`ExecuteInTransactionAsync`](Transactions)) the saves **enlist in it** instead of nesting.
+[Child contexts](DbContext-and-engine) save on their own connections, outside both. Standalone
 servers use plain saves. See [[Transactions]].
 
 ## After the save: denormalized references
 
 When you change a member that other documents denormalized, MongODM enqueues a background
 `UpdateDocDependenciesTask` to propagate the new summary to every referencing document. This runs off
-the request path via the [[Background tasks|task runner]] and is **not** part of the save transaction
+the request path via the [task runner](Background-tasks) and is **not** part of the save transaction
 — after an abort it converges to the committed state. See [[References and denormalization]].
 
 ---

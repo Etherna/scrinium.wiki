@@ -8,7 +8,7 @@ origin changes. You get denormalized-document speed without the usual maintenanc
 An entity is stored **once**, in its own collection. Everywhere else you *reference* it: the reference
 stores the entity's id plus whichever members you chose to denormalize (the **summary**), inline in the
 owner document. On read you get a **summary instance**; touching a member you didn't denormalize
-lazy-loads the full document from the entity's origin [[Repositories|repository]].
+lazy-loads the full document from the entity's origin [repository](Repositories).
 
 > Entity models must be **referenced**, not embedded as full documents — embedding an entity as a full
 > document is unsupported. (Value objects, by contrast, are always embedded — see [[Domain models]].)
@@ -16,7 +16,7 @@ lazy-loads the full document from the entity's origin [[Repositories|repository]
 ## Defining a reference serializer
 
 A reference is a member serialized by a `ReferenceSerializer<TModelBase, TKey>`. Its configuration is a
-[[Model mapping|model map]] (its own schema-id space) that maps **only the summary members**. The
+[model map](Model-mapping) (its own schema-id space) that maps **only the summary members**. The
 common case — one repository per referenced type — needs no source declaration:
 
 ```csharp
@@ -44,13 +44,13 @@ dbContextEngine.MapRegistry.AddModelMap<PostageBatch>("…batch", map =>
 ```
 
 For a **collection** of references, wrap the reference serializer in an
-[[Custom serializers|`EnumerableSerializer`]]. Etherna Gateway denormalizes a `User` summary onto
+[`EnumerableSerializer`](Custom-serializers). Etherna Gateway denormalizes a `User` summary onto
 `PostageBatch.Owner` and, as a list, onto `SwarmResource.OfferingUsers`.
 
 ## Source repositories
 
 The **source repository** is the origin a reference lazy-loads from (and the key for the
-[[DbContext and engine|identity map]]). MongODM resolves it for you when it's unambiguous, and lets you
+[identity map](DbContext-and-engine)). MongODM resolves it for you when it's unambiguous, and lets you
 declare it when it isn't:
 
 - **Implicit (default).** With no declaration, it resolves at engine build to the single db-context
@@ -82,22 +82,22 @@ map:
 - a freshly deserialized summary **merges** its denormalized members into an instance already loaded as
   a summary — so you accumulate denormalized data rather than lose it.
 
-Read [[Querying|under the no-cache modifier]] (`EnableReferenceSerializerModifier(readOnlyId: true)`)
+Read [under the no-cache modifier](Querying) (`EnableReferenceSerializerModifier(readOnlyId: true)`)
 when you only need reference ids and want to skip lazy-load resolution entirely.
 
 ## Automatic dependency updates
 
 When you change a member that other documents denormalized, `SaveChangesAsync` enqueues a background
 `UpdateDocDependenciesTask` that propagates the new summary to **every** document referencing it. This
-runs off the request path via the [[Background tasks|task runner]] and converges even after a
-[[Transactions|transaction]] abort (it's not part of the save transaction). This is the machinery that
+runs off the request path via the [task runner](Background-tasks) and converges even after a
+[transaction](Transactions) abort (it's not part of the save transaction). This is the machinery that
 keeps denormalized copies correct — see [[Change tracking and saving]].
 
 ## Unknown schema ids
 
 A reference document whose schema id isn't recognized (or is missing) deserializes by reading **only
 its id**; every other member lazy-loads from the origin. You can override this per reference with a
-[[Versioned schemas|fallback schema or serializer]] on the reference's own model map.
+[fallback schema or serializer](Versioned-schemas) on the reference's own model map.
 
 ## Real-world shapes
 

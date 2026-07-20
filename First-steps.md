@@ -180,7 +180,7 @@ public class SampleDbContext : DbContext, ISampleDbContext
 }
 ```
 
-- `Cats` is a **[[Repositories|repository]]** over `Cat` documents in the `"cats"` collection.
+- `Cats` is a **[repository](Repositories)** over `Cat` documents in the `"cats"` collection.
 - `ModelMapsCollectors` enumerates the collectors from step 3 so their maps get registered.
 - `SeedAsync` runs once to populate the database — leave it calling `base.SeedAsync()` for now.
 

@@ -1,0 +1,42 @@
+Some maintenance operations must run **alone** — no other flow reading or writing the same collections
+while they proceed. MongODM provides exclusive access for exactly this, and uses it internally for
+[seeding](Database-seeding) and [migrations](Migrations).
+
+## Running with exclusive access
+
+`RunWithExclusiveAccessAsync` on the [engine](DbContext-and-engine) acquires exclusive access for the
+duration of an action:
+
+```csharp
+await db.Engine.RunWithExclusiveAccessAsync(async () =>
+{
+    // this flow runs alone against the engine's collections
+}, lockOnRead: true);
+```
+
+- `lockOnRead: true` (default) locks out other flows' **reads and writes**; `false` locks out only
+  writes.
+- While it runs, `Engine.IsExclusiveReadEnabled` / `IsExclusiveWriteEnabled` report the state.
+
+## What other flows see
+
+While a flow holds exclusive access, **any other flow** that reads or writes the engine's collections
+gets an `UnauthorizedAccessException` (thrown by the internal `LimitedAccessMongoCollection` that wraps
+them). This is why a migration effectively pauses normal traffic against the affected context.
+
+The flow that acquired exclusive access keeps working normally. Work that legitimately must continue
+**during** a migration — the [[Admin dashboard]]'s migration-status reads, for instance — runs with an
+internal exclusive-access *allowance*, so it isn't blocked. This allowance is managed by MongODM; app
+code generally doesn't create one.
+
+## When you'd use it directly
+
+Most of the time exclusive access is machinery behind [seeding](Database-seeding) and
+[migrations](Migrations) and you never call it. Reach for `RunWithExclusiveAccessAsync` directly only
+for **custom maintenance** that must run without concurrent access to the context's data — and expect
+other requests hitting that context to fail with `UnauthorizedAccessException` for the duration, so run
+it in a maintenance window.
+
+---
+
+Next: [[Migrations]] and [[Database seeding]], the built-in users of exclusive access.

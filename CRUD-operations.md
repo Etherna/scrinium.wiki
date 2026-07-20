@@ -1,4 +1,4 @@
-How to create, read, update and delete documents through a [[Repositories|repository]]. Reads that
+How to create, read, update and delete documents through a [repository](Repositories). Reads that
 return many documents (LINQ, pagination) are on [[Querying]]; the save semantics behind change
 tracking are on [[Change tracking and saving]].
 
@@ -25,7 +25,7 @@ Cat? one = await db.Cats.TryFindOneAsync(id);
 Cat byName = await db.Cats.FindOneAsync(c => c.Name == "Milo");
 ```
 
-Within a scope, a find by id can be served from the [[DbContext and engine|identity map]] without a
+Within a scope, a find by id can be served from the [identity map](DbContext-and-engine) without a
 database round trip.
 
 ## Update — mutate and save
@@ -46,8 +46,8 @@ member-level updates, concurrency, schema guarding — are on [[Change tracking 
 ## Replace
 
 `ReplaceAsync` writes the **whole document**, regardless of change tracking. Use it as an explicit
-escape hatch (e.g. after a heavy rebuild). It refreshes denormalized [[References and denormalization|
-references]] by default:
+escape hatch (e.g. after a heavy rebuild). It refreshes denormalized [
+references](References-and-denormalization) by default:
 
 ```csharp
 await db.Cats.ReplaceAsync(cat);                              // whole-document replace
@@ -102,7 +102,7 @@ Built-in helpers cover the common shapes without dropping to the raw collection:
 
 > **Warning.** Atomic operations bypass change tracking and the identity map. A model already loaded
 > in the same scope won't reflect a server-side change you make this way — read it fresh in a new
-> [[DbContext and engine|scope]] when you need the updated value. This is intended: use atomic ops
+> [scope](DbContext-and-engine) when you need the updated value. This is intended: use atomic ops
 > precisely where you want to skip the unit of work.
 
 ---

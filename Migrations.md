@@ -1,5 +1,5 @@
 A **document migration** rewrites the documents of a collection — typically to bring every document
-onto the active [[Versioned schemas|schema]]. It's the *eager* counterpart to secondary schemas: use
+onto the active [schema](Versioned-schemas). It's the *eager* counterpart to secondary schemas: use
 secondary schemas so old documents keep working, and a migration when you need them all physically on
 the new shape (for a new index or query).
 
@@ -24,7 +24,7 @@ Other constructors give you more control:
 
 ## Registering migrations
 
-Override `DocumentMigrationList` on your [[DbContext and engine|context]]:
+Override `DocumentMigrationList` on your [context](DbContext-and-engine):
 
 ```csharp
 public override IEnumerable<DocumentMigration> DocumentMigrationList =>
@@ -38,11 +38,11 @@ same for `SwarmResource`, alongside its secondary schemas.
 
 ## What a migration run does
 
-Running a db-context migration, under [[Exclusive access|exclusive access]], performs three steps:
+Running a db-context migration, under [exclusive access](Exclusive-access), performs three steps:
 
 1. delete old indexes,
 2. migrate the documents (each registered `DocumentMigration`),
-3. build the new [[Indexes|indexes]].
+3. build the new [indexes](Indexes).
 
 Because it holds exclusive access, other contexts can't read or write the affected collections while it
 runs (anything that must keep working — like the dashboard's status reads — takes its own exclusive-
@@ -51,7 +51,7 @@ access allowance).
 ## Running a migration
 
 - **From the [[Admin dashboard]].** Start a migration for a context from the dashboard UI.
-- **Programmatically.** Queue one and let the [[Background tasks|task runner]] execute it:
+- **Programmatically.** Queue one and let the [task runner](Background-tasks) execute it:
 
   ```csharp
   var op = await db.TryStartMigrationAsync();   // null if one is already queued or running

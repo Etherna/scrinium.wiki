@@ -1,5 +1,5 @@
 You declare a repository's indexes on its `RepositoryOptions`; MongODM builds them at initialization
-and rebuilds them during a [[Migrations|migration]] (drop old → migrate → build new).
+and rebuilds them during a [migration](Migrations) (drop old → migrate → build new).
 
 ## Declaring indexes
 
@@ -43,7 +43,7 @@ Straight from the Etherna services:
 
 ## Geospatial indexes
 
-Pair a `2dsphere` index with the [[Custom serializers|`GeoPointSerializer`]], which stores a model's
+Pair a `2dsphere` index with the [`GeoPointSerializer`](Custom-serializers), which stores a model's
 lon/lat as a GeoJSON point:
 
 ```csharp
@@ -62,7 +62,7 @@ directly on a repository:
 | `BuildNewIndexesAsync()` | Create the defined indexes. |
 | `DeleteOldIndexesAsync()` | Drop indexes no longer defined. |
 
-A [[Migrations|migration]] runs these as its first and last steps, so changing `IndexBuilders` and
+A [migration](Migrations) runs these as its first and last steps, so changing `IndexBuilders` and
 migrating brings the collection's indexes in line with the definition.
 
 ---

@@ -1,6 +1,6 @@
 MongODM offloads two kinds of maintenance work to a **task runner** so it runs off the request path:
-propagating denormalized [[References and denormalization|reference]] updates, and running
-[[Migrations|migrations]]. By default that runner is [Hangfire](https://www.hangfire.io/); you can plug
+propagating denormalized [reference](References-and-denormalization) updates, and running
+[migrations](Migrations). By default that runner is [Hangfire](https://www.hangfire.io/); you can plug
 in your own.
 
 ## The two tasks
@@ -23,8 +23,8 @@ public interface ITaskRunner
 - **`UpdateDocDependenciesTask`** — enqueued by `SaveChangesAsync` when you change a member that other
   documents denormalized; it propagates the new summary to every referencing document. This is what
   keeps denormalized copies in sync (see [[References and denormalization]]).
-- **`MigrateDbContextTask`** — runs a db-context [[Migrations|migration]] under
-  [[Exclusive access|exclusive access]].
+- **`MigrateDbContextTask`** — runs a db-context [migration](Migrations) under
+  [exclusive access](Exclusive-access).
 
 ## With Hangfire (default)
 
@@ -45,8 +45,8 @@ builder.Services.AddMongODMWithHangfire(
     configureMongODMOptions: o => o.DbMaintenanceQueueName = "mongodm-maintenance");
 ```
 
-Each Hangfire job runs in its own DI scope (a fresh [[DbContext and engine|DbContext]]) with its own
-async-local [[Execution contexts|execution context]], set up by the filter `AddMongODMWithHangfire`
+Each Hangfire job runs in its own DI scope (a fresh [DbContext](DbContext-and-engine)) with its own
+async-local [execution context](Execution-contexts), set up by the filter `AddMongODMWithHangfire`
 registers — nothing to wire yourself.
 
 ## A custom task runner
@@ -74,7 +74,7 @@ builder.Services.AddMongODM<MyTaskRunner>()
 
 Your runner is responsible for **scheduling** each call onto its own worker; the actual task bodies
 (`IUpdateDocDependenciesTask`, `IMigrateDbContextTask`) are provided by MongODM and resolved per job.
-Give each job a fresh DI scope and an [[Execution contexts|execution context]], as the Hangfire runner
+Give each job a fresh DI scope and an [execution context](Execution-contexts), as the Hangfire runner
 does.
 
 ---

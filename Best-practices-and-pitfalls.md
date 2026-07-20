@@ -1,0 +1,137 @@
+The rules that keep a MongODM app correct and fast, each drawn from real Etherna services — the good
+patterns to copy and the traps to avoid. Most bugs in practice trace back to the **scope model** and
+the **identity map**, so start there.
+
+## Scopes and lifetimes
+
+### Never inject a `DbContext` into a singleton
+A [`DbContext`](DbContext-and-engine) is **scoped**. A singleton lives for the whole process, so
+injecting a context into one pins that scoped instance — and its identity map — forever (a *captive
+dependency*): growing memory, stale reads, and changes saved through the wrong context.
+
+> **Real trap.** Beehive's `BeeNodeLiveManager` was a singleton taking `IBeehiveDbContext` in its
+> constructor, resolved from the root provider at startup and re-queried by a 10 s timer — the app
+> won't even start under scope validation. Gateway had four singleton services capturing contexts.
+
+**Do** keep every consumer scoped or transient. For a hosted singleton, inject `IServiceScopeFactory`
+and open a scope per work cycle (Beehive's `PushChunksBackgroundService` does this):
+
+```csharp
+public sealed class Worker(IServiceScopeFactory scopeFactory) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stop)
+    {
+        while (!stop.IsCancellationRequested)
+        {
+            using var scope = scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IMyDbContext>();
+            // ... one cycle ...
+        }
+    }
+}
+```
+
+### Don't resolve context-backed services from the root provider
+Resolving a service that (transitively) needs a context from `app.ApplicationServices` at startup
+captures a context too. Use `app.Services.CreateScope()` for startup work (index's
+`CreateElasticIndexes` and beehive's startup both had this).
+
+### Fresh data means a new scope
+The identity map deduplicates reads **within** a scope, so a second read won't see other scopes'
+concurrent changes until [`SaveChangesAsync`](Change-tracking-and-saving) or a new scope. Long-lived
+loops must open a new scope per iteration to see fresh data.
+
+### Enable scope validation during development
+Turn on `ValidateScopes` (and consider it outside Development too, temporarily) to surface captive
+dependencies immediately instead of as slow leaks.
+
+## Reads at scale
+
+### Wrap large scans in the no-cache modifier
+Every entity a query materializes normally enters the identity map. Over a full-collection scan that's
+unbounded growth. Read under [no-cache](Querying):
+
+```csharp
+using (db.Engine.SerializerModifierAccessor.EnableCacheSerializerModifier(noCache: true))
+{
+    await db.Chunks.QueryElementsAsync(q => q.ForEachAsync(Process));
+}
+```
+
+> **Real trap.** Beehive's `BeehiveChunkStore` reads every chunk under no-cache (good); tasks that
+> forgot it — index's reindex tasks, gateway's pin GC, beehive's `PinChunksTask` — grow the identity
+> map one entry per document. Any reindex/GC/export job should read under no-cache.
+
+## Writes
+
+### Mutate through `[PropertyAlterer]` methods
+Change tracking only registers a change it can see. A method that alters a property must be annotated
+`[PropertyAlterer(nameof(Property))]`, or `SaveChangesAsync` silently won't persist it. This is the
+single most common "my update didn't save" bug — see [[Domain models]].
+
+### Save once per unit of work
+`SaveChangesAsync` is the synchronization point. Do your mutations, then save once — not after every
+change.
+
+### Prefer atomic operations for hot fields
+Concurrent changes to the **same** member are last-writer-wins ([[Change tracking and saving]]). For
+counters, balances and sets, use an [atomic server-side update](CRUD-operations) and encode the
+invariant in the filter, as Etherna Credit does for balances:
+
+```csharp
+await db.UserBalances.AccessToCollectionAsync(c =>
+    c.FindOneAndUpdateAsync(
+        Builders<UserBalance>.Filter.And(
+            Builders<UserBalance>.Filter.Eq(b => b.Id, id),
+            Builders<UserBalance>.Filter.Gte(b => b.Credit, -amount)),   // no overdraw, race-free
+        Builders<UserBalance>.Update.Inc(b => b.Credit, amount)));
+```
+
+### After `CreateAsync`, re-find before mutating
+A just-created instance isn't a tracked proxy yet (MODM-83). Re-read it with `FindOneAsync` if you need
+to change and save it in the same flow.
+
+## Comparing entities
+
+### Compare by `Id`, not by reference
+`EntityModelBase` doesn't override `==`, so `a == b` is reference equality — which only holds for two
+instances from the **same** identity map. Across scopes or contexts it wrongly reports "different".
+
+> **Real trap.** Gateway compared `postageBatch.Owner != user` where `Owner` and `user` came from
+> different contexts, so the real owner was rejected. Compare `a.Id == b.Id`.
+
+## References across contexts
+
+### Cross-context references aren't first-class yet (MODM-101)
+A [reference](References-and-denormalization) to an entity owned by **another** db context can't be
+bound or lazy-loaded. Store just the id and resolve it by hand against the other context (this is what
+the services do for shared user info). Keep such denormalized copies minimal and hand-synced.
+
+## Background threads and events
+
+### Give background threads an execution context
+Off the request/job thread there's no ambient [execution context](Execution-contexts), so MongODM
+operations throw `ExecutionContextNotFoundException`. Open one with
+`AsyncLocalContext.Instance.InitAsyncLocalContext()` (SSO's `ClientAppStore` does this because reading a
+summary reference lazy-loads).
+
+### Domain event handlers get their own scope
+Since 0.25, an event dispatcher runs handlers in a **fresh** DI scope reading post-save state — not the
+triggering flow's context. Verify event-driven flows accordingly.
+
+## Operations
+
+### Don't expose the dashboard with a permit-all filter
+The [[Admin dashboard]] can start migrations. Its default filter is localhost-only; if you widen
+`AuthFilters`, gate it behind real authentication. A permit-all filter is acceptable only on an
+already network-isolated endpoint.
+
+### Evolve schemas lazily, migrate eagerly only when needed
+Use [secondary schemas](Versioned-schemas) so old documents keep working with no upfront cost; run a
+[`DocumentMigration`](Migrations) only when you need every document physically on the new shape (for a
+new index or query).
+
+---
+
+Back to [[Home]], or dig into [[DbContext and engine]] and [[Change tracking and saving]] for the
+mechanics behind these rules.

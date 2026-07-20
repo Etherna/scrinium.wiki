@@ -1,5 +1,5 @@
 MongODM ships an optional web dashboard to monitor your database contexts and run
-[[Migrations|migrations]] from a UI — no need to build your own. It's a self-contained Razor Pages
+[migrations](Migrations) from a UI — no need to build your own. It's a self-contained Razor Pages
 area in the `MongODM.AspNetCore.UI` package.
 
 ## Install and register
@@ -72,7 +72,7 @@ public sealed class AdminOnlyAuthFilter : IDashboardAuthFilter
 
 ## What it shows
 
-- Each registered [[DbContext and engine|database context]], listed separately.
+- Each registered [database context](DbContext-and-engine), listed separately.
 - The ability to **start a migration** for a context, and see migration status (the status/start
   endpoints are page handlers polled by the dashboard's own script).
 

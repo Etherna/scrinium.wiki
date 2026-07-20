@@ -1,5 +1,5 @@
 A repository gives typed access to one collection of entities. You declare repositories on your
-[[DbContext and engine|DbContext]]; every read and write goes through them.
+[DbContext](DbContext-and-engine); every read and write goes through them.
 
 ## Declaring a repository
 
@@ -67,7 +67,7 @@ var count = await Cats.AccessToCollectionAsync(collection =>
 
 By default it flows the current MongODM execution context into the operation
 (`handleImplicitDbExecutionContext: true`), so it participates in an ambient
-[[Transactions|transaction]] like the wrapped methods do.
+[transaction](Transactions) like the wrapped methods do.
 
 ---
 

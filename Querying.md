@@ -1,4 +1,4 @@
-How to read many documents from a [[Repositories|repository]] — LINQ queries, pagination, projections,
+How to read many documents from a [repository](Repositories) — LINQ queries, pagination, projections,
 streaming cursors, and how to keep large scans cheap. For single-document reads see [[CRUD operations]].
 
 ## LINQ queries
@@ -70,7 +70,7 @@ while (await cursor.MoveNextAsync())
 
 ## Large scans: turn off the cache
 
-Every entity a query materializes normally enters the scope's [[DbContext and engine|identity map]]
+Every entity a query materializes normally enters the scope's [identity map](DbContext-and-engine)
 (and is change-tracked). Over a big scan that's wasted memory that grows with the result set. Wrap
 read-only scans in the **no-cache** serializer modifier so materialized models skip the identity map
 and change tracking:
@@ -85,7 +85,7 @@ using (db.Engine.SerializerModifierAccessor.EnableCacheSerializerModifier(noCach
 ```
 
 You can also inject `ISerializerModifierAccessor` directly. The modifier applies to everything read
-inside the `using` scope, on the current [[Execution contexts|execution flow]] — so on a background
+inside the `using` scope, on the current [execution flow](Execution-contexts) — so on a background
 thread with no ambient context, open one first (see [[Execution contexts]]).
 
 > **Best practice.** Any job that cursors over a whole collection (reindexing, GC, bulk export) should
@@ -93,7 +93,7 @@ thread with no ambient context, open one first (see [[Execution contexts]]).
 > identity map one entry per document. See [[Best practices and pitfalls]].
 
 The companion `EnableReferenceSerializerModifier(readOnlyId: true)` reads only reference ids, skipping
-lazy-load resolution — useful when you only need the ids of [[References and denormalization|referenced]]
+lazy-load resolution — useful when you only need the ids of [referenced](References-and-denormalization)
 documents.
 
 ---

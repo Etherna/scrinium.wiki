@@ -32,4 +32,8 @@
 - [[Admin dashboard]]
 - [[Indexes]]
 
-<sub>More sections are being added — see the [[Home]] documentation map.</sub>
+**Advanced & reference**
+- [[Execution contexts]]
+- [[Exclusive access]]
+- [[Best practices and pitfalls]]
+- [[Exceptions reference]]
