@@ -10,7 +10,7 @@ repository in place, upgrading each to the active schema (it replaces the docume
 serializes with the active schema):
 
 ```csharp
-new DocumentMigration<VideoManifest, string>(videoManifestsRepository)
+new DocumentMigration<Cat, string>(catsRepository)
 ```
 
 Other constructors give you more control:
@@ -29,12 +29,12 @@ Override `DocumentMigrationList` on your [context](DbContext-and-engine):
 ```csharp
 public override IEnumerable<DocumentMigration> DocumentMigrationList =>
 [
-    new DocumentMigration<VideoManifest, string>(VideoManifests)
+    new DocumentMigration<Cat, string>(Cats)
 ];
 ```
 
-Etherna Index registers a `DocumentMigration<VideoManifest, string>` this way; Etherna Gateway does the
-same for `SwarmResource`, alongside its secondary schemas.
+A migration commonly runs alongside [secondary schemas](Versioned-schemas): schemas keep old documents
+readable, and the migration rewrites them when every document must be on the new shape.
 
 ## What a migration run does
 

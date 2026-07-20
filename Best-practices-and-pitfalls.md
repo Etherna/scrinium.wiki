@@ -1,4 +1,4 @@
-The rules that keep a MongODM app correct and fast, each drawn from real Etherna services — the good
+The rules that keep a MongODM app correct and fast, each drawn from real-world production use — the good
 patterns to copy and the traps to avoid. Most bugs in practice trace back to the **scope model** and
 the **identity map**, so start there.
 
@@ -9,12 +9,12 @@ A [`DbContext`](DbContext-and-engine) is **scoped**. A singleton lives for the w
 injecting a context into one pins that scoped instance — and its identity map — forever (a *captive
 dependency*): growing memory, stale reads, and changes saved through the wrong context.
 
-> **Real trap.** Beehive's `BeeNodeLiveManager` was a singleton taking `IBeehiveDbContext` in its
-> constructor, resolved from the root provider at startup and re-queried by a 10 s timer — the app
-> won't even start under scope validation. Gateway had four singleton services capturing contexts.
+> **Real trap.** A singleton that takes a db context in its constructor — say a background monitor
+> resolved from the root provider at startup and re-queried by a timer — won't even start under scope
+> validation. Several such singletons capturing contexts is the same bug at scale.
 
 **Do** keep every consumer scoped or transient. For a hosted singleton, inject `IServiceScopeFactory`
-and open a scope per work cycle (Beehive's `PushChunksBackgroundService` does this):
+and open a scope per work cycle:
 
 ```csharp
 public sealed class Worker(IServiceScopeFactory scopeFactory) : BackgroundService
@@ -33,8 +33,8 @@ public sealed class Worker(IServiceScopeFactory scopeFactory) : BackgroundServic
 
 ### Don't resolve context-backed services from the root provider
 Resolving a service that (transitively) needs a context from `app.ApplicationServices` at startup
-captures a context too. Use `app.Services.CreateScope()` for startup work (index's
-`CreateElasticIndexes` and beehive's startup both had this).
+captures a context too. Use `app.Services.CreateScope()` for startup work that touches a context
+(initializing indexes, warming caches, and the like).
 
 ### Fresh data means a new scope
 The identity map deduplicates reads **within** a scope, so a second read won't see other scopes'
@@ -54,13 +54,13 @@ unbounded growth. Read under [no-cache](Querying):
 ```csharp
 using (db.Engine.SerializerModifierAccessor.EnableCacheSerializerModifier(noCache: true))
 {
-    await db.Chunks.QueryElementsAsync(q => q.ForEachAsync(Process));
+    await db.Cats.QueryElementsAsync(q => q.ForEachAsync(Process));
 }
 ```
 
-> **Real trap.** Beehive's `BeehiveChunkStore` reads every chunk under no-cache (good); tasks that
-> forgot it — index's reindex tasks, gateway's pin GC, beehive's `PinChunksTask` — grow the identity
-> map one entry per document. Any reindex/GC/export job should read under no-cache.
+> **Real trap.** A read path that streams every document under no-cache stays flat; the same scan
+> *without* it — a reindex job, a garbage collector, a bulk export — grows the identity map one entry
+> per document. Any reindex/GC/export job should read under no-cache.
 
 ## Writes
 
@@ -76,7 +76,7 @@ change.
 ### Prefer atomic operations for hot fields
 Concurrent changes to the **same** member are last-writer-wins ([[Change tracking and saving]]). For
 counters, balances and sets, use an [atomic server-side update](CRUD-operations) and encode the
-invariant in the filter, as Etherna Credit does for balances:
+invariant in the filter — for example debiting a balance so it can't go negative:
 
 ```csharp
 await db.UserBalances.AccessToCollectionAsync(c =>
@@ -97,8 +97,9 @@ to change and save it in the same flow.
 `EntityModelBase` doesn't override `==`, so `a == b` is reference equality — which only holds for two
 instances from the **same** identity map. Across scopes or contexts it wrongly reports "different".
 
-> **Real trap.** Gateway compared `postageBatch.Owner != user` where `Owner` and `user` came from
-> different contexts, so the real owner was rejected. Compare `a.Id == b.Id`.
+> **Real trap.** Comparing `entity.Owner != user` where `Owner` and `user` came from different
+> contexts rejected the real owner — reference equality holds only within one identity map. Compare
+> `a.Id == b.Id`.
 
 ## References across contexts
 
@@ -112,8 +113,8 @@ the services do for shared user info). Keep such denormalized copies minimal and
 ### Give background threads an execution context
 Off the request/job thread there's no ambient [execution context](Execution-contexts), so MongODM
 operations throw `ExecutionContextNotFoundException`. Open one with
-`AsyncLocalContext.Instance.InitAsyncLocalContext()` (SSO's `ClientAppStore` does this because reading a
-summary reference lazy-loads).
+`AsyncLocalContext.Instance.InitAsyncLocalContext()` (needed on any non-request thread where reading a
+summary reference lazy-loads its full document).
 
 ### Domain event handlers get their own scope
 Since 0.25, an event dispatcher runs handlers in a **fresh** DI scope reading post-save state — not the

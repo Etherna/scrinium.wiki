@@ -50,7 +50,7 @@ nested transaction.
 
 For **single-document** atomicity you don't need a transaction (or a replica set) at all — a server-
 side [atomic update](CRUD-operations) (`AccessToCollectionAsync` + `FindOneAndUpdateAsync`, or an
-`Upsert*` helper) is simpler and race-free. The Etherna services lean on this: they encode invariants
+`Upsert*` helper) is simpler and race-free. A common approach is to encode invariants
 in atomic single-document updates and rely on eventual dependency updates, rather than multi-document
 transactions. Use transactions when the atomic unit genuinely spans multiple documents.
 

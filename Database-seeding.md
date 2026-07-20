@@ -49,8 +49,7 @@ Because it runs under exclusive access, other contexts are locked out of the aff
 seeding proceeds — keep seed logic focused.
 
 > **Tip.** Seeding runs in its own scope. If your models raise domain events on create/save and you
-> don't want those firing during seed, disable event dispatch inside `SeedAsync` (Etherna SSO does
-> this). Seed logic runs once, so it needn't be idempotent — but writing it defensively doesn't hurt.
+> don't want those firing during seed, disable event dispatch inside `SeedAsync`. Seed logic runs once, so it needn't be idempotent — but writing it defensively doesn't hurt.
 
 ---
 

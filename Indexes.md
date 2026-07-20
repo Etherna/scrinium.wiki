@@ -12,8 +12,8 @@ public IRepository<Vote, string> Votes { get; } = new Repository<Vote, string>(
     {
         IndexBuilders =
         [
-            // one vote per (owner, video)
-            (Builders<Vote>.IndexKeys.Ascending(v => v.Owner).Ascending(v => v.Video),
+            // one vote per (owner, subject)
+            (Builders<Vote>.IndexKeys.Ascending(v => v.Owner).Ascending(v => v.Subject),
              new CreateIndexOptions<Vote> { Unique = true }),
         ]
     });
@@ -21,11 +21,11 @@ public IRepository<Vote, string> Votes { get; } = new Repository<Vote, string>(
 
 ## Common shapes
 
-Straight from the Etherna services:
+A few common shapes:
 
 ```csharp
 // Unique single-field
-(Builders<User>.IndexKeys.Ascending(u => u.SharedInfoId),
+(Builders<User>.IndexKeys.Ascending(u => u.ExternalId),
  new CreateIndexOptions<User> { Unique = true })
 
 // Unique + sparse (only index documents that have the field)
@@ -33,12 +33,12 @@ Straight from the Etherna services:
  new CreateIndexOptions<User> { Unique = true, Sparse = true })
 
 // TTL — expire documents at a per-document time (ExpireAfter = zero from the indexed date)
-(Builders<Fido2Challenge>.IndexKeys.Ascending(c => c.ExpiresAt),
- new CreateIndexOptions<Fido2Challenge> { ExpireAfter = TimeSpan.Zero })
+(Builders<Session>.IndexKeys.Ascending(s => s.ExpiresAt),
+ new CreateIndexOptions<Session> { ExpireAfter = TimeSpan.Zero })
 
 // Keys on a subtype member (cast in the key selector)
-(Builders<UserBase>.IndexKeys.Ascending(u => ((UserWeb2)u).EtherLoginAddress),
- new CreateIndexOptions<UserBase> { Unique = true, Sparse = true })
+(Builders<User>.IndexKeys.Ascending(u => ((PremiumUser)u).SubscriptionId),
+ new CreateIndexOptions<User> { Unique = true, Sparse = true })
 ```
 
 ## Geospatial indexes

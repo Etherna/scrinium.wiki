@@ -42,9 +42,9 @@ using (AsyncLocalContext.Instance.InitAsyncLocalContext())
 ```
 
 `InitAsyncLocalContext()` creates a **new isolated** context (even if one is inherited from an ancestor
-flow) and returns a handler; disposing it restores the previous context. Etherna SSO's `ClientAppStore`
-does exactly this: it runs on non-request threads where reading a summary reference's field lazy-loads
-the full user, which needs the context.
+flow) and returns a handler; disposing it restores the previous context. This is the pattern for any
+component running on non-request threads where reading a summary reference's field lazy-loads the full
+document, which needs the context.
 
 > **Pair it with a scope.** A background service should open both a DI scope (for a fresh
 > [DbContext](DbContext-and-engine)) and an execution context per work cycle — see

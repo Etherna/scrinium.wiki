@@ -89,8 +89,8 @@ inside the `using` scope, on the current [execution flow](Execution-contexts) â€
 thread with no ambient context, open one first (see [[Execution contexts]]).
 
 > **Best practice.** Any job that cursors over a whole collection (reindexing, GC, bulk export) should
-> read under no-cache. Etherna Beehive reads every chunk this way; tasks that forget it grow the
-> identity map one entry per document. See [[Best practices and pitfalls]].
+> read under no-cache. A scan that forgets it grows the identity map one entry per document. See
+> [[Best practices and pitfalls]].
 
 The companion `EnableReferenceSerializerModifier(readOnlyId: true)` reads only reference ids, skipping
 lazy-load resolution â€” useful when you only need the ids of [referenced](References-and-denormalization)

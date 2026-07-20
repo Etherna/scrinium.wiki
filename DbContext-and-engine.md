@@ -140,9 +140,9 @@ database:
 
 ```csharp
 services.AddMongODMWithHangfire()
-    .AddDbContext<ISsoDbContext, SsoDbContext>(options =>
+    .AddDbContext<IMainDbContext, MainDbContext>(options =>
     {
-        options.ConnectionString = "mongodb://localhost/sso";
+        options.ConnectionString = "mongodb://localhost/main";
         options.ParentFor<ISharedDbContext>();      // declare the child
     })
     .AddDbContext<ISharedDbContext, SharedDbContext>(options =>
@@ -151,8 +151,8 @@ services.AddMongODMWithHangfire()
     });
 ```
 
-This is how Etherna SSO keeps user lockout state in a shared context while writing both the user and
-its shared info in one `ssoDbContext.SaveChangesAsync()`.
+For example, a service can keep some user state in a shared context and still persist both the user and
+its shared info in a single `SaveChangesAsync()` on the parent.
 
 ## Building a context outside DI
 

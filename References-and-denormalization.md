@@ -29,23 +29,23 @@ public static ReferenceSerializer<User, string> UserReference(IDbContextEngine e
         map =>
         {
             map.MapIdMember(u => u.Id);
-            map.MapMember(u => u.SharedInfoId);   // denormalized into every reference
+            map.MapMember(u => u.DisplayName);   // denormalized into every reference
         }));
 ```
 
 Apply it to a referencing member in the **owner's** map with `SetSerializer`:
 
 ```csharp
-dbContextEngine.MapRegistry.AddModelMap<PostageBatch>("…batch", map =>
+dbContextEngine.MapRegistry.AddModelMap<Order>("…order", map =>
 {
     map.AutoMap();
-    map.GetMemberMap(b => b.Owner).SetSerializer(UserReference(dbContextEngine));
+    map.GetMemberMap(o => o.Owner).SetSerializer(UserReference(dbContextEngine));
 });
 ```
 
 For a **collection** of references, wrap the reference serializer in an
-[`EnumerableSerializer`](Custom-serializers). Etherna Gateway denormalizes a `User` summary onto
-`PostageBatch.Owner` and, as a list, onto `SwarmResource.OfferingUsers`.
+[`EnumerableSerializer`](Custom-serializers) — for example a `User` summary applied both to an
+`Order.Owner` and, as a list, to a `Team.Members`.
 
 ## Source repositories
 
@@ -60,7 +60,7 @@ declare it when it isn't:
   generic arguments are inferred from the selector and compatibility is checked at compile time:
 
   ```csharp
-  ReferenceSerializer.Create<IGatewayDbContext, User, string>(
+  ReferenceSerializer.Create<IMyDbContext, User, string>(
       dbContextEngine,
       config => config.AddModelMap<User>("…user-summary", map => { map.MapIdMember(u => u.Id); }),
       sourceRepository: dbContext => dbContext.Users);
@@ -70,8 +70,8 @@ declare it when it isn't:
   stays as an escape hatch for the one case invariance can't express — a base-typed repository sourcing
   derived-typed references.
 - **Cross-context (MODM-101).** A reference to an entity owned by **another** db context can't be bound
-  yet, so it stays unresolved: store just the id and resolve it by hand against the other context (this
-  is what the Etherna services do for `UserSharedInfo`).
+  yet, so it stays unresolved: store just the id and resolve it by hand against the other context — the
+  standard workaround until MODM-101 lands.
 
 ## Summary members and lazy loading
 
@@ -99,14 +99,14 @@ A reference document whose schema id isn't recognized (or is missing) deserializ
 its id**; every other member lazy-loads from the origin. You can override this per reference with a
 [fallback schema or serializer](Versioned-schemas) on the reference's own model map.
 
-## Real-world shapes
+## Common shapes
 
-- **Etherna Index** defines three summary tiers for a referenced entity (preview / reference /
-  information), picking a heavier or lighter summary per member.
-- **Etherna Credit** uses an **id-only** summary (empty body ⇒ only `_id` persisted) — pure reference,
-  everything lazy-loaded.
-- **Etherna SSO** denormalizes a role's `NormalizedName` into its references, so a common lookup never
-  touches the roles collection.
+- **Multiple summary tiers** — define more than one reference serializer for the same type (a light
+  preview vs a richer summary) and pick per member.
+- **Id-only summary** — an empty summary body persists just `_id`: a pure reference with everything
+  lazy-loaded.
+- **Denormalize a hot field** — copy a frequently-read value (say a role's normalized name) into the
+  summary so a common lookup never touches the origin collection.
 
 ---
 

@@ -23,7 +23,7 @@ All live in `Etherna.MongODM.Core.Serialization.Serializers`.
 Wrap another serializer to serialize a collection of it. The key use is a **collection of references**:
 
 ```csharp
-map.GetMemberMap(r => r.OfferingUsers)
+map.GetMemberMap(t => t.Members)
    .SetSerializer(new EnumerableSerializer<User>(UserReference(dbContextEngine)));
 ```
 
@@ -94,9 +94,8 @@ class MoneyMap : IModelMapsCollector
 }
 ```
 
-The Etherna services do exactly this: money as `Decimal128`, Ethereum addresses as normalized strings,
-and even AES-GCM encrypted-at-rest strings — each a small `SerializerBase<T>` registered with
-`AddCustomSerializerMap`.
+Typical uses: money as `Decimal128`, an address or hash as a normalized string, even an AES-GCM
+encrypted-at-rest string — each a small `SerializerBase<T>` registered with `AddCustomSerializerMap`.
 
 ---
 

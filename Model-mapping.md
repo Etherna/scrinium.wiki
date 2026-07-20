@@ -28,7 +28,7 @@ protected override IEnumerable<IModelMapsCollector> ModelMapsCollectors =>
 ```
 
 > **Tip.** With many models, discover collectors by reflection over a namespace instead of listing them
-> by hand — the Etherna services do this. One collector per aggregate keeps maps organized.
+> by hand. One collector per aggregate keeps maps organized.
 
 ## AddModelMap
 

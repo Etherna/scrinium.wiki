@@ -56,9 +56,8 @@ model:
     });
 ```
 
-Etherna Index uses exactly this: its `VideoManifest` map carries one active plus **five** secondary
-schemas, each with a fix function migrating legacy `ExtraElements` and renamed elements into the
-current shape.
+A single map can carry one active schema plus several secondary ones, each with its own fix function
+migrating legacy `ExtraElements` and renamed elements into the current shape.
 
 ### Sharing config and subtype changes
 
@@ -92,8 +91,8 @@ Two ways to evolve stored data — use both as needed:
 | Cost | None up front; documents upgrade as touched | A full pass over the collection |
 | Use it when | You just need old documents to keep working | You need **every** document on the new schema now (e.g. for an index or query) |
 
-Etherna Gateway pairs them: `SwarmResource` has secondary schemas with element renames **and** a
-`DocumentMigration` to actively rewrite documents when required.
+You can pair them: a type with secondary schemas for element renames **and** a `DocumentMigration` to
+actively rewrite documents when required.
 
 ---
 

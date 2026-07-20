@@ -72,6 +72,12 @@ related pages. Prefer one well-scoped page over a sprawling one; link liberally 
 - **Examples must compile** against the documented version. Prefer real, minimal snippets grounded in
   `samples/AspNetCoreSample` or the integration tests. Omit the LGPL license header from snippets
   (it's boilerplate), but keep code otherwise faithful.
+- **Never name or reference the Etherna consumer services** (index, sso, gateway, credit, beehive) or
+  their types in published pages. Their code is a private research aid (`.reference/service-usage/`)
+  for real-world patterns — adapt the pattern and present it with neutral example types (the running
+  `Cat`/`Cats` domain, or plain `User`/`Order`/`Team`). Examples may be *inspired* by them, never
+  *attributed* to them. This does not touch the library's own org/driver: `Etherna.MongoDB.*`,
+  `Etherna.MongODM.*` and `github.com/Etherna/mongodm` are correct and stay.
 - **Namespaces**: MongODM uses the Etherna MongoDB driver fork — types are `Etherna.MongoDB.*` and
   `Etherna.MongODM.*`. Never show `MongoDB.*` (official driver) namespaces.
 - American English. Second person ("you configure…"). Keep terminology consistent with the code

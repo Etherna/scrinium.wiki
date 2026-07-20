@@ -78,8 +78,8 @@ For concurrency-safe counters, sets and conditional updates, operate on the serv
 of load-mutate-save. Reach the driver collection with `AccessToCollectionAsync`, or use the built-in
 atomic helpers.
 
-The strongest pattern encodes the **invariant in the filter**, so the update can't race. Etherna
-Credit debits a balance this way — an overdraw simply matches no document:
+The strongest pattern encodes the **invariant in the filter**, so the update can't race. A balance
+debit is the classic example — an overdraw simply matches no document:
 
 ```csharp
 // amount < 0 for a debit; the filter guarantees the balance never goes negative.
