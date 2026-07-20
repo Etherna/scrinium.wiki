@@ -13,11 +13,11 @@ The **code is the source of truth**, this wiki follows it. Never document an API
 an older wiki page — every statement, signature, option and code sample must be verified against the
 actual MongODM source before writing it.
 
-- The MongODM repo is checked out next to this one: `../mongodm`. It changes continuously (0.25.0 is
-  in active development), so a **frozen snapshot** of it lives in `.reference/mongodm-snapshot/`
-  (git-ignored, never published). Read from the snapshot for a stable reference while writing; see
-  `.reference/README.md` for its exact commit and how to refresh it.
-- When the snapshot is refreshed, reconcile the pages touching the changed areas.
+- The MongODM repo is checked out next to this one: `../mongodm`. Read from it to verify anything you
+  document.
+- The wiki is kept in step with the code by the code changes themselves: every substantial change to
+  the public API, configuration, features or architecture updates the affected wiki pages in the same
+  work line (the `mongodm` repo's `AGENTS.md` mandates this).
 
 ## Documented version
 
@@ -73,11 +73,11 @@ related pages. Prefer one well-scoped page over a sprawling one; link liberally 
   `samples/AspNetCoreSample` or the integration tests. Omit the LGPL license header from snippets
   (it's boilerplate), but keep code otherwise faithful.
 - **Never name or reference the Etherna consumer services** (index, sso, gateway, credit, beehive) or
-  their types in published pages. Their code is a private research aid (`.reference/service-usage/`)
-  for real-world patterns — adapt the pattern and present it with neutral example types (the running
-  `Cat`/`Cats` domain, or plain `User`/`Order`/`Team`). Examples may be *inspired* by them, never
-  *attributed* to them. This does not touch the library's own org/driver: `Etherna.MongoDB.*`,
-  `Etherna.MongODM.*` and `github.com/Etherna/mongodm` are correct and stay.
+  their types in published pages. You may draw inspiration from how they use MongODM (the sibling
+  service repos) for real-world patterns, but present them with neutral example types (the running
+  `Cat`/`Cats` domain, or plain `User`/`Order`/`Team`) — *inspired* by them, never *attributed* to
+  them. This does not touch the library's own org/driver: `Etherna.MongoDB.*`, `Etherna.MongODM.*` and
+  `github.com/Etherna/mongodm` are correct and stay.
 - **Namespaces**: MongODM uses the Etherna MongoDB driver fork — types are `Etherna.MongoDB.*` and
   `Etherna.MongODM.*`. Never show `MongoDB.*` (official driver) namespaces.
 - American English. Second person ("you configure…"). Keep terminology consistent with the code
@@ -90,7 +90,7 @@ related pages. Prefer one well-scoped page over a sprawling one; link liberally 
   no `Co-Authored-By` agent trailers.
 - Keep `_Sidebar.md` and cross-links consistent when adding, renaming or removing pages. Renaming a
   file changes its URL — update every `[[...]]` and `[...](slug)` reference to it.
-- Do not commit `.reference/`, `.idea/` or `.vs/` (git-ignored).
+- Do not commit `.idea/` or `.vs/` (git-ignored).
 
 ## Issue tracker
 

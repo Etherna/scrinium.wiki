@@ -3,6 +3,3 @@
 
 # JetBrains IDE directory
 .idea/
-
-# Private reference snapshot of the mongodm source (never publish to the wiki)
-.reference/
