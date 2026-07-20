@@ -1,0 +1,166 @@
+A database context is MongODM's **unit of work**: it groups the [[Repositories|repositories]] of one
+domain boundary, tracks what you change, and flushes it on `SaveChangesAsync`. Every context is backed
+by a process-wide **engine**. Understanding this split — and the per-scope **identity map** — is key
+to using MongODM correctly.
+
+## Defining a context
+
+Derive from `DbContext`, declare your repositories, and list the [[Model mapping|model-map]]
+collectors. Optionally override `SeedAsync` for [[Database seeding|seeding]]:
+
+```csharp
+public interface ISampleDbContext : IDbContext
+{
+    IRepository<Cat, string> Cats { get; }
+}
+
+public class SampleDbContext : DbContext, ISampleDbContext
+{
+    public IRepository<Cat, string> Cats { get; } = new Repository<Cat, string>("cats");
+
+    protected override IEnumerable<IModelMapsCollector> ModelMapsCollectors =>
+        [new ModelBaseMap(), new CatMap()];
+
+    protected override Task SeedAsync() => base.SeedAsync();
+}
+```
+
+Register it with [[Startup and configuration|`AddDbContext`]]. You never write a constructor that
+takes dependencies — MongODM builds and wires the context.
+
+## Engine vs context
+
+```mermaid
+graph LR
+  subgraph Process
+    E["DbContextEngine (singleton)"]
+  end
+  subgraph "Scope: request"
+    A["DbContext"]
+  end
+  subgraph "Scope: Hangfire job"
+    B["DbContext"]
+  end
+  A -->|.Engine| E
+  B -->|.Engine| E
+```
+
+- **`DbContextEngine`** is a **singleton**, one per context type. Reach it via `context.Engine`.
+- **`DbContext`** is **scoped** — one instance per request or job — and holds the unit-of-work state.
+
+`IDbContext` does **not** extend `IDbContextEngine`: engine members live under `.Engine`.
+
+### On the engine (`IDbContext.Engine`)
+
+| Member | Use |
+|---|---|
+| `Client`, `Database` | The MongoDB client and database. |
+| `GetMongoCollection<T>(name, settings?)` | A raw driver collection (escape hatch). |
+| `MapRegistry` | Registered [[Model mapping|model maps]] and schemas. |
+| `Options` | This context's `IDbContextOptions`. |
+| `SupportsTransactions` | True when the deployment allows [[Transactions|transactions]] (replica set / sharded), detected from topology. |
+| `StartSessionAsync(ct)` | Start a driver session. |
+| `RunWithExclusiveAccessAsync(action, lockOnRead)` | Run under [[Exclusive access|exclusive access]] (used by seeding/migrations). |
+| `IsExclusiveReadEnabled` / `IsExclusiveWriteEnabled` | Whether an exclusive operation is locking access. |
+| `ProxyGenerator`, `SerializerRegistry`, `DiscriminatorRegistry`, `SerializerModifierAccessor`, `ExecutionContext`, `DbMaintainer`, `DbMigrationManager` | Infrastructure components. |
+
+### On the context (`IDbContext`)
+
+| Member | Use |
+|---|---|
+| repositories (your properties) + `RepositoryRegistry` | Read and write documents. |
+| `ChangedModelsList` | Models with pending changes, from change auditing. |
+| `SaveChangesAsync(ct)` | Persist pending changes (see [[Change tracking and saving]]). |
+| `ExecuteInTransactionAsync(...)` | Run a block in a [[Transactions|transaction]]. |
+| `DbOperations` | Log of MongODM's own operations (`_db_ops`). |
+| `DocumentMigrationList` | Registered [[Migrations|migrations]]. |
+| `IsSeeded` / `SeedIfNeededAsync()` | [[Database seeding|Seeding]] state and trigger. |
+| `ExecuteMigrationAsync`, `TryStartMigrationAsync`, `GetLastMigrationsAsync`, `GetMigrationAsync`, `IsMigrationRunningAsync` | [[Migrations|Migration]] control. |
+| `TryGetLoadedModel(...)`, `RegisterLoadedModel`, `UnregisterLoadedModel`, `RegisterChangedModel`, `UnregisterChangedModel` | Identity-map / change-tracking internals (rarely called directly). |
+
+## The identity map
+
+Within one context instance (one scope), MongODM keeps an **identity map**: each document materializes
+**one** model instance, EF-style.
+
+- Loading the same document twice returns the **same instance**; a reference to an already-loaded
+  document resolves to it instead of a new object.
+- A full load **upgrades a summary in place**: if you first saw an entity as a denormalized
+  [[References and denormalization|summary]] and later load it fully, the same instance gains the
+  extra data.
+- `FindOneAsync` by id can return a loaded instance **without a database round trip**.
+- Deleting a document, or replacing a stale snapshot, **evicts** it from the map.
+
+> **Warning — fresh data means a new scope.** Because reads are deduplicated, a second read in the same
+> scope won't reflect concurrent changes made by other scopes until the sync point
+> (`SaveChangesAsync`) or a new scope. If you need the latest state — in a long-lived background loop,
+> for instance — **open a new DI scope**. `UnregisterLoadedModel` is the escape hatch for a single
+> instance.
+
+For large read-only scans, disable the identity map (and change tracking) with the **no-cache**
+serializer modifier so it doesn't grow one entry per document — see [[Querying]] and
+[[Best practices and pitfalls]].
+
+## DI lifetimes and captive dependencies
+
+The engine is a keyed **singleton**; the context is **scoped**. So:
+
+> **Warning.** Never inject a `DbContext` into a **singleton**. A singleton lives for the whole
+> process, so it would pin one scoped context — and its identity map — forever (a *captive
+> dependency*). Symptoms: ever-growing memory, stale reads, and changes saved through the wrong
+> context. Keep every consumer scoped or transient.
+
+For a **background service** (a hosted singleton), inject `IServiceScopeFactory` and open a fresh scope
+per work cycle:
+
+```csharp
+public sealed class Worker(IServiceScopeFactory scopeFactory) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stop)
+    {
+        while (!stop.IsCancellationRequested)
+        {
+            using var scope = scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ISampleDbContext>();
+            // ... use db for this cycle, then dispose the scope ...
+        }
+    }
+}
+```
+
+See [[Best practices and pitfalls]] for the real-world versions of this (and its violations).
+
+## Child contexts
+
+A context can declare **child contexts** with `ParentFor<TChild>()` in its options. Parent and children
+share the per-scope **identity map** (a document referenced across them materializes once), and saving
+the parent **cascades** to persist pending changes in its children (each on its own connection — child
+saves don't enlist in the parent's transaction). Children can even live in a different physical
+database:
+
+```csharp
+services.AddMongODMWithHangfire()
+    .AddDbContext<ISsoDbContext, SsoDbContext>(options =>
+    {
+        options.ConnectionString = "mongodb://localhost/sso";
+        options.ParentFor<ISharedDbContext>();      // declare the child
+    })
+    .AddDbContext<ISharedDbContext, SharedDbContext>(options =>
+    {
+        options.ConnectionString = "mongodb://localhost/shared";
+    });
+```
+
+This is how Etherna SSO keeps user lockout state in a shared context while writing both the user and
+its shared info in one `ssoDbContext.SaveChangesAsync()`.
+
+## Building a context outside DI
+
+For tests or non-ASP.NET hosts you can build an engine and attach a context yourself (`BuildEngine` +
+`AttachToEngine`) instead of using `AddDbContext`. See the core unit tests (`DbContextTest`) for the
+pattern.
+
+---
+
+Next: [[Repositories]] to read and write, [[Change tracking and saving]] for save semantics, or
+[[References and denormalization]] to relate documents.
