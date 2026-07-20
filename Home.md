@@ -1,49 +1,64 @@
-# MongODM Documentation
+# MongODM
 
-MongODM is a project under active development. We are still adding new features and changing interfaces. Documentation could be partial or outdated.
+**MongODM** is an **Object-Documental Mapper (ODM)** for **MongoDB** on .NET, built for ASP.NET Core
+applications. It maps your domain objects to documents and takes care of the hard parts of a
+documental data layer for you: **denormalized references** between documents with **automatic
+dependency updates**, **versioned document schemas** in the same collection, and **data migrations**.
 
-In this documentation are reported only topics directly related to MongODM.
+> **Documentation version.** This wiki documents **MongODM 0.25.0**, the first supported release.
+> Examples are written against that API.
 
-For details about MongoDB and it's C# drivers please see their official [MongoDB C# Driver GitHub page](https://github.com/mongodb/mongo-csharp-driver)
+## Why MongODM
 
-## Index of contents
+Document databases are fast because they let you **denormalize** — store together what you read
+together, and read a whole aggregate in a single query without joins. The price is usually paid at
+the application layer: when a denormalized value changes you must find and update every copy, and
+when your schema evolves you must migrate or guard every stored document.
 
-Usage documentation:
+MongODM removes that price. You model a plain domain, declare how it serializes, and the framework
+keeps denormalized copies in sync, serves versioned schemas side by side, and migrates documents on
+your terms — so you get **denormalized-document efficiency with a clean domain model**.
 
-* [[Packages and feeds]]: list of nuget packages and feeds
-* [[First steps]]: follow this guide for start with a sample project
-* [[Startup configuration]]: how to configure components with Asp.NET Startup class
-* [[Model restrictions]]: list of rules to follow creating Domain Models
-* [[Model relations]]: how to use model relations and document denormalization
-* [[CRUD operations]]: how to use basic operations on DB
-* [[Admin dashboard]]: how to configure and use the administration dashboard
-* [[Migrations]]: how to handle migrations between document schemes
-* [[Database Seeding]]: how to initially populate the database
+## Feature highlights
 
-Custom serializers:
+- Document relations with fine-grained control over denormalized (summary) members
+- Transparent **lazy loading** of members not yet loaded from referenced documents
+- **Automatic update** of denormalized data across referencing documents
+- Repositories organized under **database contexts** (unit of work)
+- ACID **transactions** with automatic enlistment of repository operations
+- **Multiple versioned schemas** per collection, with configurable **migration** scripts
+- Per-scope **identity map** and member-level change tracking
+- Asynchronous maintenance tasks via **[Hangfire](https://www.hangfire.io/)** (or your own task runner)
+- First-class **dependency injection**, ASP.NET Core and Hangfire integration
+- Optional **admin dashboard** to monitor and run migrations
 
-* [[DictionarySerializer]]
-* [[EnumerableSerializer]]
-* [[ExtendedClassMapSerializer]]
-* [[ExtraElementsSerializer]]
-* [[GeoPointSerializer]]
-* [[HexToBinaryDataSerializer]]
-* [[ReadOnlyDictionarySerializer]]
-* [[ReferenceSerializer]]
-* [[ReferenceSerializerAdapter]]
-* [[ReferenceSerializerSwitch]]
+> **Status.** MongODM is pre-beta: features are still being added and the public API can change
+> between minor versions.
 
-Component details:
+## Start here
 
-* [[Collection repository]]
-* [[DbCache]]
-* [[DbContext]]
-* [[DbMaintainer]]
-* [[DbMigrationManager]]
-* [[DocumentSchemaRegister]]
-* [[ExecutionContext]]
-* [[GridFS repository]]
-* [[ProxyGenerator]]
-* [[RepositoryRegister]]
-* [[SerializerModifierAccessor]]
-* [[TaskRunner]]
+- **[[Packages and feeds]]** — which NuGet package to install
+- **[[First steps]]** — build a small app end to end with the `AspNetCoreSample`
+- **[[Startup and configuration]]** — register MongODM in ASP.NET Core and set its options
+
+## Documentation map
+
+**Getting started** — [[Packages and feeds]] · [[First steps]] · [[Startup and configuration]]
+
+**Core concepts** — [[Architecture overview]] · [[Domain models]] · [[DbContext and engine]] · [[Repositories]]
+
+**Working with data** — [[CRUD operations]] · [[Querying]] · [[Change tracking and saving]] · [[Transactions]]
+
+**Serialization & mapping** — [[Model mapping]] · [[Versioned schemas]] · [[References and denormalization]] · [[Custom serializers]]
+
+**Operations & maintenance** — [[Migrations]] · [[Database seeding]] · [[Background tasks]] · [[Admin dashboard]] · [[Indexes]]
+
+**Advanced & reference** — [[Execution contexts]] · [[Exclusive access]] · [[Best practices and pitfalls]] · [[Exceptions reference]]
+
+## Resources
+
+- Source code: <https://github.com/Etherna/mongodm> · sample: [`samples/AspNetCoreSample`](https://github.com/Etherna/mongodm/tree/dev/samples/AspNetCoreSample)
+- Issue tracker (Jira **MODM**): <https://etherna.atlassian.net/projects/MODM>
+- Underlying driver: MongODM uses the Etherna MongoDB driver fork (`Etherna.MongoDB.*`); for
+  driver-level topics see the [MongoDB C# Driver docs](https://www.mongodb.com/docs/drivers/csharp/)
+- License: GNU LGPL-3.0 · Questions: [info@etherna.io](mailto:info@etherna.io)
