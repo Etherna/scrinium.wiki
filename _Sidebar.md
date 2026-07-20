@@ -11,5 +11,10 @@
 - [[Architecture overview]]
 - [[Domain models]]
 - [[DbContext and engine]]
+- [[Repositories]]
+
+**Working with data**
+- [[CRUD operations]]
+- [[Querying]]
 
 <sub>More sections are being added — see the [[Home]] documentation map.</sub>

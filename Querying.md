@@ -1,0 +1,101 @@
+How to read many documents from a [[Repositories|repository]] — LINQ queries, pagination, projections,
+streaming cursors, and how to keep large scans cheap. For single-document reads see [[CRUD operations]].
+
+## LINQ queries
+
+`QueryElementsAsync` hands you an `IQueryable<TModel>` translated to a MongoDB aggregation, which you
+terminate with a driver async operator (from `Etherna.MongoDB.Driver.Linq`):
+
+```csharp
+using Etherna.MongoDB.Driver.Linq;
+
+var adults = await db.Cats.QueryElementsAsync(cats => cats
+    .Where(c => c.Age >= 2)
+    .OrderBy(c => c.Name)
+    .ToListAsync());
+
+var count  = await db.Cats.QueryElementsAsync(cats => cats.LongCountAsync());
+var oldest = await db.Cats.QueryElementsAsync(cats =>
+    cats.OrderByDescending(c => c.Age).FirstOrDefaultAsync());
+```
+
+The query runs server-side; only the result is materialized. Pass `AggregateOptions` as the second
+argument when you need them (e.g. `AllowDiskUse`). The provider is the driver's LINQ3 provider.
+
+## Projections
+
+Shape the result inside the query to fetch only what you need:
+
+```csharp
+var names = await db.Cats.QueryElementsAsync(cats => cats
+    .Where(c => c.Age >= 2)
+    .Select(c => new { c.Id, c.Name })
+    .ToListAsync());
+```
+
+## Pagination
+
+`QueryPaginatedElementsAsync` filters, orders, and pages in one call, returning a
+`PaginatedEnumerable<TResult>`:
+
+```csharp
+PaginatedEnumerable<Cat> page = await db.Cats.QueryPaginatedElementsAsync(
+    filter: cats => cats.Where(c => c.Age >= 2),
+    orderKeySelector: c => c.Name,
+    page: 0,
+    take: 20,
+    useDescendingOrder: false);
+
+foreach (var cat in page.Elements) { /* ... */ }
+// page.CurrentPage, page.MaxPage, page.PageSize, page.TotalElements
+```
+
+| `PaginatedEnumerable<T>` | Meaning |
+|---|---|
+| `Elements` | The page's items. |
+| `CurrentPage` | Zero-based current page. |
+| `MaxPage` | Index of the last page. |
+| `PageSize` | Items per page (`take`). |
+| `TotalElements` | Total matching documents. |
+
+## Streaming large result sets
+
+To stream rather than buffer, `FindAsync` returns a raw driver `IAsyncCursor<TProjection>`:
+
+```csharp
+using var cursor = await db.Cats.FindAsync(Builders<Cat>.Filter.Empty);
+while (await cursor.MoveNextAsync())
+    foreach (var cat in cursor.Current) { /* ... */ }
+```
+
+## Large scans: turn off the cache
+
+Every entity a query materializes normally enters the scope's [[DbContext and engine|identity map]]
+(and is change-tracked). Over a big scan that's wasted memory that grows with the result set. Wrap
+read-only scans in the **no-cache** serializer modifier so materialized models skip the identity map
+and change tracking:
+
+```csharp
+using (db.Engine.SerializerModifierAccessor.EnableCacheSerializerModifier(noCache: true))
+{
+    await db.Cats.QueryElementsAsync(cats => cats
+        .Where(c => c.Age >= 10)
+        .ForEachAsync(cat => Process(cat)));
+}
+```
+
+You can also inject `ISerializerModifierAccessor` directly. The modifier applies to everything read
+inside the `using` scope, on the current [[Execution contexts|execution flow]] — so on a background
+thread with no ambient context, open one first (see [[Execution contexts]]).
+
+> **Best practice.** Any job that cursors over a whole collection (reindexing, GC, bulk export) should
+> read under no-cache. Etherna Beehive reads every chunk this way; tasks that forget it grow the
+> identity map one entry per document. See [[Best practices and pitfalls]].
+
+The companion `EnableReferenceSerializerModifier(readOnlyId: true)` reads only reference ids, skipping
+lazy-load resolution — useful when you only need the ids of [[References and denormalization|referenced]]
+documents.
+
+---
+
+Next: [[Change tracking and saving]] for write internals, or [[Transactions]] to group writes.
