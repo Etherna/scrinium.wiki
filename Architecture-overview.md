@@ -1,0 +1,124 @@
+A tour of how MongODM is put together — the packages, the engine/context split, and how a request
+flows through it. Read this once to build the mental model; the linked pages go deep on each part.
+
+## Packages
+
+MongODM is a stack of layered libraries. `MongODM.Core` holds all the logic and is the only layer that
+talks to the MongoDB driver; the others adapt it to a host and a task runner.
+
+```mermaid
+graph TD
+  UI["MongODM.AspNetCore.UI<br/>(admin dashboard)"] -. optional .-> AN
+  Meta["MongODM<br/>(meta package)"] --> AN["MongODM.AspNetCore<br/>(DI integration)"]
+  Meta --> HF["MongODM.Hangfire<br/>(task runner)"]
+  AN --> Core["MongODM.Core<br/>(the framework)"]
+  HF --> Core
+  Core --> Driver[("Etherna MongoDB<br/>driver fork")]
+```
+
+See [[Packages and feeds]] for which one to install. The driver is the **Etherna fork**
+(`Etherna.MongoDB.*`), not the official one.
+
+## The engine and the context
+
+This is the single most important idea in MongODM. There are two related objects per database:
+
+- **`DbContextEngine` — one per process (singleton).** It owns everything built once and shared: the
+  MongoDB client and database, the `MapRegistry` and versioned schemas, the discriminator registry,
+  the serializer modifiers, the proxy generator, seeding state, and exclusive-access locking. The
+  serialization pipeline is wired to the engine.
+- **`DbContext` — one per scope (request or background job).** It is the **unit of work**: it exposes
+  the [[Repositories|repositories]], tracks changed models (`ChangedModelsList`), holds the per-scope
+  **identity map**, and provides `SaveChangesAsync` and `ExecuteInTransactionAsync`. Each context
+  **attaches to** the singleton engine of its type, reachable as `IDbContext.Engine`.
+
+```mermaid
+graph TD
+  Engine["DbContextEngine — singleton<br/>client · MapRegistry · schemas<br/>seeding · exclusive access"]
+  A["DbContext — scope A (request)<br/>repositories · identity map<br/>changed models · SaveChanges"]
+  B["DbContext — scope B (Hangfire job)<br/>repositories · identity map<br/>changed models · SaveChanges"]
+  A -->|.Engine| Engine
+  B -->|.Engine| Engine
+```
+
+Two consequences you will feel constantly:
+
+- **`IDbContext` does not extend `IDbContextEngine`.** Engine-level members (`Client`, `Database`,
+  `MapRegistry`, `ProxyGenerator`, `Options`, exclusive access, sessions…) live under
+  `context.Engine`; scope-level members (repositories, `SaveChangesAsync`, `ChangedModelsList`,
+  seed/migration facades) live on the context.
+- **Fresh data = a new scope.** Within one scope, the identity map returns the same instance for the
+  same document, so a second read won't see other scopes' concurrent changes until you
+  `SaveChangesAsync` (the sync point) or open a new scope. This makes injecting a context into a
+  **singleton** a bug (a captive dependency) — see [[Best practices and pitfalls]].
+
+Details: [[DbContext and engine]].
+
+## Execution context
+
+MongODM needs to know "which flow am I in?" during serialization and lazy loading — for example to
+find the current context when a summary reference lazy-loads its full document. That ambient state is
+the **execution context**: an HTTP-request context for web requests, an async-local context for
+background work. It's wired automatically by `AddMongODM`; you only touch it on threads that have no
+ambient context (some background services), where you open one explicitly. See
+[[Execution contexts]].
+
+## Serialization and mapping
+
+How models become documents:
+
+- The **`MapRegistry`** holds a model map per type. A map can carry **several schemas**, each stamped
+  with an immutable **schema id** written into the document, so multiple schema versions live in one
+  collection and old documents deserialize without a mass migration ([[Versioned schemas]]).
+- **Reference serializers** implement denormalization: a referenced entity is stored as a compact
+  **summary** (often just its id), and unloaded members lazy-load on access
+  ([[References and denormalization]]).
+- **Serializer modifiers** tweak behavior for a block of operations — most importantly the **no-cache**
+  modifier, which skips change tracking and the identity map for large read-only scans.
+
+Details: [[Model mapping]].
+
+## Repositories and the unit of work
+
+You read and write through [[Repositories|repositories]] (`IRepository<TModel, TKey>`). All collection
+access funnels through `AccessToCollectionAsync`, which is also your hook for **driver-level atomic
+operations** (e.g. `FindOneAndUpdateAsync`). As you mutate tracked models, a proxy interceptor records
+the changes; `SaveChangesAsync` then persists **only the changed members** in one atomic statement per
+model ([[Change tracking and saving]]). When the deployment supports it, that flush can run inside an
+implicit [[Transactions|transaction]].
+
+## Background maintenance
+
+Some work must happen off the request path and is handed to a **task runner** (`ITaskRunner`, Hangfire
+by default — [[Background tasks]]):
+
+- **`UpdateDocDependenciesTask`** propagates a changed summary to every document that denormalized it,
+  keeping denormalized copies in sync.
+- **`MigrateDbContextTask`** runs a context [[Migrations|migration]] under exclusive access.
+
+## Putting it together — a request
+
+```mermaid
+sequenceDiagram
+  participant R as Request
+  participant S as DI scope
+  participant C as DbContext
+  participant E as DbContextEngine
+  participant Q as Task runner
+  R->>S: begin scope
+  S->>C: resolve DbContext (attach to Engine)
+  C->>E: read via repository (schemas, driver)
+  E-->>C: model (registered in identity map)
+  C->>C: mutate model (change tracking)
+  C->>E: SaveChangesAsync (member-level, maybe in a transaction)
+  C->>Q: enqueue dependency-update task
+  R->>S: end scope (context disposed)
+  Q->>E: refresh denormalized references (own scope)
+```
+
+## Where to go next
+
+- [[Domain models]] — the rules your persisted classes must follow
+- [[DbContext and engine]] — the lifecycle and identity map in depth
+- [[References and denormalization]] — MongODM's flagship feature
+- [[Best practices and pitfalls]] — scopes, no-cache, captive dependencies, and more
