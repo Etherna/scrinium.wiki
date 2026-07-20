@@ -25,4 +25,11 @@
 - [[References and denormalization]]
 - [[Custom serializers]]
 
+**Operations & maintenance**
+- [[Migrations]]
+- [[Database seeding]]
+- [[Background tasks]]
+- [[Admin dashboard]]
+- [[Indexes]]
+
 <sub>More sections are being added — see the [[Home]] documentation map.</sub>

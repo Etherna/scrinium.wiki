@@ -1,53 +1,84 @@
-Here we assume that a working instance of MongODM on Asp.NET Core has already been configured. If not, you can start with this guide: [[Startup configuration]].
+MongODM ships an optional web dashboard to monitor your database contexts and run
+[[Migrations|migrations]] from a UI — no need to build your own. It's a self-contained Razor Pages
+area in the `MongODM.AspNetCore.UI` package.
 
-## Add packages
-
-Administration dashbord is contained into the external optional package `MongODM.AspNetCore.UI`. You can install it with Package Manager Console or with your preferred project editor:
+## Install and register
 
 ```
 PM> Install-Package MongODM.AspNetCore.UI
 ```
 
-## Startup configuration
-
-After have added the package we have to configure the dashboard registering components and options. On method `ConfigureServices(IServiceCollection services)` add this line of code:
+Add `AddMongODMAdminDashboard()` in service registration, and make sure ASP.NET Core's **authorization
+middleware** is in the pipeline (the dashboard is guarded by an authorization policy):
 
 ```csharp
-services.AddMongODMAdminDashboard();
+using Etherna.MongODM.AspNetCore.UI;
+
+builder.Services.AddMongODMWithHangfire()
+    .AddDbContext<ISampleDbContext, SampleDbContext>();
+builder.Services.AddMongODMAdminDashboard();
+
+var app = builder.Build();
+app.UseRouting();
+app.UseAuthorization();      // required by the dashboard
+app.MapRazorPages();
 ```
 
-This method can also optionally take parameters, let see them next.
+The dashboard is then reachable at its base path — by default `/MongODM`.
 
-Last thing to be sure is that Asp.NET Core Authorization middleware is enabled. MongODM administration dashboard uses it for provide authorized access control. Verify that this line of code is reported in `Configure(IApplicationBuilder app)` method after the invoke `app.UseRouting()`:
+## Options
+
+Pass a `DashboardOptions` to `AddMongODMAdminDashboard`:
+
+| Property | Default | Meaning |
+|---|---|---|
+| `BasePath` | `"MongODM"` | Path where the dashboard is served (`/MongODM`, `/admin/db`, …). |
+| `AuthFilters` | `[LocalRequestsOnlyAuthFilter]` | Filters that must **all** pass to access the dashboard. |
+| `AppPath` | `"/"` | Back-link to your app shown in the UI; set `null` to hide it. |
 
 ```csharp
-app.UseAuthorization();
-```
-
-### Dashboard options
-
-The method `services.AddMongODMAdminDashboard()` can take an optional configuration:
-
-```csharp
-public class DashboardOptions
+builder.Services.AddMongODMAdminDashboard(new DashboardOptions
 {
-    public IEnumerable<IDashboardAuthFilter> AuthFilters { get; set; }
-    public string BasePath { get; set; }
+    BasePath = "admin/mongodm",
+    AuthFilters = [new AdminOnlyAuthFilter()]
+});
+```
+
+## Access control
+
+Access is governed by `IDashboardAuthFilter`s — **every** configured filter must authorize the request:
+
+```csharp
+public interface IDashboardAuthFilter
+{
+    Task<bool> AuthorizeAsync(HttpContext? context);
 }
 ```
 
-* `IEnumerable<IDashboardAuthFilter> AuthFilters`  
-This describe a list of authorization filters that have to be all satisfacted for permit user to access to dashboard pages. By default is setted only a filter that accept connections by localhost, but any `IDashboardAuthFilter` custom implementation can be provided
-* `string BasePath`  
-It defines the base path for reach the dashboard pages, so for example if its value is "admin/dash", the dashboard Index page will be reachable at address `https://<mysite.com>/admin/dash`. By default its value is `"MongODM"`
+The default `LocalRequestsOnlyAuthFilter` allows only requests from localhost / the local address. Add
+your own for real deployments:
 
-## Access filters
+```csharp
+public sealed class AdminOnlyAuthFilter : IDashboardAuthFilter
+{
+    public Task<bool> AuthorizeAsync(HttpContext? context) =>
+        Task.FromResult(context?.User.IsInRole("Admin") == true);
+}
+```
 
-The interface `IDashboardAuthFilter` describes an authorization filter for Dashboard UI. It exposes only an async method `Task<bool> AuthorizeAsync(HttpContext context)` that receive an `HttpContext` of current request, and return `true` for authorization accepted, `false` otherwise.
+> **Warning.** The dashboard can start migrations and exposes internal state. The default filter only
+> allows local requests; if you change `AuthFilters` to expose it, gate it behind real authentication.
+> A permit-all filter is fine only on an endpoint that's already network-isolated.
 
-Any provided filter during configuration has to be satisfacted for authorize user to access to the dashboard pages.
+## What it shows
 
-## Features in dashboard
+- Each registered [[DbContext and engine|database context]], listed separately.
+- The ability to **start a migration** for a context, and see migration status (the status/start
+  endpoints are page handlers polled by the dashboard's own script).
 
-* Every registered db context is showed separately
-* Can start migration for any database context
+Static assets are bundled in the package — no external client libraries or CDNs.
+
+---
+
+Next: [[Migrations]] for what the dashboard runs, or [[Startup and configuration]] for the rest of the
+setup.
