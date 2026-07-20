@@ -41,8 +41,10 @@ State the version once, near the top of `Home`, not on every page.
   pages that exist, or that this change creates.
 - `Home.md` is the landing page. `_Sidebar.md` (navigation, shown on every page) and `_Footer.md` are
   special reserved pages — keep the sidebar in sync with the pages that actually exist.
-- Images live under `img/` and are embedded with `[[img/<folder>/<file>.png]]`. Diagrams are authored
-  with <https://www.diagrams.net/> (drawio), exported to `img/`.
+- Images live under `img/` and are embedded with `[[img/<folder>/<file>.png]]`. For schematic diagrams
+  prefer inline **Mermaid** fenced blocks (```` ```mermaid ````), which GitHub renders natively and keep
+  the diagram in the page source; reserve exported `img/` assets (authored with
+  <https://www.diagrams.net/>) for rich graphics Mermaid can't express.
 - No page front-matter, no folders for content pages (keep the tree flat); GitHub renders standard
   GitHub-Flavored Markdown.
 
