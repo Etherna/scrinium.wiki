@@ -30,8 +30,8 @@ database round trip.
 
 ## Update — mutate and save
 
-MongODM has **no `UpdateAsync`**. You load a tracked entity, mutate it (through methods marked with
-`[PropertyAlterer]` — see [[Domain models]]), and flush the unit of work:
+MongODM has **no `UpdateAsync`**. You load a tracked entity, mutate it (directly or through its
+domain methods — see [[Domain models]]), and flush the unit of work:
 
 ```csharp
 var cat = await db.Cats.FindOneAsync(id);
@@ -53,6 +53,10 @@ references](References-and-denormalization) by default:
 await db.Cats.ReplaceAsync(cat);                              // whole-document replace
 await db.Cats.ReplaceAsync(cat, updateDependentDocuments: false);
 ```
+
+The instance doesn't need to be the tracked one you loaded: replacing with a **brand-new instance**
+carrying the same id works too — including one of a **different type** of the repository's model
+hierarchy, which upgrades the stored document to the new type in place.
 
 ## Delete
 

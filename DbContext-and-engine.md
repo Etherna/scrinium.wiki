@@ -69,7 +69,7 @@ graph LR
 | Member | Use |
 |---|---|
 | repositories (your properties) + `RepositoryRegistry` | Read and write documents. |
-| `ChangedModelsList` | Models with pending changes, from change auditing. |
+| `ChangedModelsList` | Models flagged with pending changes by change tracking. |
 | `SaveChangesAsync(ct)` | Persist pending changes (see [[Change tracking and saving]]). |
 | `ExecuteInTransactionAsync(...)` | Run a block in a [transaction](Transactions). |
 | `DbOperations` | Log of MongODM's own operations (`_db_ops`). |

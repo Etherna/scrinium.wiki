@@ -66,8 +66,8 @@ public abstract class EntityModelBase<TKey> : ModelBase, IEntityModel<TKey>
 
 ### 1. Everything is `virtual`
 MongODM subclasses your models with a runtime **proxy** (Castle DynamicProxy) to add lazy loading and
-change tracking. Only `virtual` members can be intercepted, so **all** properties and methods must be
-`virtual`. A non-virtual member silently loses lazy loading and change tracking.
+change tracking signaling. Only `virtual` members can be intercepted, so **all** properties and
+methods must be `virtual`. A non-virtual member silently loses lazy loading and change tracking.
 
 ### 2. A protected parameterless constructor
 The serializer needs to create an empty instance before filling it. Provide a `protected` (or
@@ -83,9 +83,10 @@ A member is serialized both ways only if it has a setter. Keep setters `protecte
 invariants; the serializer sets them by reflection. A property **without** a setter (a computed value
 like `Age`) is ignored by the serializer by default.
 
-### 4. Encapsulate collections
-Back a collection with a private field and expose it as `IEnumerable<T>`, never `null` (empty at
-most). This keeps mutation under your control and avoids null checks on load:
+### 4. Encapsulate collections, expose read-only
+Back a collection with a private field and expose it as `IEnumerable<T>` (or another read-only
+interface), never `null` (empty at most). This keeps mutation under your control and avoids null
+checks on load:
 
 ```csharp
 private List<Kitten> _kittens = [];
@@ -95,17 +96,18 @@ public virtual IEnumerable<Kitten> Kittens => _kittens;
 public virtual void AddKitten(Kitten kitten) => _kittens.Add(kitten);
 ```
 
-### 5. Mark mutating methods with `[PropertyAlterer]`
-Change tracking must know which properties a **method** alters. Annotate every mutating method with
-`[PropertyAlterer(nameof(Property))]` — once per property it changes (the attribute allows multiple):
+Exposing a **mutable** collection type (`List<T>`, an array, `IDictionary<>`) is legal, but every
+**read** of it flags the model for a diff at save: a change made through the handed-out collection
+can't be intercepted, so MongODM assumes one may have happened
+([[Change tracking and saving]]). With read-only exposure, reads stay free. Casting a read-only view
+back to its mutable type to sneak a change past detection is unsupported.
 
-```csharp
-[PropertyAlterer(nameof(Name))]
-public virtual void Rename(string name) => Name = name;
-```
-
-Without the attribute, the change may not be registered and `SaveChangesAsync` won't persist it. This
-is the most common source of "my update didn't save" bugs — see [[Change tracking and saving]].
+### 5. Mark backing-field methods with `[PropertyAlterer]`
+A [summary reference](References-and-denormalization) fully loads its document when a missing member
+is accessed. Property accesses are intercepted directly, but a **method** that reads or writes a
+backing field (like `AddKitten` above) bypasses the property — annotate it with
+`[PropertyAlterer(nameof(Property))]` for each property it touches (the attribute allows multiple),
+so a summary loads the full document before the method runs on partial state.
 
 ### 6. Let MongoDB assign the `Id`
 Leave `Id` unset on new entities; it's assigned on insert. A common setup stores a `string` id as a
@@ -133,6 +135,12 @@ public class GeoCoordinate : ModelBase   // ModelBase : IModel
 ```
 
 It has no repository of its own; it's serialized inside whichever entity holds it.
+
+Keep value objects **genuinely immutable**: protected/init-only setters and no public mutating
+methods. A value object exposing public setters or business methods counts as mutable state, and
+reading any member that hands it out (directly, or nested inside a collection or another value
+object) flags the owner model for a diff at save ([[Change tracking and saving]]). References to
+other **entities** never count: their changes are tracked on their own repository.
 
 ---
 

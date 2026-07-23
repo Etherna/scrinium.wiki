@@ -64,10 +64,19 @@ using (db.Engine.SerializerModifierAccessor.EnableCacheSerializerModifier(noCach
 
 ## Writes
 
-### Mutate through `[PropertyAlterer]` methods
-Change tracking only registers a change it can see. A method that alters a property must be annotated
-`[PropertyAlterer(nameof(Property))]`, or `SaveChangesAsync` silently won't persist it. This is the
-single most common "my update didn't save" bug — see [[Domain models]].
+### Keep exposed state read-only
+Change tracking diffs a model at save only if something flagged it. Property sets and method calls
+flag it; so does **reading** a member that hands out mutable state (a `List<>`, a value object with
+public setters or methods), since a change made through the handed-out value can't be seen. That's
+legal, but it turns plain reads into save-time diffs. Expose collections as read-only interfaces and
+keep value objects immutable, and reads stay free — see [[Domain models]]. Casting a read-only view
+back to its mutable type to sneak a change past detection is unsupported.
+
+### Annotate backing-field methods with `[PropertyAlterer]`
+A [summary reference](References-and-denormalization) fully loads its document when a missing member
+is accessed. A method that reads or writes a backing field bypasses the property accessors: annotate
+it with `[PropertyAlterer(nameof(Property))]` so a summary loads the document before the method runs
+on partial state — see [[Domain models]].
 
 ### Save once per unit of work
 `SaveChangesAsync` is the synchronization point. Do your mutations, then save once — not after every

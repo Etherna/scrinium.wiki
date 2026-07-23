@@ -4,17 +4,21 @@ concurrency and schema handling.
 
 ## How change tracking works
 
-Loaded entities are [proxies](Domain-models). A proxy interceptor watches for mutations and, at the
-**first change**, registers the model on its context's `ChangedModelsList`:
+Tracking is **snapshot based**. When a model is loaded (or created with `CreateAsync`), its serialized
+document is captured as the **baseline**; on save the model is serialized again and **diffed member by
+member** against it — what differs is what gets written. A diff with no difference writes nothing.
 
-- **Property setters** (virtual) are intercepted automatically.
-- **Methods** that mutate state must be annotated with `[PropertyAlterer(nameof(Property))]` so the
-  interceptor knows which members changed — this is the usual cause of "my update didn't persist" (see
-  [[Domain models]]).
+Loaded entities are [proxies](Domain-models), and keep the save cheap by flagging themselves as
+**change candidates**: a property set or a method call marks the model, and only flagged models are
+diffed at save (they are what `ChangedModelsList` exposes). **Reading** a member flags the model too
+when it hands out **mutable state** — a mutable collection, or a complex value with public setters or
+methods — because a change made through the handed-out value can't be observed. See [[Domain models]]
+for how to expose members so that reads stay free.
 
-Only tracked instances are audited. A **freshly created** instance isn't a tracked proxy until you
-re-read it, and models read under the **no-cache** modifier aren't tracked at all — that's
-the point of using it for [large scans](Querying).
+Models that are **not proxies** are tracked as well: an instance you `new` up and pass to
+`CreateAsync` is baselined and always diffed at save, so mutations after the create persist. Models
+read under the **no-cache** modifier aren't tracked at all — that's the point of using it for
+[large scans](Querying).
 
 ## Saving
 
@@ -29,7 +33,8 @@ operation rather than after every mutation.
 ### Member-level updates
 
 Each changed model is persisted with a **single atomic statement** that `$set`s only the changed
-members (and `$unset`s members dropped by their serialization options). The update filter also matches
+members computed by the baseline diff (and `$unset`s members dropped by their serialization options).
+The update filter also matches
 the model's **active schema id** — the guard is inside the filter so it's atomic with the write:
 setting members shaped by the active schema into a document written under an older schema would mix
 schemas and corrupt it.
