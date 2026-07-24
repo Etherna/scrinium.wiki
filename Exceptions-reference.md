@@ -18,6 +18,7 @@ references — fix them before the app can start.
 | Exception | Thrown when |
 |---|---|
 | `MongodmEntityNotFoundException` | `FindOneAsync` finds no document (use [`TryFindOneAsync`](CRUD-operations) to get `null` instead). |
+| `MongodmLazyLoadingException` | An implicit lazy load runs while the `ImplicitLazyLoad` [option](Startup-and-configuration) denies them (`Throw`) — preload with `LoadValuesAsync` instead. |
 | `MongodmDbMigrationException` | A [migration](Migrations) operation fails. |
 | `MongodmDbSeedingException` | [Seeding](Database-seeding) fails. |
 | `MongodmIndexBuildingException` | Building an [index](Indexes) fails. |

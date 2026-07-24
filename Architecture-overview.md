@@ -4,7 +4,9 @@ flows through it. Read this once to build the mental model; the linked pages go 
 ## Packages
 
 MongODM is a stack of layered libraries. `MongODM.Core` holds all the logic and is the only layer that
-talks to the MongoDB driver; the others adapt it to a host and a task runner.
+talks to the MongoDB driver; the others adapt it to a host and a task runner. The core package also
+ships a Roslyn **source generator** (`MongODM.Core.Generators`, under `analyzers/`) that emits the
+[model proxies](Domain-models) at compile time in every consuming project — no setup needed.
 
 ```mermaid
 graph TD

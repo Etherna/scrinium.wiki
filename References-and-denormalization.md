@@ -107,6 +107,29 @@ map:
 Read [under the no-cache modifier](Querying) (`EnableReferenceSerializerModifier(readOnlyId: true)`)
 when you only need reference ids and want to skip lazy-load resolution entirely.
 
+### Explicit preloading
+
+An implicit lazy load is synchronous over the database call. When you know which members you are
+about to read, preload them asynchronously with `IDbContext.LoadValuesAsync` — per instance, or
+batched over a collection with a **single query per source repository**:
+
+```csharp
+// one summary
+await dbContext.LoadValuesAsync(video.LastManifest, m => m.Metadata);
+
+// a whole collection of summaries: the missing documents load with one $in query
+await dbContext.LoadValuesAsync(video.Manifests, m => m.IsValid, m => m.CreationDateTime);
+
+var isValid = video.Manifests.First().IsValid;   // no lazy load: already full
+```
+
+The members are a **precondition, not a projection**: a summary already carrying all of them is
+untouched, any other loads its **whole** document, merged in place through the identity map.
+`IsMemberLoaded(model, m => m.Member)` inspects the current state. How the context reacts to the
+implicit loads that still happen is configured by the `ImplicitLazyLoad`
+[option](Startup-and-configuration): warn once per member per scope (the default), stay silent, or
+deny them throwing `MongodmLazyLoadingException`.
+
 ## Automatic dependency updates
 
 When you change a member that other documents denormalized, `SaveChangesAsync` enqueues a background

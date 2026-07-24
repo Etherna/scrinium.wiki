@@ -79,9 +79,9 @@ public class Cat : EntityModelBase<string>
 A few rules are at play here — they apply to every persisted model (full list in [[Domain models]]):
 
 > **Model rules**
-> - **Everything is `virtual`.** MongODM subclasses your models with a runtime **proxy**
->   ([Castle DynamicProxy](https://www.castleproject.org/)) to provide lazy loading and change
->   tracking; non-virtual members can't be intercepted.
+> - **Everything is `virtual`.** MongODM subclasses your models with a **proxy generated at
+>   compile time** (a source generator shipped inside the core package) to provide lazy loading
+>   and change tracking; non-virtual members can't be overridden.
 > - **A protected parameterless constructor** is required so the serializer can materialize an empty
 >   instance and fill it. Keep your public constructor for valid application-side creation.
 > - **Writable members need a setter**, which may be non-public (`protected` here). Members with no

@@ -65,9 +65,10 @@ public abstract class EntityModelBase<TKey> : ModelBase, IEntityModel<TKey>
 ## The rules
 
 ### 1. Everything is `virtual`
-MongODM subclasses your models with a runtime **proxy** (Castle DynamicProxy) to add lazy loading and
-change tracking signaling. Only `virtual` members can be intercepted, so **all** properties and
-methods must be `virtual`. A non-virtual member silently loses lazy loading and change tracking.
+MongODM subclasses your models with a **proxy**, generated at compile time by the source generator
+shipped inside the `Etherna.MongODM.Core` package, to add lazy loading and change tracking
+signaling. Only `virtual` members can be overridden, so **all** properties and methods must be
+`virtual`. A non-virtual member silently loses lazy loading and change tracking.
 
 ### 2. A protected parameterless constructor
 The serializer needs to create an empty instance before filling it. Provide a `protected` (or
@@ -92,7 +93,6 @@ checks on load:
 private List<Kitten> _kittens = [];
 public virtual IEnumerable<Kitten> Kittens => _kittens;
 
-[PropertyAlterer(nameof(Kittens))]
 public virtual void AddKitten(Kitten kitten) => _kittens.Add(kitten);
 ```
 
@@ -102,12 +102,14 @@ can't be intercepted, so MongODM assumes one may have happened
 ([[Change tracking and saving]]). With read-only exposure, reads stay free. Casting a read-only view
 back to its mutable type to sneak a change past detection is unsupported.
 
-### 5. Mark backing-field methods with `[PropertyAlterer]`
+### 5. Domain methods need no annotations
 A [summary reference](References-and-denormalization) fully loads its document when a missing member
-is accessed. Property accesses are intercepted directly, but a **method** that reads or writes a
-backing field (like `AddKitten` above) bypasses the property — annotate it with
-`[PropertyAlterer(nameof(Property))]` for each property it touches (the attribute allows multiple),
-so a summary loads the full document before the method runs on partial state.
+is accessed. Property accesses are intercepted directly, and a **method** that reads or writes a
+backing field (like `AddKitten` above) is analyzed at compile time: the source generator computes
+the properties each method touches — direct backing field accesses included, following the non
+virtual helpers of the model — so a summary loads the full document before the method runs on
+partial state. A method whose source the generator can't see (a base class compiled in another
+assembly) conservatively loads the full document when invoked on a summary.
 
 ### 6. Let MongoDB assign the `Id`
 Leave `Id` unset on new entities; it's assigned on insert. A common setup stores a `string` id as a

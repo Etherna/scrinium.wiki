@@ -43,8 +43,7 @@ builder.Services.AddMongODMWithHangfire(
 ```
 
 > **Note.** `AddMongODMWithHangfire()` no longer needs a `<TModelBase>` generic argument (it did in
-> pre-0.25 versions). A generic overload `AddMongODMWithHangfire<TProxyGenerator>()` exists only to
-> supply a custom proxy generator — see [Custom proxy generator](#custom-proxy-generator) below.
+> pre-0.25 versions).
 
 ### Compose it yourself (another task runner)
 
@@ -151,6 +150,7 @@ Configured via the `Action<DbContextOptions>` passed to `AddDbContext`.
 | `DbOperationsCollectionName` | `"_db_ops"` | Collection where MongODM logs its own operations (seeding, migrations). |
 | `EnableTransactionsWithReplicaSet` | `true` | When the deployment supports transactions (replica set / sharded cluster, detected at runtime), `SaveChangesAsync` flushes its changes inside an implicit transaction. Set `false` to opt out. Standalone servers always use plain saves. See [[Transactions]]. |
 | `Identifier` | `null` | Optional identifier used to distinguish this context's logged operations. |
+| `ImplicitLazyLoad` | `Warn` | How the context reacts when a member of a [summary reference](References-and-denormalization) is read without being loaded: `Warn` loads logging a warning (once per member, per scope), `Silent` loads quietly, `Throw` denies the load with a `MongodmLazyLoadingException`. Prefer explicit preloads with `LoadValuesAsync` on performance-sensitive paths. |
 | `ModelMapVersion` | *(defaults)* | `ModelMapVersionOptions` controlling model-map version handling. |
 
 `DbContextOptions` also exposes `ParentFor<TChildDbContext>()` to declare a **child context**
@@ -165,20 +165,6 @@ Configured via the `configureHangfireOptions` callback of `AddMongODMWithHangfir
 |---|---|---|
 | `ConnectionString` | `"mongodb://localhost/hangfire"` | MongoDB connection string for Hangfire's own storage. |
 | `StorageOptions` | *(migrate + backup strategy)* | `MongoStorageOptions` for Hangfire.Mongo. |
-
-## Custom proxy generator
-
-MongODM builds runtime [proxies](Domain-models) of your models with Castle DynamicProxy. To supply a
-custom `IProxyGenerator` (for example a test setup that disables proxy creation for some types), use
-the generic overloads:
-
-```csharp
-services.AddMongODMWithHangfire<MyProxyGenerator>();
-// or, composing yourself:
-services.AddMongODM<MyProxyGenerator, HangfireTaskRunner>();
-```
-
-The default is MongODM's built-in `ProxyGenerator`.
 
 ## Execution context
 

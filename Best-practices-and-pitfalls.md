@@ -72,11 +72,19 @@ legal, but it turns plain reads into save-time diffs. Expose collections as read
 keep value objects immutable, and reads stay free — see [[Domain models]]. Casting a read-only view
 back to its mutable type to sneak a change past detection is unsupported.
 
-### Annotate backing-field methods with `[PropertyAlterer]`
-A [summary reference](References-and-denormalization) fully loads its document when a missing member
-is accessed. A method that reads or writes a backing field bypasses the property accessors: annotate
-it with `[PropertyAlterer(nameof(Property))]` so a summary loads the document before the method runs
-on partial state — see [[Domain models]].
+### Preload summary members on performance-sensitive paths
+An implicit lazy load is synchronous over the database call: correct, but it degrades the reading
+path, and a loop over summaries can silently issue one query per element. Preload explicitly with
+`LoadValuesAsync` — it accepts a whole collection and loads every missing document with a **single
+query per source repository** — and inspect with `IsMemberLoaded`:
+
+```csharp
+await dbContext.LoadValuesAsync(video.Manifests, m => m.IsValid, m => m.CreationDateTime);
+```
+
+The `ImplicitLazyLoad` [option](Startup-and-configuration) makes the implicit loads observable:
+`Warn` (the default) logs each first occurrence per member per scope — your map of the spots worth
+preloading — and `Throw` denies them, for code that must never lazy load implicitly.
 
 ### Save once per unit of work
 `SaveChangesAsync` is the synchronization point. Do your mutations, then save once — not after every
