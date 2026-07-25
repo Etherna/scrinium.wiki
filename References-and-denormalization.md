@@ -125,7 +125,8 @@ var isValid = video.Manifests.First().IsValid;   // no lazy load: already full
 
 The members are a **precondition, not a projection**: a summary already carrying all of them is
 untouched, any other loads its **whole** document, merged in place through the identity map.
-`IsMemberLoaded(model, m => m.Member)` inspects the current state. How the context reacts to the
+`IsMemberLoaded(model, m => m.Member)` inspects the current state; the id member is definitionally
+always loaded. How the context reacts to the
 implicit loads that still happen is configured by the `ImplicitLazyLoad`
 [option](Startup-and-configuration): warn once per member per scope (the default), stay silent, or
 deny them throwing `MongodmLazyLoadingException`.
@@ -137,6 +138,54 @@ When you change a member that other documents denormalized, `SaveChangesAsync` e
 runs off the request path via the [task runner](Background-tasks) and converges even after a
 [transaction](Transactions) abort (it's not part of the save transaction). This is the machinery that
 keeps denormalized copies correct — see [[Change tracking and saving]].
+
+Each referencing document is refreshed with an atomic update of the summary sub-document, rewritten
+with the **active** reference schema — so summaries persisted with older reference schemas migrate at
+their first refresh. Two edge behaviors to know:
+
+- a referenced model **deleted** while its update was pending skips the task with a warning: the
+  summaries keep their last denormalized values;
+- a task executed while a flow holds [exclusive access](Exclusive-access) (e.g. a running migration)
+  **fails and is retried** by the task runner, converging on the post-migration state — background
+  propagation never interleaves with a migration.
+
+## Referenced model type changes
+
+A document can change its **concrete type** over time, keeping its id — say a `Web2Account` evolving
+into a `Web3Account` of the same hierarchy, replaced through its repository:
+
+```csharp
+var account = await dbContext.Accounts.FindOneAsync(accountId);              // Web2Account
+await dbContext.Accounts.ReplaceAsync(new Web3Account(account, etherAddress));
+```
+
+Two mechanisms keep references coherent:
+
+- **Persisted summaries follow the change.** The replace enqueues the dependency update, which
+  rewrites every summary with the reference schema of the **new** type, discriminator included, so
+  following reads deserialize the reference directly as `Web3Account`. The reference serializer must
+  map every concrete type of the hierarchy it can host.
+- **Loaded instances can't upgrade, so they invalidate.** The runtime type of an instance can't
+  change: when a full load (implicit lazy load, explicit preload, or a repository read) finds the
+  document with another type of its hierarchy, the fresh instance becomes the loaded one for the
+  scope — returned by that and every next load — and the outdated instance is **invalidated**: any
+  interaction with it throws `MongodmOutdatedModelTypeException`, naming both types. Its id stays
+  readable, and `IDbContext.IsOutdatedModel(model)` inspects the state:
+
+```csharp
+var author = message.Author;                    // summary, loaded as Web2Account
+try
+{
+    var username = author.Username;             // full load finds a Web3Account document
+}
+catch (MongodmOutdatedModelTypeException)
+{
+    var current = await dbContext.Accounts.FindOneAsync(author.Id);   // fresh Web3Account
+}
+```
+
+Saving **unrelated changes** on a document that still references an outdated instance keeps working:
+the invalidation guards application interactions, not the library's own serialization.
 
 ## Unknown schema ids
 

@@ -15,8 +15,7 @@ public interface ITaskRunner
         Type dbContextType,
         string referenceRepositoryName,
         object modelId,
-        IEnumerable<string> idMemberMapIdentifiers,
-        bool withExclusiveAccessAllowance);
+        IEnumerable<string> idMemberMapIdentifiers);
 }
 ```
 
@@ -63,7 +62,7 @@ public sealed class MyTaskRunner : ITaskRunner, ITaskRunnerBuilder
 
     public void RunUpdateDocDependenciesTask(
         Type dbContextType, string referenceRepositoryName, object modelId,
-        IEnumerable<string> idMemberMapIdentifiers, bool withExclusiveAccessAllowance) { /* schedule it */ }
+        IEnumerable<string> idMemberMapIdentifiers) { /* schedule it */ }
 }
 ```
 
@@ -75,7 +74,8 @@ builder.Services.AddMongODM<MyTaskRunner>()
 Your runner is responsible for **scheduling** each call onto its own worker; the actual task bodies
 (`IUpdateDocDependenciesTask`, `IMigrateDbContextTask`) are provided by MongODM and resolved per job.
 Give each job a fresh DI scope and an [execution context](Execution-contexts), as the Hangfire runner
-does.
+does — and **retry failed jobs**, as Hangfire does automatically: a dependency update executed while a
+flow holds [exclusive access](Exclusive-access) fails by design, and converges through the retry.
 
 ---
 

@@ -29,6 +29,10 @@ The flow that acquired exclusive access keeps working normally. Work that legiti
 internal exclusive-access *allowance*, so it isn't blocked. This allowance is managed by MongODM; app
 code generally doesn't create one.
 
+[Dependency-update tasks](Background-tasks) deliberately hold **no** allowance: executed while a flow
+holds exclusive access they fail like any other, and the task runner's retry converges them on the
+post-exclusive state — background propagation never interleaves with a migration.
+
 ## When you'd use it directly
 
 Most of the time exclusive access is machinery behind [seeding](Database-seeding) and

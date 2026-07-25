@@ -12,6 +12,7 @@ references — fix them before the app can start.
 | `MongodmDuplicateSchemaIdException` | Two [schema ids](Model-mapping) collide across the db context (ids must be unique context-wide; `fallback` is reserved). |
 | `MongodmAmbiguousRepositoryException` | A [reference serializer](References-and-denormalization) without a declared source has **more than one** compatible repository — declare its `sourceRepository`. |
 | `MongodmInvalidEntityTypeException` | A declared source repository doesn't host the reference's model type, or has a different key type. |
+| `MongodmInvalidIdMemberException` | An entity model map (reference configurations included) maps as its document id a member that isn't the implicit `IEntityModel<TKey>.Id` implementation — the typed id contract and the persisted identity must be the same member. |
 
 ## Runtime
 
@@ -19,6 +20,7 @@ references — fix them before the app can start.
 |---|---|
 | `MongodmEntityNotFoundException` | `FindOneAsync` finds no document (use [`TryFindOneAsync`](CRUD-operations) to get `null` instead). |
 | `MongodmLazyLoadingException` | An implicit lazy load runs while the `ImplicitLazyLoad` [option](Startup-and-configuration) denies them (`Throw`) — preload with `LoadValuesAsync` instead. |
+| `MongodmOutdatedModelTypeException` | Interacting with a loaded instance whose document [changed type](References-and-denormalization) after the load — its runtime type can't upgrade; reload the model from its repository. |
 | `MongodmDbMigrationException` | A [migration](Migrations) operation fails. |
 | `MongodmDbSeedingException` | [Seeding](Database-seeding) fails. |
 | `MongodmIndexBuildingException` | Building an [index](Indexes) fails. |
