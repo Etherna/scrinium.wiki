@@ -152,7 +152,7 @@ Configured via the `Action<DbContextOptions>` passed to `AddDbContext`.
 | `Identifier` | `null` | Optional identifier used to distinguish this context's logged operations. |
 | `ImplicitLazyLoad` | `Warn` | How the context reacts when a member of a [summary reference](References-and-denormalization) is read without being loaded: `Warn` loads logging a warning (once per member, per scope), `Silent` loads quietly, `Throw` denies the load with a `MongodmLazyLoadingException`. Prefer explicit preloads with `LoadValuesAsync` on performance-sensitive paths. |
 | `IsReadOnly` | `false` | Denies any write on the database from this context — document writes, index management, seeding and migrations; reads keep working. See [[Read-only access]]. |
-| `ModelMapVersion` | *(defaults)* | `ModelMapVersionOptions` controlling model-map version handling. |
+| `ModelMapSchemaId` | *(defaults)* | `ModelMapSchemaIdOptions` configuring the document element that carries the [model map schema id](Versioned-schemas): `ElementName` (default `"_s"`) names the element written and read, `ReadFallbackElementNames` (default `["_m"]`) keeps documents written with a previous element name readable — they migrate to the current name on their next whole-document write. |
 
 `DbContextOptions` also exposes `ParentFor<TChildDbContext>()` to declare a **child context**
 relationship — see [[DbContext and engine]].
