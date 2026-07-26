@@ -36,5 +36,6 @@
 **Advanced & reference**
 - [[Execution contexts]]
 - [[Exclusive access]]
+- [[Read-only access]]
 - [[Best practices and pitfalls]]
 - [[Exceptions reference]]

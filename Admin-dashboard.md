@@ -75,6 +75,8 @@ public sealed class AdminOnlyAuthFilter : IDashboardAuthFilter
 - Each registered [database context](DbContext-and-engine), listed separately.
 - The ability to **start a migration** for a context, and see migration status (the status/start
   endpoints are page handlers polled by the dashboard's own script).
+- A [read-only](Read-only-access) context renders as a static card with a *Read-only* badge — no
+  migration controls, no status polling.
 
 Static assets are bundled in the package — no external client libraries or CDNs.
 

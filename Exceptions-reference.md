@@ -33,7 +33,7 @@ These come from the surrounding infrastructure rather than the `Mongodm*` family
 | Exception | Thrown when |
 |---|---|
 | `ExecutionContextNotFoundException` | A MongODM operation runs with **no ambient [execution context](Execution-contexts)** (typically a background thread — open one with `InitAsyncLocalContext`). |
-| `UnauthorizedAccessException` | A flow reads/writes a context's collections while another holds [exclusive access](Exclusive-access) (e.g. during a migration). |
+| `UnauthorizedAccessException` | A flow reads/writes a context's collections while another holds [exclusive access](Exclusive-access) (e.g. during a migration), or writes a [read-only](Read-only-access) collection — index management included. |
 
 ---
 

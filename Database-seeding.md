@@ -44,6 +44,8 @@ You can also trigger a single context directly with `SeedIfNeededAsync()`.
   success it marks the context seeded (cached on the engine as `IsSeededCache`) and logs a
   `SeedOperation` in the `_db_ops` collection.
 - `IsSeeded` reflects that state, so seeding never runs twice for the same database.
+- On a [read-only](Read-only-access) context, `SeedIfNeededAsync` logs and returns `false` without
+  touching the database: its lifecycle belongs to the owner application.
 
 Because it runs under exclusive access, other contexts are locked out of the affected collections while
 seeding proceeds — keep seed logic focused.

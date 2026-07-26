@@ -18,8 +18,9 @@ public class SampleDbContext : DbContext, ISampleDbContext
 }
 ```
 
-`TModel` must be an entity (`IEntityModel<TKey>`); `TKey` is its id type. To configure **indexes** or
-opt into whole-document saves, build it from a `RepositoryOptions<TModel>` instead of a bare name:
+`TModel` must be an entity (`IEntityModel<TKey>`); `TKey` is its id type. To configure **indexes**,
+opt into whole-document saves, or deny writes on the collection, build it from a
+`RepositoryOptions<TModel>` instead of a bare name:
 
 ```csharp
 public IRepository<Cat, string> Cats { get; } = new Repository<Cat, string>(
@@ -33,7 +34,8 @@ public IRepository<Cat, string> Cats { get; } = new Repository<Cat, string>(
     });
 ```
 
-See [[Indexes]] for index configuration and [[Change tracking and saving]] for `SaveWithDocumentReplace`.
+See [[Indexes]] for index configuration, [[Change tracking and saving]] for `SaveWithDocumentReplace`,
+and [[Read-only access]] for the `IsReadOnly` option.
 
 You can declare **more than one repository over the same model type** (or over a type hierarchy); when
 you do, references to that type need to know which repository is their origin — see

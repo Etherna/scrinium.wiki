@@ -151,6 +151,7 @@ Configured via the `Action<DbContextOptions>` passed to `AddDbContext`.
 | `EnableTransactionsWithReplicaSet` | `true` | When the deployment supports transactions (replica set / sharded cluster, detected at runtime), `SaveChangesAsync` flushes its changes inside an implicit transaction. Set `false` to opt out. Standalone servers always use plain saves. See [[Transactions]]. |
 | `Identifier` | `null` | Optional identifier used to distinguish this context's logged operations. |
 | `ImplicitLazyLoad` | `Warn` | How the context reacts when a member of a [summary reference](References-and-denormalization) is read without being loaded: `Warn` loads logging a warning (once per member, per scope), `Silent` loads quietly, `Throw` denies the load with a `MongodmLazyLoadingException`. Prefer explicit preloads with `LoadValuesAsync` on performance-sensitive paths. |
+| `IsReadOnly` | `false` | Denies any write on the database from this context — document writes, index management, seeding and migrations; reads keep working. See [[Read-only access]]. |
 | `ModelMapVersion` | *(defaults)* | `ModelMapVersionOptions` controlling model-map version handling. |
 
 `DbContextOptions` also exposes `ParentFor<TChildDbContext>()` to declare a **child context**

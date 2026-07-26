@@ -65,6 +65,10 @@ directly on a repository:
 A [migration](Migrations) runs these as its first and last steps, so changing `IndexBuilders` and
 migrating brings the collection's indexes in line with the definition.
 
+> **Note.** On a [read-only](Read-only-access) repository or context, index management is denied like
+> any other write (listing stays available), and migrations skip the repository's index steps: the
+> indexes of a shared collection belong to the collection owner.
+
 ---
 
 Next: [[Repositories]] for the rest of `RepositoryOptions`, or [[Migrations]] for when indexes are

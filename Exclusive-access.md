@@ -21,8 +21,8 @@ await db.Engine.RunWithExclusiveAccessAsync(async () =>
 ## What other flows see
 
 While a flow holds exclusive access, **any other flow** that reads or writes the engine's collections
-gets an `UnauthorizedAccessException` (thrown by the internal `LimitedAccessMongoCollection` that wraps
-them). This is why a migration effectively pauses normal traffic against the affected context.
+(index management included) gets an `UnauthorizedAccessException` (thrown by the internal
+`LimitedAccessMongoCollection` that wraps them). This is why a migration effectively pauses normal traffic against the affected context.
 
 The flow that acquired exclusive access keeps working normally. Work that legitimately must continue
 **during** a migration — the [[Admin dashboard]]'s migration-status reads, for instance — runs with an
