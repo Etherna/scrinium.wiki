@@ -104,6 +104,12 @@ map:
 - a freshly deserialized summary **merges** its denormalized members into an instance already loaded as
   a summary — so you accumulate denormalized data rather than lose it.
 
+Which members count as **loaded** is decided by the reference document itself: an element carried by
+the document marks its member loaded, mapped through the reference schema that deserialized it —
+regardless of the member's setter accessibility (private setters included). A member the document
+doesn't carry — even one assigned by a serializer default value during deserialization — is not
+loaded: its first read lazy-loads the whole document from the origin repository.
+
 Read [under the no-cache modifier](Querying) (`EnableReferenceSerializerModifier(readOnlyId: true)`)
 when you only need reference ids and want to skip lazy-load resolution entirely.
 
