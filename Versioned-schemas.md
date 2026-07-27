@@ -16,6 +16,16 @@ A document read through a secondary schema is **upgraded to the active schema th
 saved** (the member-level save falls back to a migrating whole-document replace — see
 [[Change tracking and saving]]). So documents drift forward lazily, as they're touched.
 
+### When a change needs a new schema id
+
+Not every model change is a new version — the document model is flexible:
+
+- **Adding or removing members keeps the schema id.** A document missing a new member deserializes
+  it to its default; elements of a removed member land in the `ExtraElements` bag, emptied after
+  the load.
+- **Renaming a member or changing its type needs a new active schema id**, keeping the old shape
+  as a secondary schema: the same element can't deserialize two ways under one id.
+
 ## Registering an old version
 
 ```csharp
