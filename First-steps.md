@@ -48,11 +48,11 @@ public abstract class EntityModelBase<TKey> : ModelBase, IEntityModel<TKey>
 {
     protected EntityModelBase()
     {
-        CreationDateTime = DateTime.Now;
+        CreationDateTime = DateTimeOffset.UtcNow;
     }
 
     public virtual TKey Id { get; protected set; }
-    public virtual DateTime CreationDateTime { get; protected set; }
+    public virtual DateTimeOffset CreationDateTime { get; protected set; }
 
     public virtual void DisposeForDelete() { }
 }
@@ -118,6 +118,9 @@ class ModelBaseMap : IModelMapsCollector
 
                 schema.IdMemberMap.SetSerializer(new StringSerializer(BsonType.ObjectId))
                                   .SetIdGenerator(new StringObjectIdGenerator());
+
+                schema.GetMemberMap(m => m.CreationDateTime).SetSerializer(
+                    new DateTimeOffsetSerializer(BsonType.DateTime));
             });
     }
 }
@@ -137,8 +140,10 @@ class CatMap : IModelMapsCollector
 ```
 
 The optional second argument configures the map. Without it, MongODM applies `AutoMap()`. Here the
-base map calls `AutoMap()` and then customizes the `Id` member to serialize a `string` as a MongoDB
-`ObjectId` and generate one on insert. `CatMap` just auto-maps `Cat`. Splitting maps into collectors
+base map calls `AutoMap()` and then customizes two members: `Id` serializes a `string` as a MongoDB
+`ObjectId` generated on insert, and `CreationDateTime` persists as a plain BSON Date of the UTC
+instant (a `DateTimeOffset` member with no configuration persists with the driver default, a
+`{DateTime, Ticks, Offset}` document). `CatMap` just auto-maps `Cat`. Splitting maps into collectors
 is optional but keeps things tidy. Model mapping is covered in depth in [[Model mapping]].
 
 ## 4. Create the DbContext
