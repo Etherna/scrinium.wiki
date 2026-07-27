@@ -58,6 +58,10 @@ model:
     });
 ```
 
+> **Note** — The fix function is the last point where `ExtraElements` is readable: right after it
+> runs, MongODM empties the bag, so a loaded model doesn't carry stale extra data around and never
+> persists it back.
+
 A single map can carry one active schema plus several secondary ones, each with its own fix function
 migrating legacy `ExtraElements` and renamed elements into the current shape.
 

@@ -32,8 +32,10 @@ public interface IEntityModel<TKey> : IEntityModel
 }
 ```
 
-- **`ExtraElements`** captures document fields not mapped to a property — essential for
-  [schema evolution](Versioned-schemas) (old fields survive round-trips and can be migrated).
+- **`ExtraElements`** captures document fields not mapped to a property while a document
+  deserializes, so the fix function of a [versioned schema](Versioned-schemas) can migrate them.
+  The bag lives only inside the load: MongODM empties it once the fix has run, and never writes
+  extra data back on save.
 - **`DisposeForDelete()`** is called when the entity is being deleted, to let it release references
   held by other objects. Leave it empty when there's nothing to do.
 
