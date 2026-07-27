@@ -62,10 +62,6 @@ dbContextEngine.MapRegistry.AddModelMap<EntityModelBase<string>>(
         // store a string Id as an ObjectId, generated on insert
         map.IdMemberMap.SetSerializer(new StringSerializer(BsonType.ObjectId))
                        .SetIdGenerator(new StringObjectIdGenerator());
-
-        // store CreationDateTime as a plain BSON Date (UTC instant)
-        map.GetMemberMap(x => x.CreationDateTime).SetSerializer(
-            new DateTimeOffsetSerializer(BsonType.DateTime));
     });
 ```
 
@@ -73,10 +69,11 @@ Common customizations: `AutoMap()`, `MapMember(x => x.Prop)` / `UnmapMember(...)
 `GetMemberMap(x => x.Prop).SetElementName("db_name")`, `.SetSerializer(...)`,
 `.SetDefaultValue(...)`, `.SetIgnoreIfNull(true)`. To attach a [
 reference serializer](References-and-denormalization) to a member, set it with `SetSerializer` here.
-**Dates**: model timestamps are `DateTimeOffset` UTC instants; set
-`DateTimeOffsetSerializer(BsonType.DateTime)` on each persisted member to store a plain, indexable
-BSON Date, as above — with no configuration the driver default writes a `{DateTime, Ticks, Offset}`
-document.
+**Dates**: model dates are `DateTimeOffset` UTC instants; on each persisted date member set
+`map.GetMemberMap(x => x.SomeDate).SetSerializer(new DateTimeOffsetSerializer(BsonType.DateTime))`
+to store a plain, indexable BSON Date — with no configuration the driver default writes a
+`{DateTime, Ticks, Offset}` document. For creation instants of `ObjectId`-keyed entities, prefer
+deriving from the id (`ObjectId.CreationTime`) over persisting a member.
 
 > **Note.** The sample names the initializer parameter `schema`; it is a `BsonClassMap<TModel>`. We use
 > `map` here to avoid confusion with a *schema* (a versioned map — see below).

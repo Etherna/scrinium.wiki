@@ -23,7 +23,6 @@ public interface IModel
 
 public interface IEntityModel : IModel
 {
-    DateTimeOffset CreationDateTime { get; }
     void DisposeForDelete();
 }
 
@@ -53,10 +52,7 @@ public abstract class ModelBase : IModel
 
 public abstract class EntityModelBase<TKey> : ModelBase, IEntityModel<TKey>
 {
-    protected EntityModelBase() => CreationDateTime = DateTimeOffset.UtcNow;
-
-    public virtual TKey Id { get; protected set; }
-    public virtual DateTimeOffset CreationDateTime { get; protected set; }
+    public virtual TKey Id { get; protected set; } = default!;
 
     public virtual void DisposeForDelete() { }
 }
@@ -65,7 +61,9 @@ public abstract class EntityModelBase<TKey> : ModelBase, IEntityModel<TKey>
 Model dates are `DateTimeOffset` **UTC instants** (`UtcNow`). To persist one as a plain, indexable
 BSON Date, set `DateTimeOffsetSerializer(BsonType.DateTime)` on its member map (see
 [[Model mapping]]): with no configuration, the driver default writes a `{DateTime, Ticks, Offset}`
-document.
+document. For the **creation instant** of an entity with an `ObjectId` id, prefer deriving it from
+the id — `ObjectId.CreationTime` embeds it with seconds precision — over persisting a dedicated
+member.
 
 ## The rules
 
