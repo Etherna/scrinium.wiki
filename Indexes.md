@@ -1,5 +1,6 @@
-You declare a repository's indexes on its `RepositoryOptions`; MongODM builds them at initialization
-and rebuilds them during a [migration](Migrations) (drop old → migrate → build new).
+You declare a repository's indexes on its `RepositoryOptions`; MongODM builds and rebuilds them during
+a [migration](Migrations) run (drop old → migrate → build new) — the first
+[seeding](Database-seeding) executes one, which is what creates the indexes on a fresh database.
 
 ## Declaring indexes
 
@@ -53,14 +54,15 @@ lon/lat as a GeoJSON point:
 
 ## Building and inspecting
 
-Indexes are created when the context initializes and rebuilt by a migration. You can also drive them
-directly on a repository:
+Indexes are created by the migration run of the first [seeding](Database-seeding) and rebuilt by every
+later [migration](Migrations) — on an already-seeded database, a change to `IndexBuilders` takes
+effect at the next migration. You can also drive them directly on a repository:
 
 | Member | Does |
 |---|---|
-| `GetDefinedIndexModelsAsync()` | The `CreateIndexModel`s derived from `IndexBuilders`. |
+| `GetDefinedIndexModelsAsync()` | The `CreateIndexModel`s derived from `IndexBuilders`, plus an automatic sparse ascending `ref_<path>` index for each entity-reference id path of the model map. |
 | `BuildNewIndexesAsync()` | Create the defined indexes. |
-| `DeleteOldIndexesAsync()` | Drop indexes no longer defined. |
+| `DeleteOldIndexesAsync()` | Drop indexes no longer among the defined ones (`_id_` is kept). |
 
 A [migration](Migrations) runs these as its first and last steps, so changing `IndexBuilders` and
 migrating brings the collection's indexes in line with the definition.

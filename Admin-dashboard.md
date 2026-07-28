@@ -13,7 +13,9 @@ middleware** is in the pipeline (the dashboard is guarded by an authorization po
 
 ```csharp
 using Etherna.MongODM.AspNetCore.UI;
+using Etherna.MongODM.Extensions;
 
+builder.Services.AddRazorPages();            // the dashboard is a Razor Pages area
 builder.Services.AddMongODMWithHangfire()
     .AddDbContext<ISampleDbContext, SampleDbContext>();
 builder.Services.AddMongODMAdminDashboard();

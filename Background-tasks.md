@@ -19,9 +19,10 @@ public interface ITaskRunner
 }
 ```
 
-- **`UpdateDocDependenciesTask`** — enqueued by `SaveChangesAsync` when you change a member that other
-  documents denormalized; it propagates the new summary to every referencing document. This is what
-  keeps denormalized copies in sync (see [[References and denormalization]]).
+- **`UpdateDocDependenciesTask`** — enqueued each time a changed model is saved (by
+  `SaveChangesAsync`, or by `ReplaceAsync` with dependent-document updates enabled); it propagates the
+  changed members' new values to every document that denormalized them — a no-op when nothing did.
+  This is what keeps denormalized copies in sync (see [[References and denormalization]]).
 - **`MigrateDbContextTask`** — runs a db-context [migration](Migrations) under
   [exclusive access](Exclusive-access).
 
@@ -42,11 +43,15 @@ Maintenance jobs are enqueued on the queue named by `MongODMOptions.DbMaintenanc
 ```csharp
 builder.Services.AddMongODMWithHangfire(
     configureMongODMOptions: o => o.DbMaintenanceQueueName = "mongodm-maintenance");
+
+// The Hangfire server must listen on that queue too, or the jobs are never processed:
+builder.Services.AddHangfireServer(o => o.Queues = ["mongodm-maintenance", "default"]);
 ```
 
-Each Hangfire job runs in its own DI scope (a fresh [DbContext](DbContext-and-engine)) with its own
-async-local [execution context](Execution-contexts), set up by the filter `AddMongODMWithHangfire`
-registers — nothing to wire yourself.
+Each Hangfire job runs in its own DI scope (a fresh [DbContext](DbContext-and-engine)) — provided by
+Hangfire's ASP.NET Core integration — and gets its own async-local
+[execution context](Execution-contexts) from the filter `AddMongODMWithHangfire` registers — nothing
+to wire yourself.
 
 ## A custom task runner
 

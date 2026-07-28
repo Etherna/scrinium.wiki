@@ -40,18 +40,23 @@ You can also trigger a single context directly with `SeedIfNeededAsync()`.
 ## Once-only semantics
 
 - `SeedIfNeededAsync()` checks `IsSeeded`, and under a lock (double-checked) runs `SeedAsync` **under
-  [exclusive access](Exclusive-access)**, applying any pending [migration](Migrations) first. On
-  success it marks the context seeded (cached on the engine as `IsSeededCache`) and logs a
-  `SeedOperation` in the `_db_ops` collection.
-- `IsSeeded` reflects that state, so seeding never runs twice for the same database.
+  [exclusive access](Exclusive-access)**, first executing a full db-context [migration](Migrations)
+  (a new operation — on a fresh database this is what builds the [indexes](Indexes)). On success it
+  marks the context seeded (cached on the engine as `IsSeededCache`) and logs a `SeedOperation` in the
+  `_db_ops` collection.
+- `IsSeeded` reflects that state: the lock is per process, and the persisted `SeedOperation` prevents
+  reseeding across restarts. (Two app instances first-starting concurrently against the same database
+  can still race to seed — bring one up first.)
 - On a [read-only](Read-only-access) context, `SeedIfNeededAsync` logs and returns `false` without
   touching the database: its lifecycle belongs to the owner application.
 
-Because it runs under exclusive access, other contexts are locked out of the affected collections while
-seeding proceeds — keep seed logic focused.
+Because it runs under exclusive access, every other flow of this context — in this process — is locked
+out of its collections while seeding proceeds — keep seed logic focused.
 
-> **Tip.** Seeding runs in its own scope. If your models raise domain events on create/save and you
-> don't want those firing during seed, disable event dispatch inside `SeedAsync`. Seed logic runs once, so it needn't be idempotent — but writing it defensively doesn't hurt.
+> **Tip.** Seeding runs in its own scope. If your application raises its own domain events on
+> create/save and you don't want them firing during seed, disable that dispatch inside `SeedAsync` —
+> MongODM itself has no event facility to turn off. Seed logic runs once, so it needn't be
+> idempotent — but writing it defensively doesn't hurt.
 
 ---
 

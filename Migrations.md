@@ -47,9 +47,9 @@ Running a db-context migration, under [exclusive access](Exclusive-access), perf
 The index steps skip the context's [read-only](Read-only-access) repositories, whose indexes belong
 to the collection owner.
 
-Because it holds exclusive access, other contexts can't read or write the affected collections while it
-runs (anything that must keep working — like the dashboard's status reads — takes its own exclusive-
-access allowance).
+Because it holds exclusive access, every other flow of this context — in this process — is locked out
+of its collections while it runs (anything that must keep working — like the dashboard's status reads —
+takes its own exclusive-access allowance). Other db contexts, and other processes, are not blocked.
 
 ## Running a migration
 
@@ -57,10 +57,12 @@ access allowance).
 - **Programmatically.** Queue one and let the [task runner](Background-tasks) execute it:
 
   ```csharp
-  var op = await db.TryStartMigrationAsync();   // null if denied, or one is already queued or running
+  var op = await db.TryStartMigrationAsync();   // null when denied
   ```
 
-  Migrations are denied on a [read-only](Read-only-access) context. Inspect progress with
+  A start is denied — returning `null` — on a [read-only](Read-only-access) context, while an
+  [exclusive access](Exclusive-access) is locking the context, or when another migration is already
+  queued or running. Inspect progress with
   `IsMigrationRunningAsync()`, `GetMigrationAsync(id)` and `GetLastMigrationsAsync(page, take)`.
   `ExecuteMigrationAsync(opId, taskId?, throwOnErrors?)` runs one directly when you already hold
   exclusive access.
