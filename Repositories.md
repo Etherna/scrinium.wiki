@@ -58,18 +58,19 @@ Every repository also exposes `ModelType`, `KeyType`, `Name`, and its `DbContext
 
 ## The collection escape hatch
 
-`AccessToCollectionAsync` hands you the raw driver `IMongoCollection<TModel>` for operations MongODM
-doesn't wrap — most usefully **atomic server-side updates** (see the balance example in
-[[CRUD operations]]):
+`AccessToCollectionAsync` hands you the driver `IMongoCollection<TModel>` surface — guarded by the
+engine's access limitations — for operations MongODM doesn't wrap; most usefully **atomic server-side
+updates** (see the balance example in [[CRUD operations]]):
 
 ```csharp
 var count = await Cats.AccessToCollectionAsync(collection =>
     collection.CountDocumentsAsync(Builders<Cat>.Filter.Empty));
 ```
 
-By default it flows the current MongODM execution context into the operation
-(`handleImplicitDbExecutionContext: true`), so it participates in an ambient
-[transaction](Transactions) like the wrapped methods do.
+By default (`handleImplicitDbExecutionContext: true`) it opens a db execution context around the
+operation, so documents materialized inside it register on the current scope (identity map and change
+tracking). Enlistment in an ambient [transaction](Transactions) is automatic for every operation on
+the context's collections, with or without the flag.
 
 ---
 

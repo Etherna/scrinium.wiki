@@ -55,7 +55,7 @@ graph LR
 | Member | Use |
 |---|---|
 | `Client`, `Database` | The MongoDB client and database. |
-| `GetMongoCollection<T>(name, settings?)` | A raw driver collection (escape hatch). |
+| `GetMongoCollection<T>(name, settings?, isReadOnly?)` | A driver collection guarded by the engine's access limitations (escape hatch). |
 | `MapRegistry` | Registered [model maps](Model-mapping) and schemas. |
 | `Options` | This context's `IDbContextOptions`. |
 | `SupportsTransactions` | True when the deployment allows [transactions](Transactions) (replica set / sharded), detected from topology. |
@@ -76,7 +76,7 @@ graph LR
 | `DocumentMigrationList` | Registered [migrations](Migrations). |
 | `IsSeeded` / `SeedIfNeededAsync()` | [Seeding](Database-seeding) state and trigger. |
 | `ExecuteMigrationAsync`, `TryStartMigrationAsync`, `GetLastMigrationsAsync`, `GetMigrationAsync`, `IsMigrationRunningAsync` | [Migration](Migrations) control. |
-| `TryGetLoadedModel(...)`, `RegisterLoadedModel`, `UnregisterLoadedModel`, `RegisterChangedModel`, `UnregisterChangedModel` | Identity-map / change-tracking internals (rarely called directly). |
+| `TryGetLoadedModel(...)`, `RegisterLoadedModel`, `UnregisterLoadedModel`, `MarkChangeCandidate`, `ClearChangeCandidate`, `RemoveModelTracking` | Identity-map / change-tracking internals (rarely called directly). |
 
 ## The identity map
 
@@ -89,7 +89,8 @@ Within one context instance (one scope), MongODM keeps an **identity map**: each
   [summary](References-and-denormalization) and later load it fully, the same instance gains the
   extra data.
 - `FindOneAsync` by id can return a loaded instance **without a database round trip**.
-- Deleting a document, or replacing a stale snapshot, **evicts** it from the map.
+- Deleting a document **evicts** it from the map; so does a reload that finds the document has
+  changed type (the outdated instance is replaced).
 
 > **Warning — fresh data means a new scope.** Because reads are deduplicated, a second read in the same
 > scope won't reflect concurrent changes made by other scopes until the sync point
@@ -133,10 +134,10 @@ See [[Best practices and pitfalls]] for the real-world versions of this (and its
 ## Child contexts
 
 A context can declare **child contexts** with `ParentFor<TChild>()` in its options. Parent and children
-share the per-scope **identity map** (a document referenced across them materializes once), and saving
-the parent **cascades** to persist pending changes in its children (each on its own connection — child
-saves don't enlist in the parent's transaction). Children can even live in a different physical
-database:
+are resolved from the same DI scope, but each context keeps its **own** identity map — a document
+referenced from two contexts materializes once per context. Saving the parent **cascades** to persist
+pending changes in its children (each on its own connection — child saves don't enlist in the parent's
+transaction). Children can even live in a different physical database:
 
 ```csharp
 services.AddMongODMWithHangfire()

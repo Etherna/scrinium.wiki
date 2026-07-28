@@ -13,7 +13,9 @@ objects are serialized inline within their owner.
 
 ## The model interfaces
 
-MongODM defines the interfaces; you implement them (usually via your own base classes).
+MongODM defines the interfaces; you implement them — usually via your own base classes, like the ones
+below. (`Etherna.MongODM.Core.Domain.Models` also ships ready-made `ModelBase` /
+`EntityModelBase<TKey>` implementations with these exact names; the bases below mirror them.)
 
 ```csharp
 public interface IModel
@@ -38,11 +40,12 @@ public interface IEntityModel<TKey> : IEntityModel
   what a schema's fix function reads to migrate old values. The bag lives only inside the load:
   MongODM empties it once deserialization (and the fix, when present) has run, and never writes
   extra data back on save.
-- **`DisposeForDelete()`** is called when the entity is being deleted, to let it release references
-  held by other objects. Leave it empty when there's nothing to do.
+- **`DisposeForDelete()`** is called by `DeleteAsync` before the document is removed, to let the
+  entity unlink itself from related models; the changes it makes are saved before the delete. Leave
+  it empty when there's nothing to do.
 
-There is also **`IFileModel : IEntityModel<string>`** (`Length`, `Name`, `Stream`) for GridFS file
-storage.
+There is also **`IFileModel : IEntityModel<string>`**, the contract for models carrying file content
+(`Length`, `Name`, `Stream`).
 
 ## Recommended base classes
 
