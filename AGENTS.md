@@ -11,7 +11,45 @@ default branch `master`.
 
 The **code is the source of truth**, this wiki follows it. Never document an API from memory or from
 an older wiki page — every statement, signature, option and code sample must be verified against the
-actual MongODM source before writing it.
+actual MongODM source before writing it. Every statement must also be **unambiguous**: written so it
+admits exactly one reading, with no vague qualifiers or unclear referents — if a sentence could be
+read two ways, rewrite it as the single precise claim the code supports.
+
+## Verification rules
+
+Concrete checks for every statement, each added after a real audit caught its failure mode. Apply
+them when writing a page and again when the code a page depends on changes:
+
+1. **Trace every behavior claim to its code.** For "X happens when Y", read the implementing code —
+   the call site, the throw site, the actual caller — before writing. Verify the *direction* (who
+   writes vs who reads), the *trigger* (what really enqueues/builds/evicts, not what plausibly
+   would), and the *actor* (which component does it). A claim you cannot point to a line for does
+   not get published.
+2. **Compile-check every snippet** against the current `../mongodm` build and the Etherna driver
+   version it references. Frequent traps: generic-type inference (write explicit type arguments when
+   the API can't infer them), extension methods that don't exist on the shown type, incomplete
+   `using` blocks (if a snippet shows usings, show *all* it needs), types used but never defined in
+   the snippet or the sample, missing service registrations in startup samples.
+3. **State the boundary of every guarantee.** Locks, caches, uniqueness and any "never/always/only"
+   must name their scope: per process, per DI scope, per db context, per schema. An unqualified
+   guarantee is assumed wrong until the code shows it is truly global.
+4. **Use only API names that exist, spelled exactly.** Grep the current source for every type and
+   member name cited; renamed members are the most common stale error. When the code renames an
+   API, grep the whole wiki for the old name in the same work line.
+5. **Attribute features to their real library.** If a capability lives in a sibling or ecosystem
+   repo that `../mongodm` does not reference, it does not appear here — even when the two are
+   commonly used together.
+6. **No purpose claims without code evidence.** Document what an API *does* (members, observable
+   behavior); state what it is *for* only when code, samples or tests show that use.
+7. **Grep invented example names against the consumer-service repos** before publishing; any
+   type/member that matches a real service domain gets renamed to the neutral set.
+8. **Keep pages consistent with each other.** Before changing or adding a claim, grep the other
+   pages for the same topic and align every occurrence in the same change — two pages disagreeing
+   means at least one is wrong.
+9. **Tripwire words — rewrite on sight**: "no longer", "previously", "used to", version comparisons
+   outside the Since/Changed-in convention; "not yet", "coming", "will be", "proposal"; "generally",
+   "usually", "typically", "can be" where the code is deterministic; "raw" for objects the library
+   actually wraps or guards.
 
 - The MongODM repo is checked out next to this one: `../mongodm`. Read from it to verify anything you
   document.
@@ -68,7 +106,7 @@ Pages are grouped into these sidebar sections (a page belongs to exactly one):
 3. **Working with data** — CRUD operations, Querying, Change tracking and saving, Transactions
 4. **Serialization & mapping** — Model mapping, Versioned schemas, References and denormalization, Custom serializers
 5. **Operations & maintenance** — Migrations, Database seeding, Background tasks, Admin dashboard, Indexes
-6. **Advanced & reference** — Execution contexts, Exclusive access, Best practices and pitfalls, Exceptions reference
+6. **Advanced & reference** — Execution contexts, Exclusive access, Read-only access, Best practices and pitfalls, Exceptions reference
 
 When adding a page, place it in the right section, add it to `_Sidebar.md`, and cross-link it from
 related pages. Prefer one well-scoped page over a sprawling one; link liberally with `[[...]]`.
