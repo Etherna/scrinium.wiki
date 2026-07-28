@@ -1,6 +1,8 @@
-Some maintenance operations must run **alone** — no other flow reading or writing the same collections
-while they proceed. MongODM provides exclusive access for exactly this, and uses it internally for
-[seeding](Database-seeding) and [migrations](Migrations).
+Some maintenance operations must run **alone** — no other flow of the application reading or writing
+the same collections while they proceed. MongODM provides exclusive access for exactly this, and uses
+it internally for [seeding](Database-seeding) and [migrations](Migrations). The lock lives on the
+engine, so it binds the flows of **this application process**; other processes on the same database
+are not affected.
 
 ## Running with exclusive access
 
@@ -20,14 +22,16 @@ await db.Engine.RunWithExclusiveAccessAsync(async () =>
 
 ## What other flows see
 
-While a flow holds exclusive access, **any other flow** that reads or writes the engine's collections
-(index management included) gets an `UnauthorizedAccessException` (thrown by the internal
-`LimitedAccessMongoCollection` that wraps them). This is why a migration effectively pauses normal traffic against the affected context.
+While a flow holds exclusive access, **any other flow of this process** that writes the engine's
+collections — and, when locked on read (the default), any read too — gets an
+`UnauthorizedAccessException` (thrown by the internal `LimitedAccessMongoCollection` that wraps them,
+index management included). This is why a migration effectively pauses the application's normal
+traffic against the affected context.
 
 The flow that acquired exclusive access keeps working normally. Work that legitimately must continue
 **during** a migration — the [[Admin dashboard]]'s migration-status reads, for instance — runs with an
-internal exclusive-access *allowance*, so it isn't blocked. This allowance is managed by MongODM; app
-code generally doesn't create one.
+internal exclusive-access *allowance*, so it isn't blocked. This allowance is managed by MongODM; its
+handler type is internal, so app code can't create one.
 
 [Dependency-update tasks](Background-tasks) deliberately hold **no** allowance: executed while a flow
 holds exclusive access they fail like any other, and the task runner's retry converges them on the

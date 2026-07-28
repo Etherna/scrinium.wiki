@@ -1,6 +1,7 @@
 MongODM's own exceptions carry the `Mongodm` prefix and live in
-`Etherna.MongODM.Core.Exceptions`. Most surface **at engine build (startup)**, so misconfigurations
-fail fast rather than corrupting data. This page lists what throws each one.
+`Etherna.MongODM.Core.Exceptions`. The configuration family surfaces **at engine build (startup)**,
+so misconfigurations fail fast rather than corrupting data; the others surface at runtime. This page
+lists what throws each one.
 
 ## Startup / configuration
 
@@ -10,8 +11,8 @@ references — fix them before the app can start.
 | Exception | Thrown when |
 |---|---|
 | `MongodmDuplicateSchemaIdException` | Two [schema ids](Model-mapping) collide across the db context (ids must be unique context-wide; `fallback` is reserved). |
-| `MongodmAmbiguousRepositoryException` | A [reference serializer](References-and-denormalization) without a declared source has **more than one** compatible repository — declare its `sourceRepository`. |
-| `MongodmInvalidEntityTypeException` | A declared source repository doesn't host the reference's model type, or has a different key type. |
+| `MongodmAmbiguousRepositoryException` | A [reference serializer](References-and-denormalization) without a declared source finds **more than one** compatible repository — or only key-incompatible ones — at the nearest hierarchy level (declare its `sourceRepository`). Also thrown at runtime when resolving the repository of a model type that several repositories handle. |
+| `MongodmInvalidEntityTypeException` | A declared source repository doesn't host the reference's model type, or has a different key type. Also thrown at runtime when a model of the wrong type is passed to a repository operation (`DeleteAsync`, `SaveChangesAsync`). |
 | `MongodmInvalidIdMemberException` | An entity model map (reference configurations included) maps as its document id a member that isn't the implicit `IEntityModel<TKey>.Id` implementation — the typed id contract and the persisted identity must be the same member. |
 
 ## Runtime
@@ -23,8 +24,8 @@ references — fix them before the app can start.
 | `MongodmOutdatedModelTypeException` | Interacting with a loaded instance whose document [changed type](References-and-denormalization) after the load — its runtime type can't upgrade; reload the model from its repository. |
 | `MongodmDbMigrationException` | A [migration](Migrations) operation fails. |
 | `MongodmDbSeedingException` | [Seeding](Database-seeding) fails. |
-| `MongodmIndexBuildingException` | Building an [index](Indexes) fails. |
-| `MongodmElementPathRenderingException` | A member/element path can't be rendered (e.g. an invalid path in a filter or projection). |
+| `MongodmIndexBuildingException` | A custom [index](Indexes) definition can't be rendered to auto-name its keys. (Server-side index failures during a migration surface as `MongodmDbMigrationException`.) |
+| `MongodmElementPathRenderingException` | A reference member's element path can't be rendered during [dependency updates](Background-tasks) (field names or member-map filters). |
 
 ## From the execution and access layers
 
@@ -32,8 +33,8 @@ These come from the surrounding infrastructure rather than the `Mongodm*` family
 
 | Exception | Thrown when |
 |---|---|
-| `ExecutionContextNotFoundException` | A MongODM operation runs with **no ambient [execution context](Execution-contexts)** (typically a background thread — open one with `InitAsyncLocalContext`). |
-| `UnauthorizedAccessException` | A flow reads/writes a context's collections while another holds [exclusive access](Exclusive-access) (e.g. during a migration), or writes a [read-only](Read-only-access) collection — index management included. |
+| `ExecutionContextNotFoundException` | A [serializer modifier](Querying) is enabled, or an [exclusive-access](Exclusive-access) flow starts, with **no ambient [execution context](Execution-contexts)** — open one with `InitAsyncLocalContext`. Ordinary operations self-create a context and never throw this. |
+| `UnauthorizedAccessException` | A flow writes a context's collections — or reads them, when the holder locked on read — while another holds [exclusive access](Exclusive-access) (e.g. during a migration); or a flow writes a [read-only](Read-only-access) collection — index management included. |
 
 ---
 

@@ -1,7 +1,8 @@
 MongODM needs a bit of **ambient per-flow state** during serialization and lazy loading — for example
 to know the current [db context](DbContext-and-engine) when a [
 summary reference](References-and-denormalization) lazy-loads its full document. That state is the **execution context**. It's wired
-automatically for web requests and Hangfire jobs; you only touch it on threads that have neither.
+automatically for web requests and Hangfire jobs; you only open one yourself for the few operations
+that require an ambient one (below).
 
 ## What it is
 
@@ -14,8 +15,10 @@ public interface IExecutionContext
 
 A per-flow key/value bag. MongODM stores per-operation handlers in it (the current db context, the
 resolved source repository, active [serializer modifiers](Querying), the [
-exclusive-access](Exclusive-access) allowance). Operations that need one throw `ExecutionContextNotFoundException` when
-`Items` is `null` (no ambient context).
+exclusive-access](Exclusive-access) allowance). Enabling a [serializer modifier](Querying) or entering
+an [exclusive-access](Exclusive-access) flow throws `ExecutionContextNotFoundException` when `Items`
+is `null` (no ambient context); ordinary operations self-create a context when none is ambient (see
+below).
 
 ## It's wired for you
 
@@ -26,29 +29,37 @@ Hangfire job, everything just works.
 
 ## When you must open one yourself
 
-On a **background thread with no ambient context** — a hosted `BackgroundService` loop, a cache
-callback that runs off the request thread, startup enumeration — MongODM operations (and the no-cache
-modifier) have no context to attach to. Open an isolated one for the duration of the work:
+Ordinary operations — CRUD, queries, lazy loads — never require a pre-opened context: each one
+self-creates an isolated context when none is ambient. You open one yourself only for the operations
+that must **share** the ambient context across calls:
+
+- enabling a [serializer modifier](Querying) (no-cache, reference `readOnlyId`), whose `using` scope
+  must span the reads it modifies;
+- [exclusive-access](Exclusive-access) flows — `RunWithExclusiveAccessAsync`, and so
+  [seeding](Database-seeding) or [migrations](Migrations) driven by your own code
+  (`SeedDbContexts()` opens one for you);
+- keeping one ambient context across a whole unit of work instead of one per operation.
+
+On a **background thread with no ambient context** — a hosted `BackgroundService` loop, a startup
+task — open an isolated one for the duration of the work:
 
 ```csharp
 using Etherna.MongODM.Core.ExecContext.AsyncLocal;
 
 using (AsyncLocalContext.Instance.InitAsyncLocalContext())
+using (db.Engine.SerializerModifierAccessor.EnableCacheSerializerModifier(noCache: true))
 {
-    // MongODM operations here have an ambient execution context
-    var user = await db.Users.FindOneAsync(id);
-    _ = user.Profile.DisplayName;   // lazy-load needs the context
+    // the modifier requires the ambient execution context opened above
+    var cats = await db.Cats.QueryElementsAsync(q => q.ToListAsync());
 }
 ```
 
 `InitAsyncLocalContext()` creates a **new isolated** context (even if one is inherited from an ancestor
-flow) and returns a handler; disposing it restores the previous context. This is the pattern for any
-component running on non-request threads where reading a summary reference's field lazy-loads the full
-document, which needs the context.
+flow) and returns a handler; disposing it restores the previous context.
 
-> **Pair it with a scope.** A background service should open both a DI scope (for a fresh
-> [DbContext](DbContext-and-engine)) and an execution context per work cycle — see
-> [[Best practices and pitfalls]].
+> **Pair it with a scope.** A background service opens a DI scope per work cycle (for a fresh
+> [DbContext](DbContext-and-engine)); add `InitAsyncLocalContext()` around the cycle when the work
+> uses a serializer modifier or exclusive access — see [[Best practices and pitfalls]].
 
 ---
 

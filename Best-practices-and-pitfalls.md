@@ -37,9 +37,10 @@ captures a context too. Use `app.Services.CreateScope()` for startup work that t
 (initializing indexes, warming caches, and the like).
 
 ### Fresh data means a new scope
-The identity map deduplicates reads **within** a scope, so a second read won't see other scopes'
-concurrent changes until [`SaveChangesAsync`](Change-tracking-and-saving) or a new scope. Long-lived
-loops must open a new scope per iteration to see fresh data.
+The identity map deduplicates reads **within** a scope, so a second read returns the already-loaded
+instance, blind to other scopes' concurrent changes. A [save](Change-tracking-and-saving) refreshes
+**just the models it saves** with the returned document state; for everything else, fresh data
+requires a new scope. Long-lived loops must open a new scope per iteration.
 
 ### Enable scope validation during development
 Turn on `ValidateScopes` (and consider it outside Development too, temporarily) to surface captive
@@ -54,7 +55,12 @@ unbounded growth. Read under [no-cache](Querying):
 ```csharp
 using (db.Engine.SerializerModifierAccessor.EnableCacheSerializerModifier(noCache: true))
 {
-    await db.Cats.QueryElementsAsync(q => q.ForEachAsync(Process));
+    await db.Cats.QueryElementsAsync(async q =>
+    {
+        await foreach (var cat in q.ToAsyncEnumerable())
+            Process(cat);
+        return 0;   // QueryElementsAsync requires a result
+    });
 }
 ```
 
@@ -65,9 +71,10 @@ using (db.Engine.SerializerModifierAccessor.EnableCacheSerializerModifier(noCach
 ## Writes
 
 ### Keep exposed state read-only
-Change tracking diffs a model at save only if something flagged it. Property sets and method calls
-flag it; so does **reading** a member that hands out mutable state (a `List<>`, a value object with
-public setters or methods), since a change made through the handed-out value can't be seen. That's
+Change tracking diffs a **loaded (proxy)** model at save only if something flagged it (a created
+non-proxy instance is always diffed). Property sets and method calls flag it; so does **reading** a
+member that hands out mutable state (a `List<>`, a reference-type value object with public setters or
+methods), since a change made through the handed-out value can't be seen. That's
 legal, but it turns plain reads into save-time diffs. Expose collections as read-only interfaces and
 keep value objects immutable, and reads stay free — see [[Domain models]]. Casting a read-only view
 back to its mutable type to sneak a change past detection is unsupported.
@@ -79,7 +86,7 @@ path, and a loop over summaries can silently issue one query per element. Preloa
 query per source repository** — and inspect with `IsMemberLoaded`:
 
 ```csharp
-await dbContext.LoadValuesAsync(video.Manifests, m => m.IsValid, m => m.CreationDateTime);
+await dbContext.LoadValuesAsync(team.Members, u => u.Email, u => u.CreationDateTime);
 ```
 
 The `ImplicitLazyLoad` [option](Startup-and-configuration) makes the implicit loads observable:
@@ -96,17 +103,17 @@ counters, balances and sets, use an [atomic server-side update](CRUD-operations)
 invariant in the filter — for example debiting a balance so it can't go negative:
 
 ```csharp
-await db.UserBalances.AccessToCollectionAsync(c =>
+await db.Wallets.AccessToCollectionAsync(c =>
     c.FindOneAndUpdateAsync(
-        Builders<UserBalance>.Filter.And(
-            Builders<UserBalance>.Filter.Eq(b => b.Id, id),
-            Builders<UserBalance>.Filter.Gte(b => b.Credit, -amount)),   // no overdraw, race-free
-        Builders<UserBalance>.Update.Inc(b => b.Credit, amount)));
+        Builders<Wallet>.Filter.And(
+            Builders<Wallet>.Filter.Eq(w => w.Id, id),
+            Builders<Wallet>.Filter.Gte(w => w.Balance, -amount)),   // no overdraw, race-free
+        Builders<Wallet>.Update.Inc(w => w.Balance, amount)));
 ```
 
-### After `CreateAsync`, re-find before mutating
-A just-created instance isn't a tracked proxy. Re-read it with `FindOneAsync` if you need
-to change and save it in the same flow.
+### Mutating after `CreateAsync` needs no re-read
+A just-created instance isn't a proxy, but `CreateAsync` baselines it: later mutations are diffed
+and saved by the next `SaveChangesAsync` ([[Change tracking and saving]]).
 
 ## Comparing entities
 
@@ -126,17 +133,14 @@ bound or lazy-loaded — MongODM resolves a reference only within its own db con
 and resolve it by hand against the other context, keeping such denormalized copies minimal and
 hand-synced.
 
-## Background threads and events
+## Background threads
 
-### Give background threads an execution context
-Off the request/job thread there's no ambient [execution context](Execution-contexts), so MongODM
-operations throw `ExecutionContextNotFoundException`. Open one with
-`AsyncLocalContext.Instance.InitAsyncLocalContext()` (needed on any non-request thread where reading a
-summary reference lazy-loads its full document).
-
-### Domain event handlers get their own scope
-Since 0.25, an event dispatcher runs handlers in a **fresh** DI scope reading post-save state — not the
-triggering flow's context. Verify event-driven flows accordingly.
+### Only modifiers and exclusive access need an execution context opened
+Off the request/job thread there's no ambient [execution context](Execution-contexts), but ordinary
+operations — CRUD, queries, lazy loads — self-create one per call. Open one explicitly with
+`AsyncLocalContext.Instance.InitAsyncLocalContext()` only around work that shares ambient state
+across calls: a [serializer modifier](Querying) scope, or [exclusive access](Exclusive-access)
+(seeding, migrations).
 
 ## Operations
 
