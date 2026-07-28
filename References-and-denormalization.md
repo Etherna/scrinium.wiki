@@ -10,8 +10,8 @@ stores the entity's id plus whichever members you chose to denormalize (the **su
 owner document. On read you get a **summary instance**; touching a member you didn't denormalize
 lazy-loads the full document from the entity's origin [repository](Repositories).
 
-> Entity models must be **referenced**, not embedded as full documents — embedding an entity as a full
-> document is unsupported. (Value objects, by contrast, are always embedded — see [[Domain models]].)
+> Entity models must be **referenced**, not embedded: MongODM provides no mechanism to embed an
+> entity as a full document. (Value objects, by contrast, are always embedded — see [[Domain models]].)
 
 ## Defining a reference serializer
 
@@ -74,9 +74,11 @@ The **source repository** is the origin a reference lazy-loads from (and the key
 [identity map](DbContext-and-engine)). MongODM resolves it for you when it's unambiguous, and lets you
 declare it when it isn't:
 
-- **Implicit (default).** With no declaration, it resolves at engine build to the single db-context
-  repository compatible by model and key type. Ambiguity — several repositories over the same type or
-  hierarchy — fails fast at startup with `MongodmAmbiguousRepositoryException`.
+- **Implicit (default).** With no declaration, it resolves at engine build by walking from the
+  referenced type up its base chain to the **nearest** level with compatible repository properties.
+  Several repositories over the same model type — or, at that level, only key-incompatible ones —
+  fail fast at startup with `MongodmAmbiguousRepositoryException`; repositories at different
+  hierarchy levels don't conflict, the nearest wins.
 - **Declared.** When there are multiple candidates, name the source with the typed factory; the
   generic arguments are inferred from the selector and compatibility is checked at compile time:
 
@@ -110,8 +112,9 @@ regardless of the member's setter accessibility (private setters included). A me
 doesn't carry — even one assigned by a serializer default value during deserialization — is not
 loaded: its first read lazy-loads the whole document from the origin repository.
 
-Read [under the no-cache modifier](Querying) (`EnableReferenceSerializerModifier(readOnlyId: true)`)
-when you only need reference ids and want to skip lazy-load resolution entirely.
+Read under the [reference serializer modifier](Querying) (`EnableReferenceSerializerModifier(readOnlyId: true)`)
+when you only need reference ids: summaries deserialize with **no** member marked loaded, so the id
+is the only member you can read without triggering a full load.
 
 ### Explicit preloading
 
@@ -121,12 +124,12 @@ batched over a collection with a **single query per source repository**:
 
 ```csharp
 // one summary
-await dbContext.LoadValuesAsync(video.LastManifest, m => m.Metadata);
+await dbContext.LoadValuesAsync(team.Owner, u => u.Email);
 
 // a whole collection of summaries: the missing documents load with one $in query
-await dbContext.LoadValuesAsync(video.Manifests, m => m.IsValid, m => m.CreationDateTime);
+await dbContext.LoadValuesAsync(team.Members, u => u.Email, u => u.CreationDateTime);
 
-var isValid = video.Manifests.First().IsValid;   // no lazy load: already full
+var email = team.Members.First().Email;   // no lazy load: already full
 ```
 
 The members are a **precondition, not a projection**: a summary already carrying all of them is
@@ -203,8 +206,8 @@ its id**; every other member lazy-loads from the origin. You can override this p
 
 - **Multiple summary tiers** — define more than one reference serializer for the same type (a light
   preview vs a richer summary) and pick per member.
-- **Id-only summary** — an empty summary body persists just `_id`: a pure reference with everything
-  lazy-loaded.
+- **Id-only summary** — an empty summary body persists just `_id` plus the `_s` schema id element: a
+  pure reference with everything lazy-loaded.
 - **Denormalize a hot field** — copy a frequently-read value (say a role's normalized name) into the
   summary so a common lookup never touches the origin collection.
 

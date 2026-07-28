@@ -39,7 +39,8 @@ IModelMapBuilder<TModel> AddModelMap<TModel>(
 ```
 
 - **`activeModelMapSchemaId`** — an immutable, unique string stamped into every document this map
-  writes, identifying the schema that produced it. Any non-empty string works; GUIDs are convenient.
+  writes, identifying the schema that produced it. Any non-empty string works, except the reserved
+  `fallback` (see [[Versioned schemas]]); GUIDs are convenient.
   This is what makes [[Versioned schemas]] possible.
 - **The initializer** receives a `BsonClassMap<TModel>` (the driver's class map). Without it, MongODM
   applies `AutoMap()`.

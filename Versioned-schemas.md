@@ -42,11 +42,11 @@ If a property was renamed in code, map it in the secondary schema to its **old e
 documents still bind:
 
 ```csharp
-dbContextEngine.MapRegistry.AddModelMap<Thumbnail>("d2f…v2", map => map.AutoMap())
+dbContextEngine.MapRegistry.AddModelMap<Cat>("d2f…v2", map => map.AutoMap())
     .AddSecondarySchema("a1b…v1", map =>
     {
         map.AutoMap();
-        map.GetMemberMap(t => t.BlurHash).SetElementName("Blurhash");   // the pre-rename name
+        map.GetMemberMap(c => c.Birthday).SetElementName("BirthDate");   // the pre-rename name
     });
 ```
 
@@ -60,11 +60,11 @@ model:
 ```csharp
 .AddSecondarySchema(
     "c3d…v1",
-    fixDeserializedModelFunc: (dbContext, video) =>
+    fixDeserializedModelFunc: (dbContext, order) =>
     {
-        // e.g. rebuild TextHistory from a legacy single value kept in ExtraElements
-        video.RebuildLegacyState();
-        return Task.FromResult(video);
+        // e.g. rebuild StatusHistory from a legacy single value kept in ExtraElements
+        order.RebuildLegacyState();
+        return Task.FromResult(order);
     });
 ```
 
@@ -75,11 +75,13 @@ model:
 A single map can carry one active schema plus several secondary ones, each with its own fix function
 migrating legacy `ExtraElements` and renamed elements into the current shape.
 
-### Sharing config and subtype changes
+### Inheritance chaining and subtype changes
 
-- **`baseSchemaId`** lets a schema inherit member-map configuration from another schema, so you don't
-  repeat it.
-- **`AddSecondarySchema<TOverrideNominal>(...)`** (where `TOverrideNominal : TModel`) handles a member
+- **`baseSchemaId`** names which schema **of the base model type's map** this schema chains to for its
+  inherited members (by default, the base's active schema) — set it when a secondary schema must bind
+  to the base type's matching secondary schema.
+- **`AddSecondarySchema<TOverrideNominal>(...)`** (where `TOverrideNominal : class, TModel`)
+  deserializes that schema's documents as `TOverrideNominal` instead of `TModel` — for documents
   whose stored concrete type changed across versions.
 
 ## Fallback for unknown ids
