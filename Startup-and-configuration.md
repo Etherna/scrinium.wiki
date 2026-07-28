@@ -19,6 +19,7 @@ Both return an `IMongODMConfiguration` on which you register your database conte
 
 ```csharp
 using Etherna.MongODM.Extensions;
+using Hangfire;
 
 builder.Services.AddHangfireServer();
 
@@ -42,9 +43,6 @@ builder.Services.AddMongODMWithHangfire(
     .AddDbContext<ISampleDbContext, SampleDbContext>();
 ```
 
-> **Note.** `AddMongODMWithHangfire()` no longer needs a `<TModelBase>` generic argument (it did in
-> pre-0.25 versions).
-
 ### Compose it yourself (another task runner)
 
 Use `MongODM.AspNetCore` directly when you want a different [task runner](Background-tasks), or to
@@ -57,6 +55,8 @@ using Etherna.MongODM.AspNetCore.Extensions;
 using Etherna.MongODM.HF.Tasks;
 using Hangfire;
 using Hangfire.Mongo;
+using Hangfire.Mongo.Migration.Strategies;
+using Hangfire.Mongo.Migration.Strategies.Backup;
 
 builder.Services.AddMongODM<HangfireTaskRunner>()
     .AddDbContext<ISampleDbContext, SampleDbContext>();
@@ -149,7 +149,7 @@ Configured via the `Action<DbContextOptions>` passed to `AddDbContext`.
 | `DbName` | *(derived)* | Read-only, parsed from `ConnectionString`. |
 | `DbOperationsCollectionName` | `"_db_ops"` | Collection where MongODM logs its own operations (seeding, migrations). |
 | `EnableTransactionsWithReplicaSet` | `true` | When the deployment supports transactions (replica set / sharded cluster, detected at runtime), `SaveChangesAsync` flushes its changes inside an implicit transaction. Set `false` to opt out. Standalone servers always use plain saves. See [[Transactions]]. |
-| `Identifier` | `null` | Optional identifier used to distinguish this context's logged operations. |
+| `Identifier` | `null` | Identifier that tags this context's logged operations; when `null`, the context's type name is used. |
 | `ImplicitLazyLoad` | `Warn` | How the context reacts when a member of a [summary reference](References-and-denormalization) is read without being loaded: `Warn` loads logging a warning (once per member, per scope), `Silent` loads quietly, `Throw` denies the load with a `MongodmLazyLoadingException`. Prefer explicit preloads with `LoadValuesAsync` on performance-sensitive paths. |
 | `IsReadOnly` | `false` | Denies any write on the database from this context — document writes, index management, seeding and migrations; reads keep working. See [[Read-only access]]. |
 | `ModelMapSchemaId` | *(defaults)* | `ModelMapSchemaIdOptions` configuring the document element that carries the [model map schema id](Versioned-schemas): `ElementName` (default `"_s"`) names the element written and read, `ReadFallbackElementNames` (default `["_m"]`) keeps documents written with a previous element name readable — they migrate to the current name on their next whole-document write. |

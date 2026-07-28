@@ -80,14 +80,16 @@ A few rules are at play here — they apply to every persisted model (full list 
 >   instance and fill it. Keep your public constructor for valid application-side creation.
 > - **Writable members need a setter**, which may be non-public (`protected` here). Members with no
 >   setter — like `Age` — are computed and ignored by the serializer by default.
-> - `Id` is left unset: MongoDB assigns it on insert (via reflection, so a non-public setter is fine).
+> - `Id` is left unset: the id generator configured in the model map (step 3 below) assigns it on
+>   insert (via reflection, so a non-public setter is fine).
 
 ## 3. Map the models
 
 A **model map** tells the serializer how a model is written to and read from documents. You register
 maps by implementing `IModelMapsCollector` and calling `MapRegistry.AddModelMap<TModel>(...)`. The
-first argument is the map's **schema id**: an immutable, unique string stamped into each document so
-MongODM knows which map deserialized it — this is what lets several schema versions coexist in one
+first argument is the map's **schema id**: an immutable, unique string stamped into each document to
+record which map wrote it, so MongODM knows which map to deserialize it with — this is what lets
+several schema versions coexist in one
 collection without migrating everything (see [[Versioned schemas]]). Any non-empty string works;
 GUIDs are a convenient choice.
 
@@ -217,9 +219,8 @@ app.SeedDbContexts();          // run each context's SeedAsync
 app.Run();
 ```
 
-> **Note.** `AddMongODMWithHangfire()` no longer needs a `<TModelBase>` generic argument. Registration
-> variants (including composing `MongODM.AspNetCore` with a non-Hangfire task runner) and every option
-> are documented in [[Startup and configuration]].
+> **Note.** Registration variants (including composing `MongODM.AspNetCore` with a non-Hangfire task
+> runner) and every option are documented in [[Startup and configuration]].
 
 ## 6. Use it
 
@@ -227,10 +228,21 @@ Inject the context interface and call the repository. This Razor Page adds, list
 
 ```csharp
 using Etherna.MongoDB.Driver.Linq;   // ToListAsync on the LINQ query
+using Etherna.MongODM.AspNetCoreSample.Models;
 using Etherna.MongODM.AspNetCoreSample.Persistence;
 
 public class IndexModel : PageModel
 {
+    public class InputModel
+    {
+        [Required]
+        [DataType(DataType.Date)]
+        public DateTime Birthday { get; set; }
+
+        [Required]
+        public string Name { get; set; } = default!;
+    }
+
     private readonly ISampleDbContext sampleDbContext;
 
     public IndexModel(ISampleDbContext sampleDbContext) =>

@@ -19,9 +19,9 @@ PM> Install-Package MongODM
 PM> Install-Package MongODM.AspNetCore.UI    # optional: admin dashboard
 ```
 
-> **Note.** The former standalone `ExecutionContext` package no longer exists: its ambient
-> execution-context support is now vendored inside `MongODM.Core` (namespaces
-> `Etherna.MongODM.Core.ExecContext[.AsyncLocal]`). See [[Execution contexts]].
+> **Note.** Ambient execution-context support ships inside `MongODM.Core` (namespaces
+> `Etherna.MongODM.Core.ExecContext` and `Etherna.MongODM.Core.ExecContext.AsyncLocal`) — no
+> separate package is needed. See [[Execution contexts]].
 
 ## Feeds
 
