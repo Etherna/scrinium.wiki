@@ -1,4 +1,4 @@
-Seeding initializes a database context **once** — to create default data, an admin account, baseline
+Seeding initializes a database context **once** — to create default data, an admin account, initial
 configuration. MongODM tracks whether a context has been seeded and skips it on subsequent starts.
 
 ## Override `SeedAsync`

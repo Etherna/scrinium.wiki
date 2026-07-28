@@ -12,8 +12,12 @@ await db.Cats.CreateAsync([cat1, cat2]);     // batch insert
 ```
 
 > **Note.** A just-created instance is not a proxy, but it **is** tracked: `CreateAsync` captures its
-> change-tracking baseline, so mutations made after the create persist on the next
+> model document, so mutations made after the create persist on the next
 > `SaveChangesAsync` — no re-read needed. See [[Change tracking and saving]].
+
+New [referred models](References-and-denormalization) linked to the creating instance — models whose
+id is still `null` — are **created too**, into their own repositories, before the insert serializes
+the references.
 
 ## Read one
 
@@ -110,7 +114,9 @@ Built-in helpers cover the common shapes without dropping to the raw collection:
 > **Warning.** Atomic operations bypass change tracking and the identity map. A model already loaded
 > in the same scope won't reflect a server-side change you make this way — read it fresh in a new
 > [scope](DbContext-and-engine) when you need the updated value. This is intended: use atomic ops
-> precisely where you want to skip the unit of work.
+> precisely where you want to skip the unit of work. The upsert helpers also skip the
+> [auto-creation of new referred models](References-and-denormalization): an `onInsertModel`
+> referencing a model without id throws instead of persisting a broken reference.
 
 ---
 

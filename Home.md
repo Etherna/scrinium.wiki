@@ -22,6 +22,7 @@ your terms — so you get **denormalized-document efficiency with a clean domain
 ## Feature highlights
 
 - Document relations with fine-grained control over denormalized (summary) members
+- **Auto-creation** of linked models never persisted before, saved with complete references
 - Transparent **lazy loading** of members not yet loaded from referenced documents
 - **Automatic update** of denormalized data across referencing documents
 - Repositories organized under **database contexts** (unit of work)

@@ -97,6 +97,39 @@ declare it when it isn't:
   automatically — MongODM binds and lazy-loads a reference only within its own db context. Store just
   the id and resolve it by hand against the other context.
 
+## New referred models auto-create
+
+You can link an entity that was **never persisted** — its id is still `null` — and just save the
+owner: every repository write that serializes references (`CreateAsync`, `SaveChangesAsync`,
+`ReplaceAsync`) first **creates the new referred models** into their source repositories, then
+persists the owner with complete references.
+
+```csharp
+var owner = new User("Ada");            // never persisted: Id is null
+var order = new Order(owner);
+await db.Orders.CreateAsync(order);     // creates the User first, then the Order
+
+// owner.Id is now assigned, and the User is tracked like an explicitly created model
+```
+
+- **Ids are assigned upfront**, through the id generator of the mapped id member, before any insert:
+  references **between** new models serialize complete in any creation order — mutual references
+  included (a new `Order` holding a new `User` that references the `Order` back works).
+- Discovery is **transitive**: a new model referred by another new model is created too.
+- Each auto-created model joins the [unit of work](Change-tracking-and-saving) like an explicit
+  `CreateAsync`: later mutations are diffed and saved. Inside `SaveChangesAsync` the creations
+  enlist in the [implicit save transaction](Transactions).
+- A model that already **has** an id is never re-created: auto-creation triggers on the `null` id only.
+
+> **Warning.** A reference to a model without id **fails the write** with a detailed
+> `InvalidOperationException` when it can't auto-create: when the model resolves **no source
+> repository on this db context** (a cross-context reference — create it in its own context first),
+> or when its id member configures **no id generator**. The same guard covers every write that
+> serializes a `null`-id reference *without* auto-creation — the [upsert helpers](CRUD-operations)
+> and raw collection writes — where the driver surfaces it wrapped in a `BsonSerializationException`
+> naming the member: a persisted id-less reference would deserialize to `null`, silently losing the
+> link. Id-less references **already persisted** keep reading as `null`.
+
 ## Summary members and lazy loading
 
 Denormalize the members you read together with the owner; leave the rest to lazy-load. On the identity

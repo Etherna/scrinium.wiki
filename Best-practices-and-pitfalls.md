@@ -112,7 +112,8 @@ await db.Wallets.AccessToCollectionAsync(c =>
 ```
 
 ### Mutating after `CreateAsync` needs no re-read
-A just-created instance isn't a proxy, but `CreateAsync` baselines it: later mutations are diffed
+A just-created instance isn't a proxy, but `CreateAsync` captures its model document: later
+mutations are diffed
 and saved by the next `SaveChangesAsync` ([[Change tracking and saving]]).
 
 ## Comparing entities
@@ -131,7 +132,9 @@ instances from the **same** identity map. Across scopes or contexts it wrongly r
 A [reference](References-and-denormalization) to an entity owned by **another** db context can't be
 bound or lazy-loaded — MongODM resolves a reference only within its own db context. Store just the id
 and resolve it by hand against the other context, keeping such denormalized copies minimal and
-hand-synced.
+hand-synced. Linking a **new** model (no id yet) of another context and saving throws:
+[auto-creation](References-and-denormalization) resolves only within this db context — create the
+model in its own context first.
 
 ## Background threads
 

@@ -5,8 +5,8 @@ concurrency and schema handling.
 ## How change tracking works
 
 Tracking is **snapshot based**. When a model is loaded (or created with `CreateAsync`), its serialized
-document is captured as the **baseline**; on save the model is serialized again and **diffed member by
-member** against it — what differs is what gets written. A diff with no difference writes nothing.
+document is captured as the **model document**; on save the model is serialized again and **diffed
+member by member** against it — what differs is what gets written. A diff with no difference writes nothing.
 
 Loaded entities are [proxies](Domain-models), and keep the save cheap by flagging themselves as
 **change candidates**: a property set or a method call marks the model, and only flagged proxies are
@@ -16,7 +16,7 @@ methods — because a change made through the handed-out value can't be observed
 for how to expose members so that reads stay free.
 
 Models that are **not proxies** are tracked as well: an instance you `new` up and pass to
-`CreateAsync` is baselined and always diffed at save, so mutations after the create persist. Models
+`CreateAsync` is tracked with its model document and always diffed at save, so mutations after the create persist. Models
 read under the **no-cache** modifier aren't tracked at all — that's the point of using it for
 [large scans](Querying).
 
@@ -33,7 +33,8 @@ operation rather than after every mutation.
 ### Member-level updates
 
 Each changed model is persisted with a **single atomic statement** that `$set`s only the changed
-members computed by the baseline diff (and `$unset`s members dropped by their serialization options).
+members computed by the model document diff (and `$unset`s members dropped by their serialization
+options).
 The update filter also matches
 the model's **active schema id** — the guard is inside the filter so it's atomic with the write:
 setting members shaped by the active schema into a document written under an older schema would mix
@@ -44,6 +45,14 @@ A document **on a non-active schema** can't be patched safely, so it falls back 
 You can force whole-document replacement per repository with
 `RepositoryOptions.SaveWithDocumentReplace = true`, and [`ReplaceAsync`](CRUD-operations) always
 replaces.
+
+### New referred models auto-create
+
+A changed member can reference an entity that was **never persisted** (its id is still `null`): the
+save **creates those models first**, into their source repositories — ids assigned upfront, so the
+references serialize complete — and then writes the update, with the creations enlisted in the
+implicit save transaction. See [[References and denormalization]] for the full behavior and its
+failure modes.
 
 ### Save refreshes the model
 
