@@ -60,10 +60,11 @@ foreach (var cat in page.Elements) { /* ... */ }
 
 ## Streaming large result sets
 
-To stream rather than buffer, `FindAsync` returns a raw driver `IAsyncCursor<TProjection>`:
+To stream rather than buffer, `FindAsync` returns a driver `IAsyncCursor<TProjection>` — wrapped so
+the db execution context stays alive until you dispose it:
 
 ```csharp
-using var cursor = await db.Cats.FindAsync(Builders<Cat>.Filter.Empty);
+using var cursor = await db.Cats.FindAsync<Cat>(Builders<Cat>.Filter.Empty);
 while (await cursor.MoveNextAsync())
     foreach (var cat in cursor.Current) { /* ... */ }
 ```
@@ -78,9 +79,12 @@ and change tracking:
 ```csharp
 using (db.Engine.SerializerModifierAccessor.EnableCacheSerializerModifier(noCache: true))
 {
-    await db.Cats.QueryElementsAsync(cats => cats
-        .Where(c => c.Age >= 10)
-        .ForEachAsync(cat => Process(cat)));
+    await db.Cats.QueryElementsAsync(async cats =>
+    {
+        await foreach (var cat in cats.Where(c => c.Age >= 10).ToAsyncEnumerable())
+            Process(cat);
+        return 0;   // QueryElementsAsync requires a result
+    });
 }
 ```
 
@@ -92,9 +96,10 @@ thread with no ambient context, open one first (see [[Execution contexts]]).
 > read under no-cache. A scan that forgets it grows the identity map one entry per document. See
 > [[Best practices and pitfalls]].
 
-The companion `EnableReferenceSerializerModifier(readOnlyId: true)` reads only reference ids, skipping
-lazy-load resolution — useful when you only need the ids of [referenced](References-and-denormalization)
-documents.
+The companion `EnableReferenceSerializerModifier(readOnlyId: true)` materializes
+[references](References-and-denormalization) with only their id loaded — the denormalized summary
+members are discarded on read. Reading any other member still triggers a lazy full load, so use it
+when the ids alone are what you need.
 
 ---
 

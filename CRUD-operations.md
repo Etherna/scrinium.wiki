@@ -11,8 +11,9 @@ await db.Cats.CreateAsync(cat);              // inserts, assigns the Id
 await db.Cats.CreateAsync([cat1, cat2]);     // batch insert
 ```
 
-> **Note.** A just-created instance is not a tracked proxy. If you need to mutate and
-> save it in the same flow, re-read it first (`FindOneAsync(cat.Id)`) to get the tracked instance.
+> **Note.** A just-created instance is not a proxy, but it **is** tracked: `CreateAsync` captures its
+> change-tracking baseline, so mutations made after the create persist on the next
+> `SaveChangesAsync` — no re-read needed. See [[Change tracking and saving]].
 
 ## Read one
 
@@ -25,8 +26,10 @@ Cat? one = await db.Cats.TryFindOneAsync(id);
 Cat byName = await db.Cats.FindOneAsync(c => c.Name == "Milo");
 ```
 
-Within a scope, a find by id can be served from the [identity map](DbContext-and-engine) without a
-database round trip.
+Within a scope, a find by id is served from the [identity map](DbContext-and-engine) — no database
+round trip — when a **full** instance is already loaded. A loaded
+[summary](References-and-denormalization) still hits the database, to be upgraded in place to the
+full document.
 
 ## Update — mutate and save
 
@@ -87,12 +90,12 @@ debit is the classic example — an overdraw simply matches no document:
 
 ```csharp
 // amount < 0 for a debit; the filter guarantees the balance never goes negative.
-await db.UserBalances.AccessToCollectionAsync(collection =>
+await db.Wallets.AccessToCollectionAsync(collection =>
     collection.FindOneAndUpdateAsync(
-        Builders<UserBalance>.Filter.And(
-            Builders<UserBalance>.Filter.Eq(b => b.Id, balanceId),
-            Builders<UserBalance>.Filter.Gte(b => b.Credit, -amount)),
-        Builders<UserBalance>.Update.Inc(b => b.Credit, amount)));
+        Builders<Wallet>.Filter.And(
+            Builders<Wallet>.Filter.Eq(w => w.Id, walletId),
+            Builders<Wallet>.Filter.Gte(w => w.Balance, -amount)),
+        Builders<Wallet>.Update.Inc(w => w.Balance, amount)));
 ```
 
 Built-in helpers cover the common shapes without dropping to the raw collection:
