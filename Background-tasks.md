@@ -22,7 +22,9 @@ public interface ITaskRunner
 - **`UpdateDocDependenciesTask`** — enqueued each time a changed model is saved (by
   `SaveChangesAsync`, or by `ReplaceAsync` with dependent-document updates enabled); it propagates the
   changed members' new values to every document that denormalized them — a no-op when nothing did.
-  This is what keeps denormalized copies in sync (see [[References and denormalization]]).
+  The propagation writes server side, with one bulk update (`UpdateMany`) per hosting repository and
+  reference member path, reading no document content back. This is what keeps denormalized copies in
+  sync (see [[References and denormalization]]).
 - **`MigrateDbContextTask`** — runs a db-context [migration](Migrations) under
   [exclusive access](Exclusive-access).
 

@@ -148,9 +148,10 @@ runs off the request path via the [task runner](Background-tasks) and converges 
 [transaction](Transactions) abort (it's not part of the save transaction). This is the machinery that
 keeps denormalized copies correct — see [[Change tracking and saving]].
 
-Each referencing document is refreshed with an atomic update of the summary sub-document, rewritten
-with the **active** reference schema — so summaries persisted with older reference schemas migrate at
-their first refresh. Two edge behaviors to know:
+The summaries refresh **server side, in bulk**: one `UpdateMany` per hosting repository and reference
+member path rewrites the summary sub-document of every matching document with the **active** reference
+schema — so summaries persisted with older reference schemas migrate at their first refresh — and no
+document content is read back. Two edge behaviors to know:
 
 - a referenced model **deleted** while its update was pending skips the task with a warning: the
   summaries keep their last denormalized values;
