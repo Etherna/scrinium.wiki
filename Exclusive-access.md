@@ -26,7 +26,8 @@ While a flow holds exclusive access, **any other flow of this process** that wri
 collections — and, when locked on read (the default), any read too — gets an
 `UnauthorizedAccessException` (thrown by the internal `LimitedAccessMongoCollection` that wraps them,
 index management included). This is why a migration effectively pauses the application's normal
-traffic against the affected context.
+traffic against the affected context. A migration [dry run](Migrations) takes no exclusive access:
+it persists nothing, so the application keeps working while it scans.
 
 The flow that acquired exclusive access keeps working normally. Work that legitimately must continue
 **during** a migration — the [[Admin dashboard]]'s migration-status reads, for instance — runs with an

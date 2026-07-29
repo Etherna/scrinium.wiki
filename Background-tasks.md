@@ -26,7 +26,8 @@ public interface ITaskRunner
   reference member path, reading no document content back. This is what keeps denormalized copies in
   sync (see [[References and denormalization]]).
 - **`MigrateDbContextTask`** — runs a db-context [migration](Migrations) under
-  [exclusive access](Exclusive-access).
+  [exclusive access](Exclusive-access); a [dry run](Migrations) operation runs without the lock,
+  since it persists nothing.
 
 ## With Hangfire (default)
 

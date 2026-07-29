@@ -75,8 +75,10 @@ public sealed class AdminOnlyAuthFilter : IDashboardAuthFilter
 ## What it shows
 
 - Each registered [database context](DbContext-and-engine), listed separately.
-- The ability to **start a migration** for a context, and see migration status (the status/start
-  endpoints are page handlers polled by the dashboard's own script).
+- The ability to **start a migration** for a context — for real or as a [dry run](Migrations) — and
+  see migration status (the status/start endpoints are page handlers polled by the dashboard's own
+  script). Dry run operations carry a *Dry run* badge, and their document migration logs list the
+  failing documents with id and error.
 - A [read-only](Read-only-access) context renders as a static card with a *Read-only* badge — no
   migration controls, no status polling.
 
