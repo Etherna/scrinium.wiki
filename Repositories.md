@@ -53,8 +53,38 @@ you do, references to that type need to know which repository is their origin �
 | **Replace** | `ReplaceAsync(model)` | [[CRUD operations]] |
 | **Delete** | `DeleteAsync(id\|model)`, `DeleteManyAsync(filter)` | [[CRUD operations]] |
 | **Indexes** | `RepositoryOptions.IndexBuilders`, `BuildNewIndexesAsync`, `DeleteOldIndexesAsync` | [[Indexes]] |
+| **Counts** | `EstimatedDocumentCountAsync()`, `CountDocumentsBySchemaIdAsync()` | below |
 
 Every repository also exposes `ModelType`, `KeyType`, `Name`, and its `DbContext`.
+
+## Counting documents
+
+`EstimatedDocumentCountAsync` reads the collection size from its metadata, at a constant cost whatever
+the collection holds. The number is an estimate: it can drift after an unclean shutdown, and on a
+sharded cluster it includes orphaned documents.
+
+```csharp
+var estimatedCount = await Cats.EstimatedDocumentCountAsync();
+```
+
+`CountDocumentsBySchemaIdAsync` groups the documents by the [model map schema id](Versioned-schemas)
+they carry, resolved from the configured element name or from one of its read fallback names (see the
+`ModelMapSchemaId` row in [[Startup and configuration]]). Documents carrying no schema id element are
+counted aside, and schema ids that no map declares are reported too — together, they are the documents
+a [migration](Migrations) has to rewrite:
+
+```csharp
+var (documentsBySchemaId, documentsWithoutSchemaId) = await Cats.CountDocumentsBySchemaIdAsync();
+foreach (var (schemaId, documentsCount) in documentsBySchemaId)
+    Console.WriteLine($"{schemaId}: {documentsCount}");
+```
+
+> **Warning.** MongoDB serves this grouping with a full collection scan — indexing the schema id
+> element does not change that — so the cost grows with the collection. Size the collection with
+> `EstimatedDocumentCountAsync` before counting a large one. The [[Admin dashboard]] exposes both,
+> counting one collection per request.
+
+Both work on [read-only](Read-only-access) repositories and db contexts: counting is a read.
 
 ## The collection escape hatch
 

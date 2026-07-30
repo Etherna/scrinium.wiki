@@ -74,15 +74,42 @@ public sealed class AdminOnlyAuthFilter : IDashboardAuthFilter
 
 ## What it shows
 
-- Each registered [database context](DbContext-and-engine), listed separately.
+- Each registered [database context](DbContext-and-engine), listed as its own card.
 - The ability to **start a migration** for a context — for real or as a [dry run](Migrations) — and
   see migration status (the status/start endpoints are page handlers polled by the dashboard's own
   script). Dry run operations carry a *Dry run* badge, and their document migration logs list the
   failing documents with id and error.
-- A [read-only](Read-only-access) context renders as a static card with a *Read-only* badge — no
-  migration controls, no status polling.
+- A **Model schemas** section per context: which [schema ids](Versioned-schemas) the documents of each
+  collection can carry, and — on request — how many documents sit on each one.
+- A [read-only](Read-only-access) context renders with a *Read-only* badge and without migration
+  controls or status polling; its model schemas section works, since counting is a read.
 
 Static assets are bundled in the package — no external client libraries or CDNs.
+
+## Model schemas: what still needs a migration
+
+Each collection lists the active and secondary schemas of the concrete model types it stores — a
+document carries the active schema id of its own concrete type. Counting the documents adds a row for
+every schema id found on documents that no map declares, and one for documents carrying no schema id:
+
+| Row | Meaning |
+|---|---|
+| *current* | The active schema of a model type: what writes produce today. |
+| *deprecated* | A registered secondary schema: documents still read fine, and keep their old shape on disk. |
+| *unrecognized* | A schema id no map declares — read through the [fallback](Versioned-schemas), when you register one. |
+| *no schema id* | Documents written without the schema id element. |
+
+Every non-zero count outside the *current* rows is what a [migration](Migrations) rewrites.
+
+Expanding the section sizes each collection from its metadata, at constant cost, and shows the size
+next to the collection name. Counting by schema id is a separate button, one collection at a time.
+
+> **Warning.** MongoDB serves the per-schema grouping with a full collection scan — an index on the
+> schema id element does not change that — so its cost grows with the collection. The collection size
+> shown next to the button tells you what a count is about to read.
+
+The same two counts are available in code on every repository, outside the dashboard: see
+[[Repositories]].
 
 ---
 

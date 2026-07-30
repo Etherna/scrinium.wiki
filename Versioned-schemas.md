@@ -118,6 +118,10 @@ Two ways to evolve stored data — use both as needed:
 You can pair them: a type with secondary schemas for element renames **and** a `DocumentMigration` to
 actively rewrite documents when required.
 
+To decide, count how many documents still sit on each schema id: `CountDocumentsBySchemaIdAsync` on
+the repository (see [[Repositories]]), or the *Model schemas* section of the [[Admin dashboard]],
+which also reports schema ids no map declares and documents carrying none.
+
 ---
 
 Next: [[Migrations]] for eager rewrites, [[Model mapping]] for the mapping basics, or
