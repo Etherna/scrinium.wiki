@@ -75,6 +75,12 @@ model:
 A single map can carry one active schema plus several secondary ones, each with its own fix function
 migrating legacy `ExtraElements` and renamed elements into the current shape.
 
+The fix function belongs to root model maps: the schemas of a
+[reference configuration](References-and-denormalization) build through
+`IReferenceModelMapBuilder<TModel>`, which doesn't accept one. A reference document is a denormalized
+summary — repair logic lives on the schemas of the origin document, and every member a summary
+doesn't carry lazy-loads from the repaired origin.
+
 ### Inheritance chaining and subtype changes
 
 - **`baseSchemaId`** names which schema **of the base model type's map** this schema chains to for its

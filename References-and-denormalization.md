@@ -238,7 +238,10 @@ the invalidation guards application interactions, not the library's own serializ
 
 A reference document whose schema id isn't recognized (or is missing) deserializes by reading **only
 its id**; every other member lazy-loads from the origin. You can override this per reference with a
-[fallback schema or serializer](Versioned-schemas) on the reference's own model map.
+[fallback schema or serializer](Versioned-schemas) on the reference's own model map. Reference maps
+version like root ones — secondary and fallback schemas included — but accept no
+[`fixDeserializedModelFunc`](Versioned-schemas): repair logic belongs to the origin document's root
+schemas, which every lazy load runs through.
 
 ## Common shapes
 
