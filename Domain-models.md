@@ -44,9 +44,6 @@ public interface IEntityModel<TKey> : IEntityModel
   entity unlink itself from related models; the changes it makes are saved before the delete. Leave
   it empty when there's nothing to do.
 
-There is also **`IFileModel : IEntityModel<string>`**, the contract for models carrying file content
-(`Length`, `Name`, `Stream`).
-
 ## Recommended base classes
 
 Define two abstract bases and derive your domain from them (as in [[First steps]]):
