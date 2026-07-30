@@ -97,6 +97,78 @@ class MoneyMap : IModelMapsCollector
 Typical uses: money as `Decimal128`, an address or hash as a normalized string, even an AES-GCM
 encrypted-at-rest string — each a small `SerializerBase<T>` registered with `AddCustomSerializerMap`.
 
+## Custom serialized entity ids
+
+A custom serialized type can also **key an entity** — be the `TKey` of an `IEntityModel<TKey>`.
+Repositories, references and the identity map address the entity with the typed value, and the
+document stores `_id` in the custom representation. A domain primitive as id:
+
+```csharp
+public readonly struct Isbn(string value)
+{
+    public string Value { get; } = value;
+}
+
+public sealed class IsbnSerializer : SerializerBase<Isbn>
+{
+    public override Isbn Deserialize(BsonDeserializationContext context, BsonDeserializationArgs args) =>
+        new(context.Reader.ReadString());
+
+    public override void Serialize(BsonSerializationContext context, BsonSerializationArgs args, Isbn value) =>
+        context.Writer.WriteString(value.Value);
+}
+
+public class Book : EntityModelBase<Isbn>
+{
+    public Book(Isbn isbn, string title)
+    {
+        Id = isbn;
+        Title = title;
+    }
+    protected Book() { }
+
+    public virtual string Title { get; set; }
+}
+```
+
+```csharp
+class BookMap : IModelMapsCollector
+{
+    public void Register(IDbContextEngine dbContextEngine)
+    {
+        dbContextEngine.MapRegistry.AddCustomSerializerMap(new IsbnSerializer());
+
+        dbContextEngine.MapRegistry.AddModelMap<EntityModelBase<Isbn>>(
+            "0e18ba21-6b7c-4e5c-9e0a-3d2f41c88b57");
+        dbContextEngine.MapRegistry.AddModelMap<Book>(
+            "5a7d90cf-2143-48f2-a5b8-6c1e0d9b374a");
+    }
+}
+```
+
+An `Isbn` id has no id generator: the application assigns it before insert (`Id = isbn` above). The
+same serializer serves every other `Isbn` member of the db context, and the type works in
+[queries](Querying) and [indexes](Indexes) like any other member type.
+
+> **Note.** `AddCustomSerializerMap` claims the serializer of its type when invoked: register custom
+> serializer maps **before** the model maps of the entities they key, like `BookMap` above. Mapping
+> the entity resolves the id type's serializer immediately; for a type the driver otherwise serves
+> with a default serializer (like `Guid` below), a claim arriving after that resolution conflicts
+> with it and fails at startup with a `BsonSerializationException`.
+
+### Guid ids
+
+The driver's default `Guid` serializer has an unspecified representation and fails at use: to key
+entities with `Guid`, claim the representation with a custom serializer map. The driver id generator
+assigns the value on insert.
+
+```csharp
+dbContextEngine.MapRegistry.AddCustomSerializerMap(new GuidSerializer(GuidRepresentation.Standard));
+
+dbContextEngine.MapRegistry.AddModelMap<EntityModelBase<Guid>>(
+    "c9f2e8d4-7b16-45a3-9c58-0e6a2d31f7b9");
+```
+
 ---
 
 Next: [[Model mapping]] for attaching serializers to members, [[References and denormalization]] for

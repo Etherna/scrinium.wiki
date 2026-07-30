@@ -97,7 +97,10 @@ map:
 dbContextEngine.MapRegistry.AddCustomSerializerMap(new EthAddressSerializer());
 ```
 
-See [[Custom serializers]] for what MongODM provides and how to write your own.
+A custom serialized type can also key an entity, serving its `Id`: register the custom serializer map
+**before** the model maps of the entities it keys — `AddCustomSerializerMap` claims the serializer of
+its type when invoked. See [[Custom serializers]] for what MongODM provides, how to write your own,
+and custom serialized entity ids.
 
 ---
 

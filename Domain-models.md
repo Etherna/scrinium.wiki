@@ -122,13 +122,19 @@ partial state. A method whose source the generator can't see (a base class compi
 assembly) conservatively loads the full document when invoked on a summary.
 
 ### 6. Let MongoDB assign the `Id`
-Leave `Id` unset on new entities; it's assigned on insert. A common setup stores a `string` id as a
-MongoDB `ObjectId` and generates it automatically, configured in the [model map](Model-mapping):
+Leave `Id` unset on new entities when its type has an id generator; it's assigned on insert. A common
+setup stores a `string` id as a MongoDB `ObjectId` and generates it automatically, configured in the
+[model map](Model-mapping):
 
 ```csharp
 schema.IdMemberMap.SetSerializer(new StringSerializer(BsonType.ObjectId))
                   .SetIdGenerator(new StringObjectIdGenerator());
 ```
+
+`ObjectId` and `Guid` ids get their driver generators without configuration (`Guid` also needs its
+representation claimed with a custom serializer map — see [[Custom serializers]]). An id type without
+a generator — an `int`, a custom serialized domain primitive — is assigned by the application before
+insert.
 
 ## A value object
 
