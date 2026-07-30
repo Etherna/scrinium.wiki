@@ -10,8 +10,12 @@ stores the entity's id plus whichever members you chose to denormalize (the **su
 owner document. On read you get a **summary instance**; touching a member you didn't denormalize
 lazy-loads the full document from the entity's origin [repository](Repositories).
 
-> Entity models must be **referenced**, not embedded: MongODM provides no mechanism to embed an
-> entity as a full document. (Value objects, by contrast, are always embedded — see [[Domain models]].)
+> Entity models must be **referenced**, not embedded: the maps freeze detects every member serializing
+> an entity model through its class map (the full-document serialization — collections and reference
+> configurations included) and fails the [engine build](DbContext-and-engine) with a detailed
+> `MongodmEmbeddedEntityModelException` naming each violating member. A
+> [custom serializer](Custom-serializers) — set on the member or mapped for the type — opts out, for
+> value-object-like models. (Value objects, by contrast, are always embedded — see [[Domain models]].)
 
 ## Defining a reference serializer
 

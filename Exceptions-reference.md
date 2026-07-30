@@ -14,6 +14,7 @@ references — fix them before the app can start.
 | `MongodmAmbiguousRepositoryException` | A [reference serializer](References-and-denormalization) without a declared source finds **more than one** compatible repository — or only key-incompatible ones — at the nearest hierarchy level (declare its `sourceRepository`). Also thrown at runtime when resolving the repository of a model type that several repositories handle. |
 | `MongodmInvalidEntityTypeException` | A declared source repository doesn't host the reference's model type, or has a different key type. Also thrown at runtime when a model of the wrong type is passed to a repository operation (`DeleteAsync`, `SaveChangesAsync`). |
 | `MongodmInvalidIdMemberException` | An entity model map (reference configurations included) maps as its document id a member that isn't the implicit `IEntityModel<TKey>.Id` implementation — the typed id contract and the persisted identity must be the same member. |
+| `MongodmEmbeddedEntityModelException` | A member serializes an [entity model](Domain-models) through its class map instead of a [reference serializer](References-and-denormalization) — entity models can't embed as full documents (reference configurations included; a [custom serializer](Custom-serializers) on the member or type opts out). |
 
 ## Runtime
 
