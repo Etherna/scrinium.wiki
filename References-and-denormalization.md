@@ -97,9 +97,31 @@ declare it when it isn't:
   The untyped constructor parameter (`sourceRepository: dbContext => ((IMyDbContext)dbContext).Repo`)
   stays as an escape hatch for the one case invariance can't express — a base-typed repository sourcing
   derived-typed references.
-- **Cross-context.** A reference to an entity owned by **another** db context isn't resolved
-  automatically — MongODM binds and lazy-loads a reference only within its own db context. Store just
-  the id and resolve it by hand against the other context.
+- **Cross-context.** To reference an entity owned by **another** db context, name that context's type
+  in the same typed factory, and declare it a [child context](DbContext-and-engine) on the owner's
+  options with `ParentFor<TChild>()`:
+
+  ```csharp
+  // in the referencing context's map
+  ReferenceSerializer.Create<IDirectoryDbContext, User, string>(
+      dbContextEngine,
+      // config also declares User's base hierarchy — elided here (see "Defining a reference serializer")
+      config => config.AddModelMap<User>("…user-summary", map => { map.MapIdMember(u => u.Id); }),
+      sourceRepository: dbContext => dbContext.Users);
+
+  // in startup, on the referencing context's options
+  options.ParentFor<IDirectoryDbContext>();
+  ```
+
+  The reference then behaves like any other: it binds the child's repository, lazy-loads through it,
+  and [auto-creates](References-and-denormalization) a `null`-id model into it. The referenced model
+  **belongs to the child context** — its identity map, change tracking and saves live there — so one
+  document materializes **one** instance across parent and child, and its changes persist with the
+  child's save, which the parent's `SaveChangesAsync()` cascades.
+
+  > **Note.** [Dependency updates](Background-tasks) don't cross contexts: a summary denormalized from
+  > another context isn't refreshed when its origin changes. Keep cross-context summaries **id-only**
+  > unless a stale copy is acceptable.
 
 ## New referred models auto-create
 
@@ -126,9 +148,8 @@ await db.Orders.CreateAsync(order);     // creates the User first, then the Orde
 - A model that already **has** an id is never re-created: auto-creation triggers on the `null` id only.
 
 > **Warning.** A reference to a model without id **fails the write** with a detailed
-> `InvalidOperationException` when it can't auto-create: when the model resolves **no source
-> repository on this db context** (a cross-context reference — create it in its own context first),
-> or when its id member configures **no id generator**. The same guard covers every write that
+> `InvalidOperationException` when it can't auto-create — when its id member configures **no id
+> generator**. The same guard covers every write that
 > serializes a `null`-id reference *without* auto-creation — the [upsert helpers](CRUD-operations)
 > and raw collection writes — where the driver surfaces it wrapped in a `BsonSerializationException`
 > naming the member: a persisted id-less reference would deserialize to `null`, silently losing the

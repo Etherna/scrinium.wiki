@@ -16,6 +16,11 @@ references — fix them before the app can start.
 | `MongodmInvalidIdMemberException` | An entity model map (reference configurations included) maps as its document id a member that isn't the implicit `IEntityModel<TKey>.Id` implementation — the typed id contract and the persisted identity must be the same member. |
 | `MongodmEmbeddedEntityModelException` | A member serializes an [entity model](Domain-models) through its class map instead of a [reference serializer](References-and-denormalization) — entity models can't embed as full documents (reference configurations included; a [custom serializer](Custom-serializers) on the member or type opts out). |
 
+A reference serializer whose source can't be resolved at all fails the build with a plain
+`InvalidOperationException`: no compatible repository exists on the context (add one, or declare a
+[cross-context source](References-and-denormalization)), or a declared source names a db context type
+that is neither this one nor a declared child of it.
+
 ## Runtime
 
 | Exception | Thrown when |

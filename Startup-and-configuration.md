@@ -155,7 +155,9 @@ Configured via the `Action<DbContextOptions>` passed to `AddDbContext`.
 | `ModelMapSchemaId` | *(defaults)* | `ModelMapSchemaIdOptions` configuring the document element that carries the [model map schema id](Versioned-schemas): `ElementName` (default `"_s"`) names the element written and read, `ReadFallbackElementNames` (default `["_m"]`) keeps documents written with a previous element name readable — they migrate to the current name on their next whole-document write. |
 
 `DbContextOptions` also exposes `ParentFor<TChildDbContext>()` to declare a **child context**
-relationship — see [[DbContext and engine]].
+relationship: it cascades this context's `SaveChangesAsync` to the child, and makes the child's
+repositories available as sources for
+[cross-context references](References-and-denormalization) — see [[DbContext and engine]].
 
 ### HangfireOptions
 

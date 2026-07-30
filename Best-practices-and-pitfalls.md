@@ -128,13 +128,15 @@ instances from the **same** identity map. Across scopes or contexts it wrongly r
 
 ## References across contexts
 
-### Cross-context references aren't resolved automatically
-A [reference](References-and-denormalization) to an entity owned by **another** db context can't be
-bound or lazy-loaded — MongODM resolves a reference only within its own db context. Store just the id
-and resolve it by hand against the other context, keeping such denormalized copies minimal and
-hand-synced. Linking a **new** model (no id yet) of another context and saving throws:
-[auto-creation](References-and-denormalization) resolves only within this db context — create the
-model in its own context first.
+### Declare a cross-context reference, don't hand-roll the id
+A [reference](References-and-denormalization) to an entity owned by **another** db context resolves
+once you name that context in the typed factory and declare it a [child](DbContext-and-engine) with
+`ParentFor<TChild>()`. Storing a bare id string and resolving it by hand against the other context
+costs you binding, lazy loading and the identity map, and spreads manual lookups across the codebase.
+
+> **Keep cross-context summaries id-only.** [Dependency updates](Background-tasks) don't cross
+> contexts, so members denormalized from another context aren't refreshed when their origin changes.
+> Denormalize across a context boundary only where a stale copy is acceptable.
 
 ## Background threads
 

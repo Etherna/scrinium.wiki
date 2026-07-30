@@ -134,10 +134,12 @@ See [[Best practices and pitfalls]] for the real-world versions of this (and its
 ## Child contexts
 
 A context can declare **child contexts** with `ParentFor<TChild>()` in its options. Parent and children
-are resolved from the same DI scope, but each context keeps its **own** identity map — a document
-referenced from two contexts materializes once per context. Saving the parent **cascades** to persist
-pending changes in its children (each on its own connection — child saves don't enlist in the parent's
-transaction). Children can even live in a different physical database:
+are resolved from the same DI scope, and each context keeps its own identity map, keyed by
+[repository](Repositories) — so a model always materializes **once** in the context that owns its
+repository, whether you load it from that context directly or reach it through a
+[cross-context reference](References-and-denormalization) from the parent. Saving the parent
+**cascades** to persist pending changes in its children (each on its own connection — child saves
+don't enlist in the parent's transaction). Children can even live in a different physical database:
 
 ```csharp
 services.AddMongODMWithHangfire()
