@@ -52,6 +52,40 @@ lon/lat as a GeoJSON point:
  new CreateIndexOptions<Place>())
 ```
 
+## Automatic reference indexes
+
+Each [reference](References-and-denormalization) id path of the model map also gets an index, without
+declaring it: a sparse ascending index on the path, named `ref_<path>` — `ref_Customer._id` for a
+`Customer` reference member, `ref_Items._id` for a collection of references. It backs the lookups by
+reference id, the [dependency update task](Background-tasks) included: propagating the summary of an
+updated model filters the referencing documents on that path.
+
+Declare a custom index on the same field to replace the automatic one with your own configuration:
+
+```csharp
+IndexBuilders =
+[
+    // replaces ref_Customer._id
+    (Builders<Order>.IndexKeys.Descending(o => o.Customer.Id),
+     new CreateIndexOptions<Order>()),
+]
+```
+
+An index serves the queries on any left prefix of its keys, and the automatic index has a single key:
+your index replaces it when that key opens it, whatever its following keys and its options. The key
+must carry a sort order — a hashed, text or geospatial key doesn't serve every query on its field, so
+the automatic index stays next to it.
+
+| Custom index keys | `ref_Customer._id` |
+|---|---|
+| `{ "Customer._id": 1 }` | replaced |
+| `{ "Customer._id": -1, "CreationDate": 1 }` | replaced |
+| `{ "CreationDate": 1, "Customer._id": 1 }` | kept — the path doesn't open the index |
+| `{ "Customer._id": "hashed" }` | kept — no sort order |
+
+On an already-seeded database the automatic index is already there: the next [migration](Migrations)
+drops it, with every other index outside the definition.
+
 ## Building and inspecting
 
 Indexes are created by the migration run of the first [seeding](Database-seeding) and rebuilt by every
@@ -60,7 +94,7 @@ effect at the next migration. You can also drive them directly on a repository:
 
 | Member | Does |
 |---|---|
-| `GetDefinedIndexModelsAsync()` | The `CreateIndexModel`s derived from `IndexBuilders`, plus an automatic sparse ascending `ref_<path>` index for each entity-reference id path of the model map. |
+| `GetDefinedIndexModelsAsync()` | The `CreateIndexModel`s derived from `IndexBuilders`, plus the [automatic `ref_<path>` indexes](#automatic-reference-indexes) of the reference id paths a custom index doesn't already open. |
 | `BuildNewIndexesAsync()` | Create the defined indexes. |
 | `DeleteOldIndexesAsync()` | Drop indexes no longer among the defined ones (`_id_` is kept). |
 

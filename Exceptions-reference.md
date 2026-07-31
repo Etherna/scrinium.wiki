@@ -30,7 +30,7 @@ that is neither this one nor a declared child of it.
 | `MongodmOutdatedModelTypeException` | Interacting with a loaded instance whose document [changed type](References-and-denormalization) after the load — its runtime type can't upgrade; reload the model from its repository. |
 | `MongodmDbMigrationException` | A [migration](Migrations) operation fails. |
 | `MongodmDbSeedingException` | [Seeding](Database-seeding) fails. |
-| `MongodmIndexBuildingException` | A custom [index](Indexes) definition can't be rendered to auto-name its keys. (Server-side index failures during a migration surface as `MongodmDbMigrationException`.) |
+| `MongodmIndexBuildingException` | A custom [index](Indexes) definition can't render its keys against the collection serializers. (Server-side index failures during a migration surface as `MongodmDbMigrationException`.) |
 | `MongodmElementPathRenderingException` | A reference member's element path can't be rendered during [dependency updates](Background-tasks) (field names or member-map filters). |
 
 ## From the execution and access layers
