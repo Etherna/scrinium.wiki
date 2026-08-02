@@ -52,11 +52,32 @@ Because it holds exclusive access, every other flow of this context — in this 
 of its collections while it runs (anything that must keep working — like the dashboard's status reads —
 takes its own exclusive-access allowance). Other db contexts, and other processes, are not blocked.
 
+## Failing documents
+
+A migration scans its collection raw and deserializes each document apart, so a document that fails —
+deserialization, your processor, or serialization — doesn't stop the run: it is skipped, keeping its
+current content on disk, and recorded with its id and error, while every other document migrates. The
+recorded detail is capped at `DocumentMigration.MaxTrackedDocumentErrors` (100) entries per migration;
+the full count is reported beside it.
+
+Ask for the opposite with `stopAtFirstError`: the documents migration aborts at its first failing
+document, which is recorded like the others.
+
+```csharp
+var op = await db.TryStartMigrationAsync(stopAtFirstError: true);
+```
+
+The choice is per run and is carried by the operation
+(`DbMigrationOperation.IsStopAtFirstErrorEnabled`); it applies to a dry run too. Aborting a documents
+migration doesn't skip the rest of the operation: the remaining migrations and the index steps run,
+and the operation closes *failed* — as it does whenever a document failed, with the complete report on
+the document migration log (`DocumentMigrationLog.Errors` and `TotErrorDocs`), rendered by the
+[[Admin dashboard]].
+
 ## Dry run
 
 A migration can run as a **dry run**: it simulates the document migrations without persisting
-anything, and reports every failing document instead of stopping at the first error like a real
-migration does. Use it to test a migration against real data before the real run.
+anything. Use it to test a migration against real data before the real run.
 
 ```csharp
 var op = await db.TryStartMigrationAsync(dryRun: true);   // null when denied, as for a real start
@@ -69,11 +90,8 @@ A dry run:
   client side: filters and updates render, documents serialize, and the operation returns a
   simulated acknowledged result without reaching the server. No
   [dependency-update task](Background-tasks) is enqueued by the simulated writes.
-- **Scans every document and reports each failure.** Each raw document deserializes apart, so a
-  document failing deserialization, processing or serialization is recorded with its id and error,
-  and the scan continues. The recorded detail is capped at
-  `DocumentMigration.MaxTrackedDocumentErrors` (100) entries per migration; the full count is
-  reported beside it.
+- **Handles failing documents like a real migration**, running the same scan: a failing document is
+  skipped and recorded, or aborts the migration when the run asks to stop at the first error.
 - **Skips both index steps**: index management has no simulation. For the same reason, index
   management or an aggregate-to-collection performed by a custom processor throws, and the failure
   lands in the error report of the documents that reached it.
@@ -81,14 +99,13 @@ A dry run:
   run scans, so it can run on live data.
 
 The operation and its logs persist like for a real migration, marked as dry run
-(`DbMigrationOperation.IsDryRun`), with the failing documents detailed on the document migration log
-(`DocumentMigrationLog.Errors` and `TotErrorDocs`). A dry run that finds failing documents closes
-*failed*: the real migration would fail on those documents.
+(`DbMigrationOperation.IsDryRun`). A dry run that finds failing documents closes *failed*: the real
+migration would fail on those documents.
 
 ## Running a migration
 
-- **From the [[Admin dashboard]].** Start a migration — or a dry run — for a context from the
-  dashboard UI.
+- **From the [[Admin dashboard]].** Start a migration — or a dry run, with or without stopping at the
+  first error — for a context from the dashboard UI.
 - **Programmatically.** Queue one and let the [task runner](Background-tasks) execute it:
 
   ```csharp
@@ -103,9 +120,9 @@ The operation and its logs persist like for a real migration, marked as dry run
   exclusive access (a dry run operation needs none).
 
 Each `DocumentMigration.MigrateAsync` accepts a progress callback (`callbackEveryTotDocuments`,
-`callbackAsync`) and a `dryRun` flag, and returns a `MigrationResult` (`Succeded`,
-`MigratedDocuments`, `Exception`, plus `DocumentErrors` and `TotDocumentErrors` collected by a dry
-run).
+`callbackAsync`), a `dryRun` and a `stopAtFirstError` flag, and returns a `MigrationResult`:
+`Succeded`, `MigratedDocuments` (the documents processed without errors), `ProcessedDocuments` (the
+whole scan), `DocumentErrors` and `TotDocumentErrors`, plus the `Exception` that aborted the scan.
 
 ## The operation log
 

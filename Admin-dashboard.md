@@ -75,10 +75,11 @@ public sealed class AdminOnlyAuthFilter : IDashboardAuthFilter
 ## What it shows
 
 - Each registered [database context](DbContext-and-engine), listed as its own card.
-- The ability to **start a migration** for a context — for real or as a [dry run](Migrations) — and
-  see migration status (the status/start endpoints are page handlers polled by the dashboard's own
-  script). Dry run operations carry a *Dry run* badge, and their document migration logs list the
-  failing documents with id and error.
+- The ability to **start a migration** for a context — for real or as a [dry run](Migrations), with a
+  *Stop at first error* option applying to both — and see migration status (the status/start endpoints
+  are page handlers polled by the dashboard's own script). Operations carry a *Dry run* and a *Stop at
+  first error* badge for the options they were started with, and their document migration logs list
+  the failing documents with id and error.
 - A **Model schemas** section per context: which [schema ids](Versioned-schemas) the documents of each
   collection can carry, and — on request — how many documents sit on each one.
 - A [read-only](Read-only-access) context renders with a *Read-only* badge and without migration
