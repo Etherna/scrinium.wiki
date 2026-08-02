@@ -72,6 +72,10 @@ public sealed class AdminOnlyAuthFilter : IDashboardAuthFilter
 > allows local requests; if you change `AuthFilters` to expose it, gate it behind real authentication.
 > A permit-all filter is fine only on an endpoint that's already network-isolated.
 
+State-changing requests are also antiforgery-protected: the migration start handler validates the
+ASP.NET Core antiforgery token — sent by the dashboard's own script as a request header — so a
+cross-site page can't start a migration through an authorized browser.
+
 ## What it shows
 
 - Each registered [database context](DbContext-and-engine), listed as its own card.
