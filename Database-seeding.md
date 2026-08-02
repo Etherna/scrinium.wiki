@@ -25,8 +25,8 @@ The default `SeedAsync` does nothing, so override it only when you have data to 
 ## Trigger it at startup
 
 Call `SeedDbContexts()` on the built app. It resolves every registered context in a dedicated scope,
-sets up an [execution context](Execution-contexts), and runs each one's seed **only if not already
-seeded**:
+gives each one its own [execution context](Execution-contexts), and runs their seeds in parallel,
+each **only if not already seeded**:
 
 ```csharp
 var app = builder.Build();

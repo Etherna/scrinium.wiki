@@ -20,6 +20,12 @@ an [exclusive-access](Exclusive-access) flow throws `ExecutionContextNotFoundExc
 is `null` (no ambient context); ordinary operations self-create a context when none is ambient (see
 below).
 
+> **One context, one flow.** An execution context carries the ambient state of a single flow: the
+> handlers a flow registers are the ones it resolves. Work you fan out with `Task.WhenAll` inside a
+> request shares that request's context, so give each parallel branch its own with
+> `InitAsyncLocalContext()` (below) whenever the branches open modifier, session or exclusive-access
+> scopes of their own.
+
 ## It's wired for you
 
 `AddMongODM` registers an `IExecutionContext` that **selects** the right backing store: the current
@@ -37,7 +43,7 @@ that must **share** the ambient context across calls:
   must span the reads it modifies;
 - [exclusive-access](Exclusive-access) flows — `RunWithExclusiveAccessAsync`, and so
   [seeding](Database-seeding) or [migrations](Migrations) driven by your own code
-  (`SeedDbContexts()` opens one for you);
+  (`SeedDbContexts()` opens one per context for you);
 - keeping one ambient context across a whole unit of work instead of one per operation.
 
 On a **background thread with no ambient context** — a hosted `BackgroundService` loop, a startup
