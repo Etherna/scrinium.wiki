@@ -34,6 +34,7 @@ Enforcement lives on the guarded collection wrapper, so it also covers raw drive
 | Denied on a read-only collection | Keeps working |
 |---|---|
 | Creates, replaces, deletes, bulk updates and upserts | Finds, queries, cursors, counts |
+| Aggregates writing to a collection (`$out`/`$merge` as last stage) and map-reduce with a collection output | Read aggregates, inline map-reduce |
 | Tracked saves ([`SaveChangesAsync`](Change-tracking-and-saving)) reaching the collection | Loading and tracking models in memory |
 | [Index](Indexes) and search-index management: creations, drops, updates | Index **listing** |
 | Starting [migrations](Migrations) and [seeding](Database-seeding) (see below) | Migration status and history reads |
