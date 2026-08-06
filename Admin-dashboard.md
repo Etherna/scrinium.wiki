@@ -84,12 +84,37 @@ cross-site page can't start a migration through an authorized browser.
   are page handlers polled by the dashboard's own script). Operations carry a *Dry run* and a *Stop at
   first error* badge for the options they were started with, and their document migration logs list
   the failing documents with id and error.
+- An **Advanced** section per card, collapsed by default, carrying the *Lock lease duration* of the
+  start — see below.
 - A **Model schemas** section per context: which [schema ids](Versioned-schemas) the documents of each
   collection can carry, and — on request — how many documents sit on each one.
 - A [read-only](Read-only-access) context renders with a *Read-only* badge and without migration
   controls or status polling; its model schemas section works, since counting is a read.
 
 Static assets are bundled in the package — no external client libraries or CDNs.
+
+## Starting a migration: the lock lease duration
+
+Every start claims the [db context lock](Db-context-lock), and the *Advanced* section chooses the
+**lease duration** of that claim, in minutes — defaulted to `DbContextLock.DefaultLeaseDuration`
+(10 minutes), accepted up to 24 hours (`IndexModel.MaxLockLeaseDurationMinutes`).
+
+It is how long the context stays locked to every instance if **this** instance dies before the
+migration finishes, and it has to cover the delay before the background worker picks the job up — the
+only window nothing renews the lease. It does **not** have to cover the migration itself, however
+long it takes.
+
+The start handler validates the value server side, so a request bypassing the control gains nothing:
+a missing, non-positive or over-maximum duration is rejected with an error the card renders in its
+feedback line, and nothing starts.
+
+The start controls — including this one — are disabled while a migration is in progress, or while an
+[exclusive access](Exclusive-access) is running in this process. "In progress" is **not** the
+operation status alone: the dashboard reports a migration as running only when an open operation is
+paired with a live db context lock lease. An operation left open by a dead instance therefore keeps
+the controls enabled, which matters because starting a migration is what closes those orphaned
+operations (as *cancelled* or *failed*, per [[Migrations]]). Cancelled operations get their own badge
+in the history, marked *cancelled before executing* — they have no completion instant to show.
 
 ## Model schemas: what still needs a migration
 

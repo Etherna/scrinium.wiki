@@ -126,7 +126,10 @@ app.Run();
 ```
 
 It resolves every registered context in a dedicated scope and runs its seeding only if not already
-seeded.
+seeded. Seeding is serialized across application instances by the
+[db context lock](Db-context-lock), so a context is seeded once however many instances start
+together; `SeedDbContexts(lockWaitTimeout, lockLeaseDuration)` sizes how long each seeding waits for
+another instance and how long it locks the context — see [[Database seeding]].
 
 ## Options reference
 
@@ -146,6 +149,7 @@ Configured via the `Action<DbContextOptions>` passed to `AddDbContext`.
 | Property | Default | Meaning |
 |---|---|---|
 | `ConnectionString` | `"mongodb://localhost/localDb"` | MongoDB connection string; its database segment is the database used. |
+| `DbLockCollectionName` | `"_db_lock"` | Collection holding the [db context lock](Db-context-lock) lease that serializes seeding and migrations across application instances. Instances that must exclude each other need the same name. |
 | `DbName` | *(derived)* | Read-only, parsed from `ConnectionString`. |
 | `DbOperationsCollectionName` | `"_db_ops"` | Collection where MongODM logs its own operations (seeding, migrations). |
 | `EnableTransactionsWithReplicaSet` | `true` | When the deployment supports transactions (replica set / sharded cluster, detected at runtime), `SaveChangesAsync` flushes its changes inside an implicit transaction. Set `false` to opt out. Standalone servers always use plain saves. See [[Transactions]]. |

@@ -54,7 +54,7 @@ your terms — so you get **denormalized-document efficiency with a clean domain
 
 **Operations & maintenance** — [[Migrations]] · [[Database seeding]] · [[Background tasks]] · [[Admin dashboard]] · [[Indexes]]
 
-**Advanced & reference** — [[Execution contexts]] · [[Exclusive access]] · [[Read-only access]] · [[Best practices and pitfalls]] · [[Exceptions reference]]
+**Advanced & reference** — [[Execution contexts]] · [[Exclusive access]] · [[Db context lock]] · [[Read-only access]] · [[Best practices and pitfalls]] · [[Exceptions reference]]
 
 ## Resources
 

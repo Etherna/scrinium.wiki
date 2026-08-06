@@ -149,6 +149,25 @@ across calls: a [serializer modifier](Querying) scope, or [exclusive access](Exc
 
 ## Operations
 
+### Size the lock lease for your deployment, not for the work
+Seeding and migrations claim the [db context lock](Db-context-lock) for a lease duration that keeps
+being renewed while they run — so it never has to cover the work itself. What it does decide is how
+long the context stays locked **to every instance** when the one working dies, and how long a queued
+migration survives before its worker picks it up. Raise `TryStartMigrationAsync(lockLeaseDuration)`
+when your [task runner](Background-tasks) is slow to pick jobs up; raise
+`SeedIfNeededAsync(lockWaitTimeout)` — or the same argument on `SeedDbContexts` — when a rolling
+deploy can start an instance while a long migration or dry run is running elsewhere, since a starting
+instance waits for it and fails when the wait elapses.
+
+> **Real trap.** A migration whose lease is shorter than the queue's pickup delay sits in the queue
+> with an expired claim: any other start then takes the lock, and the job closes its operation
+> *cancelled* without migrating a document.
+
+### Dispose a lock lease you hold yourself
+If custom maintenance claims the [db context lock](Db-context-lock) directly, put the lease in an
+`await using`. Its background renewals keep it alive for as long as the object lives, so a leaked
+lease denies every seeding and migration of that context, on every instance, indefinitely.
+
 ### Don't expose the dashboard with a permit-all filter
 The [[Admin dashboard]] can start migrations. Its default filter is localhost-only; if you widen
 `AuthFilters`, gate it behind real authentication. A permit-all filter is acceptable only on an

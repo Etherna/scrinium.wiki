@@ -15,9 +15,10 @@ public interface IExecutionContext
 
 A per-flow key/value bag. MongODM stores per-operation handlers in it (the current db context, the
 resolved source repository, active [serializer modifiers](Querying), the [
-exclusive-access](Exclusive-access) allowance). Enabling a [serializer modifier](Querying) or entering
-an [exclusive-access](Exclusive-access) flow throws `ExecutionContextNotFoundException` when `Items`
-is `null` (no ambient context); ordinary operations self-create a context when none is ambient (see
+exclusive-access](Exclusive-access) allowance, the [db context lock](Db-context-lock) lease of the
+flow). Enabling a [serializer modifier](Querying) or entering an [exclusive-access](Exclusive-access)
+flow throws `ExecutionContextNotFoundException` when `Items` is `null` (no ambient context); ordinary
+operations, and resuming a db context lock claim, self-create a context when none is ambient (see
 below).
 
 > **One context, one flow.** An execution context carries the ambient state of a single flow: the

@@ -28,8 +28,8 @@ that is neither this one nor a declared child of it.
 | `MongodmEntityNotFoundException` | `FindOneAsync` finds no document (use [`TryFindOneAsync`](CRUD-operations) to get `null` instead). |
 | `MongodmLazyLoadingException` | An implicit lazy load runs while the `ImplicitLazyLoad` [option](Startup-and-configuration) denies them (`Throw`) — preload with `LoadValuesAsync` instead. |
 | `MongodmOutdatedModelTypeException` | Interacting with a loaded instance whose document [changed type](References-and-denormalization) after the load — its runtime type can't upgrade; reload the model from its repository. |
-| `MongodmDbMigrationException` | A [migration](Migrations) operation fails. |
-| `MongodmDbSeedingException` | [Seeding](Database-seeding) fails. |
+| `MongodmDbMigrationException` | A [migration](Migrations) operation fails — or an execution asked for errors can't resume the [db context lock](Db-context-lock) claim its start made. |
+| `MongodmDbSeedingException` | [Seeding](Database-seeding) fails, or another owner held the [db context lock](Db-context-lock) for the whole `lockWaitTimeout`. |
 | `MongodmIndexBuildingException` | A custom [index](Indexes) definition can't render its keys against the collection serializers. (Server-side index failures during a migration surface as `MongodmDbMigrationException`.) |
 | `MongodmElementPathRenderingException` | A reference member's element path can't be rendered during [dependency updates](Background-tasks) (field names or member-map filters). |
 
@@ -41,6 +41,7 @@ These come from the surrounding infrastructure rather than the `Mongodm*` family
 |---|---|
 | `ExecutionContextNotFoundException` | A [serializer modifier](Querying) is enabled, or an [exclusive-access](Exclusive-access) flow starts, with **no ambient [execution context](Execution-contexts)** — open one with `InitAsyncLocalContext`. Ordinary operations self-create a context and never throw this. |
 | `UnauthorizedAccessException` | A flow writes a context's collections — or reads them, when the holder locked on read — while another holds [exclusive access](Exclusive-access) (e.g. during a migration); or a flow writes a [read-only](Read-only-access) collection — index management included. |
+| `InvalidOperationException` | `Engine.DbContextLock` is read on a [read-only](Read-only-access) context: claiming the [lock](Db-context-lock) would write a database this context can only read. |
 
 ---
 

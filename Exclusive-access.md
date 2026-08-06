@@ -1,8 +1,9 @@
 Some maintenance operations must run **alone** — no other flow of the application reading or writing
 the same collections while they proceed. MongODM provides exclusive access for exactly this, and uses
-it internally for [seeding](Database-seeding) and [migrations](Migrations). The lock lives on the
-engine, so it binds the flows of **this application process**; other processes on the same database
-are not affected.
+it internally for [seeding](Database-seeding) and [migrations](Migrations). Exclusive access lives on
+the engine, so it binds the flows of **this application process**; other processes on the same
+database keep reading and writing normally. Excluding them is the job of the
+[db context lock](Db-context-lock), which the same seeding and migrations claim alongside it.
 
 ## Running with exclusive access
 
@@ -26,8 +27,11 @@ While a flow holds exclusive access, **any other flow of this process** that wri
 collections — and, when locked on read (the default), any read too — gets an
 `UnauthorizedAccessException` (thrown by the internal `LimitedAccessMongoCollection` that wraps them,
 index management included). This is why a migration effectively pauses the application's normal
-traffic against the affected context. A migration [dry run](Migrations) takes no exclusive access:
-it persists nothing, so the application keeps working while it scans.
+traffic against the affected context — on this instance. Other instances of the same application see
+nothing: they are excluded from *starting* a seeding or a migration by the
+[db context lock](Db-context-lock), not from their regular traffic. A migration
+[dry run](Migrations) takes no exclusive access: it persists nothing, so the application keeps
+working while it scans (it holds the db context lock all the same).
 
 The flow that acquired exclusive access keeps working normally. Work that legitimately must continue
 **during** a migration — the [[Admin dashboard]]'s migration-status reads, for instance — runs with an
@@ -46,6 +50,11 @@ for **custom maintenance** that must run without concurrent access to the contex
 other requests hitting that context to fail with `UnauthorizedAccessException` for the duration, so run
 it in a maintenance window.
 
+If the application runs in more than one instance, pair it with the
+[db context lock](Db-context-lock): exclusive access alone leaves the other instances free to run the
+same maintenance at the same time.
+
 ---
 
-Next: [[Migrations]] and [[Database seeding]], the built-in users of exclusive access.
+Next: [[Db context lock]] for the cross-instance side, or [[Migrations]] and [[Database seeding]], the
+built-in users of both.

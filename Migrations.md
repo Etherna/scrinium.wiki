@@ -48,9 +48,17 @@ The index steps skip the context's [read-only](Read-only-access) repositories, w
 to the collection owner. A dry run — described below — skips both index steps entirely and takes no
 exclusive access.
 
-Because it holds exclusive access, every other flow of this context — in this process — is locked out
-of its collections while it runs (anything that must keep working — like the dashboard's status reads —
-takes its own exclusive-access allowance). Other db contexts, and other processes, are not blocked.
+Two different locks apply while it runs:
+
+- **[Exclusive access](Exclusive-access)** locks every other flow of this context **in this process**
+  out of its collections (anything that must keep working — like the dashboard's status reads — takes
+  its own exclusive-access allowance). Other db contexts are not affected, and neither is the regular
+  collection traffic of the other application instances.
+- The **[db context lock](Db-context-lock)** is claimed with the operation and kept leased for the
+  whole run, so **no other instance** can start a migration or a seeding of the same context
+  meanwhile. If that lease is lost — the lock taken over, or its renewals failing for a whole lease
+  duration — the running steps are cancelled and the operation closes *failed*, rather than writing
+  outside its window.
 
 ## Failing documents
 
@@ -97,6 +105,9 @@ A dry run:
   lands in the error report of the documents that reached it.
 - **Takes no [exclusive access](Exclusive-access).** The context stays fully available while the dry
   run scans, so it can run on live data.
+- **Holds the [db context lock](Db-context-lock)** like a real migration, for the whole scan: while
+  it runs, no instance can start another migration or a seeding of the same context. Give a long dry
+  run a lease duration to match — see below.
 
 The operation and its logs persist like for a real migration, marked as dry run
 (`DbMigrationOperation.IsDryRun`). A dry run that finds failing documents closes *failed*: the real
@@ -113,11 +124,22 @@ migration would fail on those documents.
   ```
 
   A start is denied — returning `null` — on a [read-only](Read-only-access) context, while an
-  [exclusive access](Exclusive-access) is locking the context, or when another migration is already
-  queued or running. Inspect progress with
-  `IsMigrationRunningAsync()`, `GetMigrationAsync(id)` and `GetLastMigrationsAsync(page, take)`.
+  [exclusive access](Exclusive-access) is running in this process, or when another owner holds the
+  [db context lock](Db-context-lock): a queued or running migration, a dry run, or a seeding, on this
+  instance or on any other. Inspect progress with `IsMigrationRunningAsync()`,
+  `GetMigrationAsync(id)` and `GetLastMigrationsAsync(page, take)`.
   `ExecuteMigrationAsync(opId, taskId?, throwOnErrors?)` runs one directly when you already hold
-  exclusive access (a dry run operation needs none).
+  exclusive access (a dry run operation needs none): it resumes the lock claim the start made, and
+  closes the operation *cancelled* without migrating when that claim was released or taken over.
+
+Each start claims the db context lock for a **lease duration** you can choose, defaulted to
+`DbContextLock.DefaultLeaseDuration` (10 minutes) — how long the context stays locked if this
+instance dies mid-migration, and how long the claim survives while the job waits in the queue. It
+doesn't have to cover the migration itself, whose lease is renewed as it runs:
+
+```csharp
+var op = await db.TryStartMigrationAsync(lockLeaseDuration: TimeSpan.FromHours(2));
+```
 
 Each `DocumentMigration.MigrateAsync` accepts a progress callback (`callbackEveryTotDocuments`,
 `callbackAsync`), a `dryRun` and a `stopAtFirstError` flag, and returns a `MigrationResult`:
@@ -128,8 +150,18 @@ whole scan), `DocumentErrors` and `TotDocumentErrors`, plus the `Exception` that
 
 Migrations are logged as `DbMigrationOperation` documents in the `_db_ops` collection and driven by the
 `DbMigrationManager`. **Any** failure — unhandled exceptions included — marks the operation *failed*
-and logs at error level; it's never left on *running*, which would block every future migration. An
-exception is thrown only when the caller asked for errors (`throwOnErrors: true`).
+and logs at error level; it's never left on *running*, which would misreport a migration in progress.
+An exception is thrown only when the caller asked for errors (`throwOnErrors: true`).
+
+`DbMigrationOperation.CurrentStatus` carries one of five values:
+
+| Status | Means |
+|---|---|
+| *New* | Created by the start, waiting for the [task runner](Background-tasks) to execute it. |
+| *Running* | Executing. |
+| *Completed* | Every step succeeded. `CompletedDateTime` is set only here. |
+| *Failed* | A step failed — a failing document included — or the operation was still *running* when a later start closed it as orphaned by a dead instance. |
+| *Cancelled* | Never executed: its task couldn't resume the [db context lock](Db-context-lock) claim of the start — released, or taken over by another owner — or it was still *new* when a later start closed it as orphaned. |
 
 ---
 

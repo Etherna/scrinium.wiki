@@ -28,8 +28,9 @@ public interface ITaskRunner
   no document content back. This is what keeps denormalized copies in sync (see
   [[References and denormalization]]).
 - **`MigrateDbContextTask`** — runs a db-context [migration](Migrations) under
-  [exclusive access](Exclusive-access); a [dry run](Migrations) operation runs without the lock,
-  since it persists nothing.
+  [exclusive access](Exclusive-access); a [dry run](Migrations) operation runs without it, since it
+  persists nothing. Either way the task resumes the [db context lock](Db-context-lock) claim its
+  start made, keeps the lease renewed while it works, and releases it when the operation closes.
 
 ## With Hangfire (default)
 
@@ -86,6 +87,11 @@ Your runner is responsible for **scheduling** each call onto its own worker; the
 Give each job a fresh DI scope and an [execution context](Execution-contexts), as the Hangfire runner
 does — and **retry failed jobs**, as Hangfire does automatically: a dependency update executed while a
 flow holds [exclusive access](Exclusive-access) fails by design, and converges through the retry.
+
+Mind the **pickup delay** of your queue: from the moment a migration starts to the moment your runner
+executes it, nothing renews the [db context lock](Db-context-lock) claim, which the start sizes with
+its lease duration. A job picked up after that expires still resumes the claim, unless another owner
+took the lock over meanwhile — then the operation closes *cancelled* without migrating.
 
 ---
 

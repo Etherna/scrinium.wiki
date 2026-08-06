@@ -49,6 +49,10 @@ The database lifecycle belongs to the owner application, so a read-only context 
   [[Admin dashboard]] renders the context with a *Read-only* badge, without migration controls or
   status polling. Its *Model schemas* section still works: counting documents is a read, and it tells
   you when the owner application has documents left on a deprecated schema.
+- **There is no [db context lock](Db-context-lock)**: reading `Engine.DbContextLock` throws
+  `InvalidOperationException`, since claiming it would write the lock collection of a database this
+  context can only read. Nothing in MongODM reaches for it on a read-only context — the works it
+  coordinates are already denied.
 
 On a **writable** context, migrations skip the index steps of its read-only repositories: the indexes
 of a shared collection belong to the collection owner, and must not be dropped or rebuilt by a

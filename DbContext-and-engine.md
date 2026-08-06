@@ -61,7 +61,8 @@ graph LR
 | `SupportsTransactions` | True when the deployment allows [transactions](Transactions) (replica set / sharded), detected from topology. |
 | `StartSessionAsync(ct)` | Start a driver session. |
 | `RunWithExclusiveAccessAsync(action, lockOnRead)` | Run under [exclusive access](Exclusive-access) (used by seeding/migrations). |
-| `IsExclusiveReadEnabled` / `IsExclusiveWriteEnabled` | Whether an exclusive operation is locking access. |
+| `IsExclusiveReadEnabled` / `IsExclusiveWriteEnabled` | Whether an exclusive operation is locking access **in this process**. |
+| `DbContextLock` | The [db context lock](Db-context-lock), serializing seeding and migrations across application instances. Throws `InvalidOperationException` on a [read-only](Read-only-access) context. |
 | `ProxyGenerator`, `SerializerRegistry`, `DiscriminatorRegistry`, `SerializerModifierAccessor`, `ExecutionContext`, `DbMaintainer`, `DbMigrationManager` | Infrastructure components. |
 
 ### On the context (`IDbContext`)
@@ -74,7 +75,7 @@ graph LR
 | `ExecuteInTransactionAsync(...)` | Run a block in a [transaction](Transactions). |
 | `DbOperations` | Log of MongODM's own operations (`_db_ops`). |
 | `DocumentMigrationList` | Registered [migrations](Migrations). |
-| `IsSeeded` / `SeedIfNeededAsync()` | [Seeding](Database-seeding) state and trigger. |
+| `IsSeeded` / `SeedIfNeededAsync(lockWaitTimeout?, lockLeaseDuration?)` | [Seeding](Database-seeding) state and trigger. |
 | `ExecuteMigrationAsync`, `TryStartMigrationAsync`, `GetLastMigrationsAsync`, `GetMigrationAsync`, `IsMigrationRunningAsync` | [Migration](Migrations) control. |
 | `TryGetLoadedModel(...)`, `RegisterLoadedModel`, `UnregisterLoadedModel`, `MarkChangeCandidate`, `ClearChangeCandidate`, `RemoveModelTracking` | Identity-map / change-tracking internals (rarely called directly). |
 

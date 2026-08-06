@@ -29,8 +29,9 @@ This is the single most important idea in MongODM. There are two related objects
 
 - **`DbContextEngine` — one per process (singleton).** It owns everything built once and shared: the
   MongoDB client and database, the `MapRegistry` and versioned schemas, the discriminator registry,
-  the serializer modifiers, the proxy generator, seeding state, and exclusive-access locking. The
-  serialization pipeline is wired to the engine.
+  the serializer modifiers, the proxy generator, seeding state, [exclusive access](Exclusive-access)
+  in this process, and the [db context lock](Db-context-lock) across instances. The serialization
+  pipeline is wired to the engine.
 - **`DbContext` — one per scope (request or background job).** It is the **unit of work**: it exposes
   the [repositories](Repositories), tracks changed models (`ChangedModelsList`), holds the per-scope
   **identity map**, and provides `SaveChangesAsync` and `ExecuteInTransactionAsync`. Each context
@@ -38,7 +39,7 @@ This is the single most important idea in MongODM. There are two related objects
 
 ```mermaid
 graph TD
-  Engine["DbContextEngine — singleton<br/>client · MapRegistry · schemas<br/>seeding · exclusive access"]
+  Engine["DbContextEngine — singleton<br/>client · MapRegistry · schemas<br/>seeding · exclusive access · db context lock"]
   A["DbContext — scope A (request)<br/>repositories · identity map<br/>changed models · SaveChanges"]
   B["DbContext — scope B (Hangfire job)<br/>repositories · identity map<br/>changed models · SaveChanges"]
   A -->|.Engine| Engine
@@ -98,7 +99,9 @@ by default — [[Background tasks]]):
 
 - **`UpdateDocDependenciesTask`** propagates a changed summary to every document that denormalized it,
   keeping denormalized copies in sync.
-- **`MigrateDbContextTask`** runs a context [migration](Migrations) under exclusive access.
+- **`MigrateDbContextTask`** runs a context [migration](Migrations) under exclusive access, holding
+  the [db context lock](Db-context-lock) claimed by its start so no other instance migrates or seeds
+  the same context meanwhile.
 
 ## Putting it together — a request
 
