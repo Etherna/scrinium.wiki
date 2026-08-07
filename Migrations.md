@@ -153,6 +153,12 @@ Migrations are logged as `DbMigrationOperation` documents in the `_db_ops` colle
 and logs at error level; it's never left on *running*, which would misreport a migration in progress.
 An exception is thrown only when the caller asked for errors (`throwOnErrors: true`).
 
+An operation keeps **one document migration log per collection**: the periodic progress replaces it,
+carrying the running count of migrated documents, and the ended log replaces it in turn with the
+outcome and the failing documents. The index steps add two entries per repository each. So the
+operation document stays bounded whatever the size of the collections it migrates, and its final
+status write always fits the document size limit MongoDB imposes.
+
 `DbMigrationOperation.CurrentStatus` carries one of five values:
 
 | Status | Means |
