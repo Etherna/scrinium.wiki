@@ -57,8 +57,16 @@ public interface IDashboardAuthFilter
 }
 ```
 
-The default `LocalRequestsOnlyAuthFilter` allows only requests from localhost / the local address. Add
-your own for real deployments:
+The default `LocalRequestsOnlyAuthFilter` authorizes a request only when it reaches the application
+**directly** from the host running it: a loopback or local-address connection — the IPv4-mapped IPv6
+forms included — carrying no forwarding header. A request bringing `Forwarded`, `X-Forwarded-*`,
+`X-Original-*` or `X-Real-IP` is denied whatever its connection address, because a proxy makes that
+address its own: without this an application behind a reverse proxy on the same host would authorize
+every client the proxy serves.
+
+That also means the default filter **cannot** authorize a proxied deployment, not even a legitimate
+one: identifying the client is beyond what an address can do there. Add your own filter for real
+deployments:
 
 ```csharp
 public sealed class AdminOnlyAuthFilter : IDashboardAuthFilter
@@ -69,8 +77,10 @@ public sealed class AdminOnlyAuthFilter : IDashboardAuthFilter
 ```
 
 > **Warning.** The dashboard can start migrations and exposes internal state. The default filter only
-> allows local requests; if you change `AuthFilters` to expose it, gate it behind real authentication.
-> A permit-all filter is fine only on an endpoint that's already network-isolated.
+> allows direct local requests; if you change `AuthFilters` to expose it, gate it behind real
+> authentication. A permit-all filter is fine only on an endpoint that's already network-isolated.
+> A proxy that forwards without adding any header is indistinguishable from a direct client, so on
+> that setup the default filter authorizes what the proxy serves: configure a filter of your own.
 
 State-changing requests are also antiforgery-protected: the migration start handler validates the
 ASP.NET Core antiforgery token — sent by the dashboard's own script as a request header — so a

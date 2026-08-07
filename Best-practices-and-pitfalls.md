@@ -197,9 +197,11 @@ If custom maintenance claims the [db context lock](Db-context-lock) directly, pu
 lease denies every seeding and migration of that context, on every instance, indefinitely.
 
 ### Don't expose the dashboard with a permit-all filter
-The [[Admin dashboard]] can start migrations. Its default filter is localhost-only; if you widen
-`AuthFilters`, gate it behind real authentication. A permit-all filter is acceptable only on an
-already network-isolated endpoint.
+The [[Admin dashboard]] can start migrations. Its default filter authorizes only direct local
+requests, and denies anything carrying a forwarding header; if you widen `AuthFilters`, gate it behind
+real authentication. A permit-all filter is acceptable only on an already network-isolated endpoint.
+Behind a reverse proxy the default filter is not an option — an address identifies the proxy, not the
+client — so write a filter validating an authenticated principal.
 
 ### Evolve schemas lazily, migrate eagerly only when needed
 Use [secondary schemas](Versioned-schemas) so old documents keep working with no upfront cost; run a
