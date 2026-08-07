@@ -68,6 +68,34 @@ using (db.Engine.SerializerModifierAccessor.EnableCacheSerializerModifier(noCach
 > *without* it — a reindex job, a garbage collector, a bulk export — grows the identity map one entry
 > per document. Any reindex/GC/export job should read under no-cache.
 
+### Scan with transient models scopes when the models must stay tracked
+No-cache is for scans that only **read**: under it a model carries no db context, so it can't be
+saved. A scan that mutates what it reads needs its models tracked, and bounds its memory with a
+**transient models scope** instead:
+
+```csharp
+await db.Cats.QueryElementsAsync(async q =>
+{
+    var processed = 0;
+    await foreach (var cat in q.ToAsyncEnumerable())
+    {
+        using (db.StartTransientModelsScope())
+        {
+            cat.Rename("renamed");
+            await db.SaveChangesAsync();
+        }
+        processed++;
+    }
+    return processed;
+});
+```
+
+`StartTransientModelsScope()` evicts, at its dispose, every model that entered the identity map or
+the change tracking while it was open — the scanned model and the summaries it referenced — and keeps
+everything that entered before, with the updates it received inside. Close it every document, or every
+few documents to let them share what they load. This is what a [migration](Migrations) scan does with
+its own configurable interval.
+
 ## Writes
 
 ### Keep exposed state read-only

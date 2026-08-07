@@ -142,9 +142,25 @@ var op = await db.TryStartMigrationAsync(lockLeaseDuration: TimeSpan.FromHours(2
 ```
 
 Each `DocumentMigration.MigrateAsync` accepts a progress callback (`callbackEveryTotDocuments`,
-`callbackAsync`), a `dryRun` and a `stopAtFirstError` flag, and returns a `MigrationResult`:
-`Succeded`, `MigratedDocuments` (the documents processed without errors), `ProcessedDocuments` (the
-whole scan), `DocumentErrors` and `TotDocumentErrors`, plus the `Exception` that aborted the scan.
+`callbackAsync`), a `dryRun` and a `stopAtFirstError` flag, an `evictEveryTotDocuments` interval, and
+returns a `MigrationResult`: `Succeded`, `MigratedDocuments` (the documents processed without errors),
+`ProcessedDocuments` (the whole scan), `DocumentErrors` and `TotDocumentErrors`, plus the `Exception`
+that aborted the scan.
+
+### The scan memory
+
+The documents a scan processes between two evictions run inside one **transient models scope**: at its
+end everything their flows loaded or tracked leaves the context — the migrated models and the
+summaries they referenced — so the scan holds an interval at a time, whatever the size of the
+collection. What the context held before the scan stays, which is how the operation keeps logging its
+own progress while the scanned models come and go.
+
+The interval is `MigrationEvictEveryTotDocuments` (100 documents by default) and it is independent
+from `MigrationCallbackEveryTotDocuments` (500), the progress report interval: one tunes the memory
+the scan retains, the other how often it writes the operation document. Raising the eviction interval
+holds more memory and lets the documents of an interval share what they load; lowering it does the
+opposite. The same bounding is available to your own scans through
+`IDbContext.StartTransientModelsScope()` — see [[Best practices and pitfalls]].
 
 ## The operation log
 
