@@ -196,6 +196,19 @@ If custom maintenance claims the [db context lock](Db-context-lock) directly, pu
 `await using`. Its background renewals keep it alive for as long as the object lives, so a leaked
 lease denies every seeding and migration of that context, on every instance, indefinitely.
 
+### Sharing the driver with another consumer, in the same process
+The MongoDB driver resolves discriminators and serializers through **process wide** static entry
+points, so `AddMongODM` configures them: MongODM has no other way to be found by the driver internals.
+Their effect on other code using `Etherna.MongoDB.Driver` directly in the same process is bounded —
+outside a MongODM operation types resolve with the driver's own conventions, and enums persist as
+strings only in the maps of your db contexts — with one exception worth knowing.
+
+Inside a MongODM operation every static serializer lookup answers from the registry of the ambient db
+context engine. A foreign type whose class map has its member serializers resolved *there first* keeps
+them for the life of the process, because class maps are cached. If another library shares the process
+with MongODM, serialize its types once outside a db operation — at startup, for instance — so they
+bind to the driver serializers.
+
 ### Don't expose the dashboard with a permit-all filter
 The [[Admin dashboard]] can start migrations. Its default filter authorizes only direct local
 requests, and denies anything carrying a forwarding header; if you widen `AuthFilters`, gate it behind
