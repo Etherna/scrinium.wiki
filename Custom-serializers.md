@@ -97,6 +97,32 @@ class MoneyMap : IModelMapsCollector
 Typical uses: money as `Decimal128`, an address or hash as a normalized string, even an AES-GCM
 encrypted-at-rest string — each a small `SerializerBase<T>` registered with `AddCustomSerializerMap`.
 
+## Members typed `object`
+
+A member typed `object` — or an `object` valued dictionary, the usual metadata bag — serializes
+through the driver's `ObjectSerializer`, which accepts only the types of its allow list: the framework
+primitives, and nothing else by default. A document naming any other type in its `_t` is refused on
+read, and a value of another type is refused on write, so a document can't decide which type
+materializes in your model.
+
+Widen it deliberately, for the types you accept, by registering an `ObjectSerializer` of your own:
+
+```csharp
+using Etherna.MongoDB.Bson.Serialization.Serializers;
+
+dbContextEngine.MapRegistry.AddCustomSerializerMap<object>(
+    new ObjectSerializer(type => ObjectSerializer.DefaultAllowedTypes(type) ||
+                                 type == typeof(MyAllowedType)));
+```
+
+The same guard is what makes **interface typed members** work: their serializer resolves the concrete
+type through the object serializer, so a member typed `IAttachment` reads back the implementation its
+document names, provided that type is allowed.
+
+> **Note.** An [entity model](Domain-models) never belongs in an `object` member: entities are stored
+> as [references](References-and-denormalization), and embedding one is refused at engine build — see
+> [[Model mapping]].
+
 ## Custom serialized entity ids
 
 A custom serialized type can also **key an entity** — be the `TKey` of an `IEntityModel<TKey>`.
