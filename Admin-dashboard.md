@@ -48,7 +48,8 @@ builder.Services.AddMongODMAdminDashboard(new DashboardOptions
 
 ## Access control
 
-Access is governed by `IDashboardAuthFilter`s — **every** configured filter must authorize the request:
+Access is governed by `IDashboardAuthFilter`s — **every** configured filter must authorize the
+request, and the first one denying it refuses the access:
 
 ```csharp
 public interface IDashboardAuthFilter
@@ -76,9 +77,14 @@ public sealed class AdminOnlyAuthFilter : IDashboardAuthFilter
 }
 ```
 
+An **empty** filter list leaves the dashboard unrestricted: an application whose access is already
+decided elsewhere — by the endpoint hosting it, or by its own authentication — declares it emptying
+the list, instead of configuring a filter allowing everyone.
+
 > **Warning.** The dashboard can start migrations and exposes internal state. The default filter only
 > allows direct local requests; if you change `AuthFilters` to expose it, gate it behind real
-> authentication. A permit-all filter is fine only on an endpoint that's already network-isolated.
+> authentication. Emptying the list, like a permit-all filter, is fine only on an endpoint that's
+> already network-isolated.
 > A proxy that forwards without adding any header is indistinguishable from a direct client, so on
 > that setup the default filter authorizes what the proxy serves: configure a filter of your own.
 

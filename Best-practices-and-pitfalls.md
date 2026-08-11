@@ -212,7 +212,8 @@ bind to the driver serializers.
 ### Don't expose the dashboard with a permit-all filter
 The [[Admin dashboard]] can start migrations. Its default filter authorizes only direct local
 requests, and denies anything carrying a forwarding header; if you widen `AuthFilters`, gate it behind
-real authentication. A permit-all filter is acceptable only on an already network-isolated endpoint.
+real authentication. Emptying the list leaves the dashboard unrestricted, and that — like a permit-all
+filter — is acceptable only on an already network-isolated endpoint.
 Behind a reverse proxy the default filter is not an option — an address identifies the proxy, not the
 client — so write a filter validating an authenticated principal.
 
