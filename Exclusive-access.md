@@ -38,6 +38,11 @@ The flow that acquired exclusive access keeps working normally. Work that legiti
 internal exclusive-access *allowance*, so it isn't blocked. This allowance is managed by MongODM; its
 handler type is internal, so app code can't create one.
 
+An allowance opens **only the engine that granted it**. It matters when one flow touches more than one
+db context, as an HTTP request or a migration processor writing an audit record does: the ambient
+state is shared by the whole flow, while the lock is per engine, so holding an allowance on one
+context doesn't open another one that somebody else is migrating.
+
 [Dependency-update tasks](Background-tasks) deliberately hold **no** allowance: executed while a flow
 holds exclusive access they fail like any other, and the task runner's retry converges them on the
 post-exclusive state — background propagation never interleaves with a migration.
