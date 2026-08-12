@@ -102,8 +102,15 @@ are handled by a fallback, if you register one:
 ```
 
 Without a fallback, a [referenced](References-and-denormalization) document with an unknown id
-deserializes by reading **only its reference id** (other members lazy-load from the origin). The id
-`fallback` is reserved for these schemas and can't be used as a normal schema id.
+deserializes by reading **only its reference id** (other members lazy-load from the origin), and a
+root document is read by the **active** schema. The id `fallback` is reserved for these schemas and
+can't be used as a normal schema id.
+
+Both those defaults are **reported**: MongODM logs a warning naming the model type and the
+unrecognized id, once per pair (up to a hundred distinct ids per serializer). It is the only signal
+of a degradation that is otherwise invisible — the active schema reading a shape it was never meant
+to read, and a summary whose every member access lazy-loads the origin document. A **configured**
+fallback logs nothing: there the handling of unknown documents is your decision, not a surprise.
 
 ## Lazy schemas vs eager migrations
 
