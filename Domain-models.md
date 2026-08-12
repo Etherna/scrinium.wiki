@@ -133,6 +133,27 @@ representation claimed with a custom serializer map — see [[Custom serializers
 a generator — an `int`, a custom serialized domain primitive — is assigned by the application before
 insert.
 
+### 7. An `Id` is a value, of a committed type
+An entity is addressed by an **atomic key**: repositories, identity map and references all key on the
+id value, and a document valued id is the only shape MongoDB reads as an *operator expression*
+instead of a value — a caller sending `{"$ne": null}` as id would otherwise match, delete or
+overwrite an arbitrary document. So MongODM refuses an id that doesn't serialize to a value:
+
+- **Composite ids are not supported.** A class mapped id, a dictionary, an interface, a
+  `BsonDocument` or `BsonValue` member fail fast at engine build with `MongodmInvalidIdMemberException`
+  (see [[Exceptions reference]]). Serialize a composite key into a value — a string like
+  `"tenant:code"` — and map its components as ordinary members if you need to query them.
+- **`object` ids are refused too**, because they don't commit to a type: the values with no BSON type
+  equivalent serialize as discriminated documents, and the others read back as the type of their BSON
+  type — an enum id writes `1` and reads back an `Int32`. An application that really keys on
+  heterogeneous values declares it mapping its own serializer for `object`
+  ([[Custom serializers]]).
+- **A custom serializer emitting a document** is invisible to the engine build, so it's refused where
+  it renders: every operation addressing a document by its key throws a `FormatException`, and so does
+  the **create**, since a document written with an unaddressable id couldn't be read, updated or
+  deleted afterwards. `TryFindOneAsync` reads such an id like any other unparsable key, an id matching
+  nothing.
+
 ## A value object
 
 A value object implements only `IModel` and is immutable — no `Id`, no setters exposed, constructed

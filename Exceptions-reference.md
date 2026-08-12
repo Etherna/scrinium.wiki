@@ -13,7 +13,7 @@ references — fix them before the app can start.
 | `MongodmDuplicateSchemaIdException` | Two [schema ids](Model-mapping) collide across the db context (ids must be unique context-wide; `fallback` is reserved). |
 | `MongodmAmbiguousRepositoryException` | A [reference serializer](References-and-denormalization) without a declared source finds **more than one** compatible repository — or only key-incompatible ones — at the nearest hierarchy level (declare its `sourceRepository`). Also thrown at runtime when resolving the repository of a model type that several repositories handle. |
 | `MongodmInvalidEntityTypeException` | A declared source repository doesn't host the reference's model type, or has a different key type. Also thrown at runtime when a model of the wrong type is passed to a repository operation (`DeleteAsync`, `SaveChangesAsync`). |
-| `MongodmInvalidIdMemberException` | An entity model map (reference configurations included) maps as its document id a member that isn't the implicit `IEntityModel<TKey>.Id` implementation — the typed id contract and the persisted identity must be the same member. |
+| `MongodmInvalidIdMemberException` | An entity model map (reference configurations included) maps an invalid document id member: one that isn't the implicit `IEntityModel<TKey>.Id` implementation (the typed id contract and the persisted identity must be the same member), or one that doesn't serialize to a value of a committed type — a composite id, or an `object` id without a mapped serializer of its own ([[Domain models]]). |
 | `MongodmEmbeddedEntityModelException` | A member serializes an [entity model](Domain-models) through its class map instead of a [reference serializer](References-and-denormalization) — entity models can't embed as full documents (reference configurations included; a [custom serializer](Custom-serializers) on the member or type opts out). |
 
 A reference serializer whose source can't be resolved at all fails the build with a plain
@@ -42,6 +42,7 @@ These come from the surrounding infrastructure rather than the `Mongodm*` family
 | `ExecutionContextNotFoundException` | A [serializer modifier](Querying) is enabled, or an [exclusive-access](Exclusive-access) flow starts, with **no ambient [execution context](Execution-contexts)** — open one with `InitAsyncLocalContext`. Ordinary operations self-create a context and never throw this. |
 | `UnauthorizedAccessException` | A flow writes a context's collections — or reads them, when the holder locked on read — while another holds [exclusive access](Exclusive-access) (e.g. during a migration); or a flow writes a [read-only](Read-only-access) collection — index management included. |
 | `InvalidOperationException` | `Engine.DbContextLock` is read on a [read-only](Read-only-access) context: claiming the [lock](Db-context-lock) would write a database this context can only read. |
+| `FormatException` | An id value serializes to a document or an array, so the operation can't address a document by it — an entity id is always a value ([[Domain models]]). `TryFindOneAsync` reads it as an id matching nothing and returns `null` instead of throwing. |
 
 ---
 

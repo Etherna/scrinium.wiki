@@ -123,6 +123,11 @@ document names, provided that type is allowed.
 > as [references](References-and-denormalization), and embedding one is refused at engine build — see
 > [[Model mapping]].
 
+An **id** typed `object` is a different matter, and is refused at engine build: it doesn't commit to
+an id type, the contract repositories and references key on. Registering a custom serializer map for
+`object`, as above, is what declares how those values serialize and deserialize, and makes such an id
+accepted — its rendered value must still be a value, never a document ([[Domain models]]).
+
 ## Custom serialized entity ids
 
 A custom serialized type can also **key an entity** — be the `TKey` of an `IEntityModel<TKey>`.
@@ -175,6 +180,13 @@ class BookMap : IModelMapsCollector
 An `Isbn` id has no id generator: the application assigns it before insert (`Id = isbn` above). The
 same serializer serves every other `Isbn` member of the db context, and the type works in
 [queries](Querying) and [indexes](Indexes) like any other member type.
+
+> **An id serializer writes a value.** Whatever the id type, its serializer must emit a BSON value —
+> the `WriteString` above — never a document or an array: an entity is addressed by an atomic key,
+> and a document valued id is read by MongoDB as an operator expression instead of a value. A
+> serializer emitting a document is refused when it renders, by every operation addressing a document
+> by its key and by the create itself; the id types whose serializer declares a composite fail fast at
+> engine build. See [[Domain models]].
 
 > **Note.** `AddCustomSerializerMap` claims the serializer of its type when invoked: register custom
 > serializer maps **before** the model maps of the entities they key, like `BookMap` above. Mapping
