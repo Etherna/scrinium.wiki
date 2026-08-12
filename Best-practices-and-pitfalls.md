@@ -110,12 +110,16 @@ back to its mutable type to sneak a change past detection is unsupported.
 ### Preload summary members on performance-sensitive paths
 An implicit lazy load is synchronous over the database call: correct, but it degrades the reading
 path, and a loop over summaries can silently issue one query per element. Preload explicitly with
-`LoadValuesAsync` — it accepts a whole collection and loads every missing document with a **single
-query per source repository** — and inspect with `IsMemberLoaded`:
+`LoadValuesAsync` — it accepts a whole collection and loads the missing documents **per source
+repository**, one `$in` query per chunk of a thousand ids — and inspect with `IsMemberLoaded`:
 
 ```csharp
 await dbContext.LoadValuesAsync(team.Members, u => u.Email, u => u.CreationDateTime);
 ```
+
+Preload a **page** of summaries, not an unbounded set: the chunking bounds each query and each
+materialized result, not their number. A reference array that grows with the data is the modelling
+mistake behind those batches — keep the id on the other side and query it paged.
 
 The `ImplicitLazyLoad` [option](Startup-and-configuration) makes the implicit loads observable:
 `Warn` (the default) logs each first occurrence per member per scope — your map of the spots worth

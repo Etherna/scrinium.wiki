@@ -178,20 +178,24 @@ is the only member you can read without triggering a full load.
 
 An implicit lazy load is synchronous over the database call. When you know which members you are
 about to read, preload them asynchronously with `IDbContext.LoadValuesAsync` — per instance, or
-batched over a collection with a **single query per source repository**:
+batched over a collection, grouped **per source repository**:
 
 ```csharp
 // one summary
 await dbContext.LoadValuesAsync(team.Owner, u => u.Email);
 
-// a whole collection of summaries: the missing documents load with one $in query
+// a whole collection of summaries: the missing documents load with $in queries
 await dbContext.LoadValuesAsync(team.Members, u => u.Email, u => u.CreationDateTime);
 
 var email = team.Members.First().Email;   // no lazy load: already full
 ```
 
 The members are a **precondition, not a projection**: a summary already carrying all of them is
-untouched, any other loads its **whole** document, merged in place through the identity map.
+untouched, any other loads its **whole** document, merged in place through the identity map. Each
+repository loads its missing documents with one `$in` query per chunk of a thousand ids, so a batch
+never grows a single command nor materializes its whole result at once — a preload of ten thousand
+summaries still costs ten round trips and ten thousand materialized documents, so **page** what you
+preload, and keep a reference array from growing unbounded in a document.
 `IsMemberLoaded(model, m => m.Member)` inspects the current state; the id member is definitionally
 always loaded. How the context reacts to the
 implicit loads that still happen is configured by the `ImplicitLazyLoad`
