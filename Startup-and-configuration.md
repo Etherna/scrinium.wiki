@@ -148,9 +148,9 @@ Configured via the `Action<DbContextOptions>` passed to `AddDbContext`.
 
 | Property | Default | Meaning |
 |---|---|---|
-| `ConnectionString` | `"mongodb://localhost/localDb"` | MongoDB connection string; its database segment is the database used. |
+| `ConnectionString` | `"mongodb://localhost/localDb"` | MongoDB connection string; its path segment names the database used, and one without it is rejected at startup. |
 | `DbLockCollectionName` | `"_db_lock"` | Collection holding the [db context lock](Db-context-lock) lease that serializes seeding and migrations across application instances. Instances that must exclude each other need the same name. |
-| `DbName` | *(derived)* | Read-only, parsed from `ConnectionString`. |
+| `DbName` | *(derived)* | Read-only: the database name the driver parses out of `ConnectionString`. A connection string declaring none fails fast with a detailed `InvalidOperationException` — the name reaches every log line as a structured field, so it can never be a piece of the connection string itself. |
 | `DbOperationsCollectionName` | `"_db_ops"` | Collection where MongODM logs its own operations (seeding, migrations). |
 | `EnableTransactionsWithReplicaSet` | `true` | When the deployment supports transactions (replica set / sharded cluster, detected at runtime), `SaveChangesAsync` flushes its changes inside an implicit transaction. Set `false` to opt out. Standalone servers always use plain saves. See [[Transactions]]. |
 | `Identifier` | `null` | Identifier that tags this context's logged operations; when `null`, the context's type name is used. |
