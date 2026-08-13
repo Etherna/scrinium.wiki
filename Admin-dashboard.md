@@ -34,7 +34,7 @@ Pass a `DashboardOptions` to `AddMongODMAdminDashboard`:
 
 | Property | Default | Meaning |
 |---|---|---|
-| `BasePath` | `"MongODM"` | Path where the dashboard is served (`/MongODM`, `/admin/db`, …). |
+| `BasePath` | `"MongODM"` | Path where the dashboard is served (`/MongODM`, `/admin/db`, …). Leading, trailing and repeated `/` are normalized away; **empty** mounts it on the application root — what an application dedicated to the dashboard wants, and a collision with the pages of any other. |
 | `AuthFilters` | `[LocalRequestsOnlyAuthFilter]` | Filters that must **all** pass to access the dashboard. |
 | `AppPath` | `"/"` | Back-link to your app shown in the UI; set `null` to hide it. |
 
@@ -91,6 +91,17 @@ the list, instead of configuring a filter allowing everyone.
 State-changing requests are also antiforgery-protected: the migration start handler validates the
 ASP.NET Core antiforgery token — sent by the dashboard's own script as a request header — so a
 cross-site page can't start a migration through an authorized browser.
+
+Every dashboard response denies storing and content type sniffing (`Cache-Control: no-store`,
+`X-Content-Type-Options: nosniff`), and the page also denies framing and any foreign content source
+(`X-Frame-Options: DENY` and a `default-src 'none'` content security policy), which it can afford
+being entirely first party.
+
+**Throttling is yours.** The dashboard endpoints run at the rate your pipeline allows: a status poll
+queries every db context, and a migration start — dry run included — scans every migrated collection.
+A library can't register the rate limiter, an application-wide middleware; add yours if the dashboard
+is reachable beyond a trusted operator. Migration starts are already serialized per db context: one
+won't start while an operation of that context is open.
 
 ## What it shows
 
