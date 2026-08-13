@@ -118,6 +118,14 @@ Built-in helpers cover the common shapes without dropping to the raw collection:
 > [auto-creation of new referred models](References-and-denormalization): an `onInsertModel`
 > referencing a model without id throws instead of persisting a broken reference.
 
+The upsert helpers write the `onInsertModel` through update instructions, one per top level element
+of its serialized form (its id and the fields the update itself touches excluded). Update field names
+are **paths**, so a model serializing an element whose name contains a `.` — a member mapped onto a
+legacy field named that way, a custom serializer naming elements from data — can't be written that
+way: the field would land nested instead of literal, a different document from the one an insert
+writes, so the upsert refuses it with a detailed `InvalidOperationException`. Keep such a member out
+of the `onInsertModel`, or write it with `CreateAsync`.
+
 ---
 
 Next: [[Querying]] for reads that return many documents, [[Change tracking and saving]] for save
