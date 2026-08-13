@@ -58,6 +58,15 @@ foreach (var cat in page.Elements) { /* ... */ }
 | `PageSize` | Items per page (`take`). |
 | `TotalElements` | Total matching documents. |
 
+A negative page, a page size below 1, and a page so far in the sequence that the elements to skip
+exceed `int.MaxValue` are refused with an `ArgumentOutOfRangeException`, before any query runs.
+
+> **Deep pages cost.** Paging by number skips the elements of every page before the requested one,
+> and the server walks them to discard them — with the right index too. It is the right shape for a
+> UI showing page numbers, on the first pages; for scanning a whole collection use a
+> [streaming read](#streaming-large-result-sets), and for an endless list prefer filtering from the
+> last key you read (`Where(c => c.Name > lastName)`) over a growing page number.
+
 ## Streaming large result sets
 
 To stream rather than buffer, `FindAsync` returns a driver `IAsyncCursor<TProjection>` — wrapped so
