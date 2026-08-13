@@ -73,10 +73,10 @@ table — not on every page. Keep the two in sync.
 **When a version ships or a new line opens:**
 - On **release**, flip that version's row on `Versions` from `dev` to released and drop the `dev` mark
   from the `Home` banner. Tag the wiki repo (e.g. `v0.25.0`) so the released page set stays recoverable.
-- When the **next line** opens (e.g. `0.26.0`, with new principles), it becomes the new `dev` entry at
+- When the **next line** opens (`1.0.0`, with new principles), it becomes the new `dev` entry at
   the top of `Versions` and the `Home` banner; the last released line stays listed. Document the new
-  behavior in place and flag what differs **inline** on the affected pages — **Since `0.26.0`** for new
-  behavior, **Changed in `0.26.0`** / **Until `0.25.0`** where it changed — so one page set serves both
+  behavior in place and flag what differs **inline** on the affected pages — **Since `1.0.0`** for new
+  behavior, **Changed in `1.0.0`** / **Until `0.25.0`** where it changed — so one page set serves both
   lines. Add the "upgrading" guide at that point.
 
 ## How a GitHub wiki works
