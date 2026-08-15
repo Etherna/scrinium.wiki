@@ -268,6 +268,13 @@ version like root ones — secondary and fallback schemas included — but accep
 [`fixDeserializedModelFunc`](Versioned-schemas): repair logic belongs to the origin document's root
 schemas, which every lazy load runs through.
 
+## Seeing the summaries
+
+The [admin dashboard](Admin-dashboard) renders the structure of the documents of every collection,
+marking the elements that carry a summary and expanding the members denormalized into them: it is the
+map of what each reference costs in stored data, and of what an update of a referenced document
+rewrites.
+
 ## Common shapes
 
 - **Multiple summary tiers** — define more than one reference serializer for the same type (a light

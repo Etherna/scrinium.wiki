@@ -115,8 +115,12 @@ won't start while an operation of that context is open.
   start — see below.
 - A **Model schemas** section per context: which [schema ids](Versioned-schemas) the documents of each
   collection can carry, and — on request — how many documents sit on each one.
+- A **Document structures** section per context: the shape of the documents of each collection, one
+  structure per registered schema, with the [reference](References-and-denormalization) elements marked
+  and their summaries expanded.
 - A [read-only](Read-only-access) context renders with a *Read-only* badge and without migration
-  controls or status polling; its model schemas section works, since counting is a read.
+  controls or status polling; its model schemas and document structures sections work, since counting
+  is a read and the structures come from the maps.
 
 Static assets are bundled in the package — no external client libraries or CDNs.
 
@@ -167,6 +171,44 @@ next to the collection name. Counting by schema id is a separate button, one col
 
 The same two counts are available in code on every repository, outside the dashboard: see
 [[Repositories]].
+
+## Document structures: how a document looks
+
+Each collection renders the shape of its documents: one structure per registered model map schema of
+the concrete model types it stores — the *current* one, and every *deprecated* one still shaping the
+documents written while it was active. A structure opens with the schema id element carrying its own
+id, and lists the elements the schema writes, in the order it writes them, expanding every
+sub-document:
+
+```
+_s: 3a1f…order          Order   current
+_id: String
+Owner: User             reference
+    _s: 3f2c…user-summary   User   current
+    _id: String
+    DisplayName: String
+```
+
+You read at once what MongoDB holds: element names, nesting, and the denormalized data each document
+carries.
+
+| Mark | Meaning |
+|---|---|
+| *reference* | The element carries the [summary](References-and-denormalization) of a referenced document: the elements below it are denormalized copies, rewritten in every document carrying them when the referenced document changes them. |
+| *external* | No repository of this context handles the referenced model, so its documents are saved on the context owning them: [dependency updates](Background-tasks) don't cross contexts, and this summary is never refreshed. |
+| *not propagated* | An unknown document key sits in the element's path — a dictionary written with its keys as element names — which the [dependency-update task](Background-tasks) can't address with a filter: it skips it. |
+| *cycle* | The structure repeats one already expanded above it, naming the schema it repeats: documents nest it as deep as their data goes. |
+
+The containers of an element render one symbol each: `[]` an array (a list of references reads
+`Members[]: User`), `{}` a dictionary written with its keys as element names. The extra elements bag
+isn't listed: it carries no element of its own, it collects the ones no member maps.
+
+A sub-document is written by the **concrete** type its element receives, whatever the declared one, so
+an element declaring a type with derived ones renders a structure for each of them — every serialized
+model type has a [model map](Model-mapping), so the alternatives are all there. Documents also carry
+their type discriminator when their concrete type differs from the declared one.
+
+The whole section reads the maps, and nothing else: no query runs to render it, on any context.
 
 ---
 
