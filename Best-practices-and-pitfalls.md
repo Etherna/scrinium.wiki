@@ -148,6 +148,14 @@ A just-created instance isn't a proxy, but `CreateAsync` captures its model docu
 mutations are diffed
 and saved by the next `SaveChangesAsync` ([[Change tracking and saving]]).
 
+### Deleting a referred document leaves the references pointing at it
+Deleting a document doesn't clean the summaries other documents denormalized from it: those references
+keep an id addressing nothing, and the first read of a member they don't carry throws
+`MongodmMissingOriginDocumentException` — it also fails the save of a referencing document, whose
+reference schema denormalizes a member the summary lacks. Clear the references as part of the delete,
+or, where the referred document is allowed to disappear, declare that reference's
+`MissingOriginDocument` as `Warn` or `Silent` ([[References and denormalization]]).
+
 ## Comparing entities
 
 ### Compare by `Id`, not by reference

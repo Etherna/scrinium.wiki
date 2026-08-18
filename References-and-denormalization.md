@@ -202,6 +202,45 @@ implicit loads that still happen is configured by the `ImplicitLazyLoad`
 [option](Startup-and-configuration): warn once per member per scope (the default), stay silent, or
 deny them throwing `MongodmLazyLoadingException`.
 
+### Missing origin documents
+
+A load has nothing to read when the referred document doesn't exist on the origin collection anymore —
+deleted, or never created by a flow that persisted the referencing document alone. That is an
+inconsistency of the database, and each reference declares how its summaries react to it, with
+`MissingOriginDocumentMode`:
+
+| Mode | Reaction |
+|---|---|
+| `Throw` | Deny the load, throwing `MongodmMissingOriginDocumentException` with the model type, its id and its source repository. **The default.** |
+| `Warn` | Log a warning once per model type and source repository, per scope, and give up the summary state. |
+| `Silent` | Give up the summary state, reporting nothing. |
+
+Tolerating it, the model stops being a summary and keeps the members it never loaded at their **default
+values** — reading them returns `null` or `0`, indistinguishable from persisted data. Denying it keeps
+the model a summary, so it still requires its origin document and a later read attempts the load again.
+
+Declare it on the reference configuration, beside its model maps (`MissingOriginDocumentMode` lives in
+`Etherna.MongODM.Core.Options`):
+
+```csharp
+config.MissingOriginDocument = MissingOriginDocumentMode.Warn;
+```
+
+Both load paths react the same way: the implicit lazy load of a member, and `LoadValuesAsync`, which
+reports every summary whose document the preload didn't find — where the inconsistency is, instead of at
+the next member read. A **denormalized** member is unaffected: it reads from the summary, and no load
+runs.
+
+> **Warning** — a save of the **referencing** model can hit this too. Writing it serializes its
+> reference members, and a reference schema denormalizing a member the summary doesn't carry reads that
+> member, which loads. So a dangling reference fails the save of the document pointing at it, rather
+> than writing default values into the denormalized copy.
+
+Two references to the same model type can declare different modes — one critical, one pointing at
+documents allowed to disappear. Within a scope one document materializes **one instance**, whatever the
+references reaching it, so that instance keeps the **strictest** mode of the ones that reached it: an
+opt-out on one reference can't silence another that expects the document to be there.
+
 ## Automatic dependency updates
 
 When you change a member that other documents denormalized, `SaveChangesAsync` enqueues a background
