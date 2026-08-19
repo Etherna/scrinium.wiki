@@ -36,7 +36,7 @@ Pass a `DashboardOptions` to `AddMongODMAdminDashboard`:
 |---|---|---|
 | `BasePath` | `"MongODM"` | Path where the dashboard is served (`/MongODM`, `/admin/db`, …). Leading, trailing and repeated `/` are normalized away; **empty** mounts it on the application root — what an application dedicated to the dashboard wants, and a collision with the pages of any other. |
 | `AuthFilters` | `[LocalRequestsOnlyAuthFilter]` | Filters that must **all** pass to access the dashboard. |
-| `AppPath` | `"/"` | Back-link to your app shown in the UI; set `null` to hide it. |
+| `AppPath` | `"/"` | Target of the back link to your app shown in the UI: a **relative path**, or an **absolute `http`/`https` URL**. Any other URL scheme, and any control character, is refused at registration with an `ArgumentException`, since the value renders as the `href` of the link. Set `null` to hide the link. |
 
 ```csharp
 builder.Services.AddMongODMAdminDashboard(new DashboardOptions
