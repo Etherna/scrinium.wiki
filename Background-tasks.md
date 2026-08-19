@@ -1,15 +1,20 @@
-MongODM offloads two kinds of maintenance work to a **task runner** so it runs off the request path:
-propagating denormalized [reference](References-and-denormalization) updates, and running
-[migrations](Migrations). By default that runner is [Hangfire](https://www.hangfire.io/); you can plug
-in your own.
+MongODM offloads three kinds of maintenance work to a **task runner** so it runs off the request path:
+propagating denormalized [reference](References-and-denormalization) updates, propagating domain
+deletes to the referencing documents, and running [migrations](Migrations). By default that runner is
+[Hangfire](https://www.hangfire.io/); you can plug in your own.
 
-## The two tasks
+## The three tasks
 
-A task runner implements `ITaskRunner`, which schedules exactly two jobs:
+A task runner implements `ITaskRunner`, which schedules exactly three jobs:
 
 ```csharp
 public interface ITaskRunner
 {
+    void RunDeleteDocDependenciesTask(
+        Type dbContextType,
+        string deletedRepositoryName,
+        object modelId,
+        IEnumerable<string> idMemberMapIdentifiers);
     void RunMigrateDbTask(Type dbContextType, string dbMigrationOpId);
     void RunUpdateDocDependenciesTask(
         Type dbContextType,
@@ -27,6 +32,13 @@ public interface ITaskRunner
   side, with one bulk update (`UpdateMany`) per hosting repository and reference member path, reading
   no document content back. This is what keeps denormalized copies in sync (see
   [[References and denormalization]]).
+- **`DeleteDocDependenciesTask`** — enqueued when a model is deleted through its repository and at
+  least one reference of the same db context can host its type declaring an
+  [origin delete policy](References-and-denormalization) other than keeping the reference; it removes
+  the references to the deleted document — server side, one update per hosting repository and
+  reference member path — or deletes the referencing documents where their reference declares the
+  cascade, with domain deletes that chain their own policies in turn. Read-only repositories, and
+  paths it can't address with a filter, stay untouched.
 - **`MigrateDbContextTask`** — runs a db-context [migration](Migrations) under
   [exclusive access](Exclusive-access); a [dry run](Migrations) operation runs without it, since it
   persists nothing. Either way the task resumes the [db context lock](Db-context-lock) claim its
@@ -69,6 +81,10 @@ public sealed class MyTaskRunner : ITaskRunner, ITaskRunnerBuilder
 {
     public void SetMongODMOptions(MongODMOptions options) { /* receive options at build */ }
 
+    public void RunDeleteDocDependenciesTask(
+        Type dbContextType, string deletedRepositoryName, object modelId,
+        IEnumerable<string> idMemberMapIdentifiers) { /* schedule it */ }
+
     public void RunMigrateDbTask(Type dbContextType, string dbMigrationOpId) { /* schedule it */ }
 
     public void RunUpdateDocDependenciesTask(
@@ -83,9 +99,10 @@ builder.Services.AddMongODM<MyTaskRunner>()
 ```
 
 Your runner is responsible for **scheduling** each call onto its own worker; the actual task bodies
-(`IUpdateDocDependenciesTask`, `IMigrateDbContextTask`) are provided by MongODM and resolved per job.
+(`IUpdateDocDependenciesTask`, `IDeleteDocDependenciesTask`, `IMigrateDbContextTask`) are provided by
+MongODM and resolved per job.
 Give each job a fresh DI scope and an [execution context](Execution-contexts), as the Hangfire runner
-does — and **retry failed jobs**, as Hangfire does automatically: a dependency update executed while a
+does — and **retry failed jobs**, as Hangfire does automatically: a propagation task executed while a
 flow holds [exclusive access](Exclusive-access) fails by design, and converges through the retry.
 
 Mind the **pickup delay** of your queue: from the moment a migration starts to the moment your runner

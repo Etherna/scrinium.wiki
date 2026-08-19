@@ -89,9 +89,12 @@ Both work on [read-only](Read-only-access) repositories and db contexts: countin
 
 ## Missing origin references
 
-A [reference](References-and-denormalization) whose origin document doesn't exist anymore is a
-database inconsistency: loading it finds nothing (see the missing origin documents section of that
-page). `FindMissingOriginReferencesAsync` scans the collection for them: for every reference element
+A [reference](References-and-denormalization) whose origin document doesn't exist anymore has
+nothing to load (see the missing origin documents section of that page). Domain deletes repair their
+own references in background, per the origin delete policy each reference declares: what dangles
+comes from raw bulk deletes, deletes by other applications, cross db context references, and paths
+the propagation can't address — and this scan is the tool covering them.
+`FindMissingOriginReferencesAsync` scans the collection: for every reference element
 path of the registered schemas — secondary ones included, since a reference written by a deprecated
 schema still points to its origin document — it reads the **distinct referenced ids** server side and
 verifies them, as stored, against the origin repository of the reference:

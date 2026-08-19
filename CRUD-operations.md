@@ -69,10 +69,15 @@ hierarchy, which upgrades the stored document to the new type in place.
 
 ```csharp
 await db.Cats.DeleteAsync(id);      // by id
-await db.Cats.DeleteAsync(cat);     // by instance (runs DisposeForDelete, evicts from identity map)
+await db.Cats.DeleteAsync(cat);     // by instance (evicts from identity map)
 ```
 
-`DeleteManyAsync` is a **raw bulk delete** by filter — fast, but it skips the domain-level cleanup and
+A domain delete also **propagates in background** to the documents referencing the deleted model,
+applying the origin delete policy each [reference](References-and-denormalization) declares: by
+default the reference is removed — single members set to null, array items pulled — so a delete
+through the repository never leaves its own references dangling.
+
+`DeleteManyAsync` is a **raw bulk delete** by filter — fast, but it skips the delete propagation and
 does **not** touch any scope's identity map:
 
 ```csharp
@@ -81,7 +86,8 @@ long removed = await db.Cats.DeleteManyAsync(c => c.Birthday < cutoff);
 
 > **Warning.** After `DeleteManyAsync`, instances already loaded in a scope keep being returned by
 > finds on that scope (use `UnregisterLoadedModel` if that matters). Saving their changes won't
-> recreate the deleted documents.
+> recreate the deleted documents. The references pointing at the deleted documents stay dangling
+> too: the missing origin references scan (see [[Repositories]]) finds and removes them.
 
 ## Atomic server-side updates
 

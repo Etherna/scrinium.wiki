@@ -211,20 +211,31 @@ inconsistency of the database, and each reference declares how its summaries rea
 
 | Mode | Reaction |
 |---|---|
-| `Throw` | Deny the load, throwing `MongodmMissingOriginDocumentException` with the model type, its id and its source repository. **The default.** |
-| `Warn` | Log a warning once per model type and source repository, per scope, and give up the summary state. |
+| `Warn` | Log a warning once per model type and source repository, per scope, and give up the summary state. **The default.** |
 | `Silent` | Give up the summary state, reporting nothing. |
+| `Throw` | Deny the load, throwing `MongodmMissingOriginDocumentException` with the model type, its id and its source repository. |
 
-Tolerating it, the model stops being a summary and keeps the members it never loaded at their **default
-values** — reading them returns `null` or `0`, indistinguishable from persisted data. Denying it keeps
-the model a summary, so it still requires its origin document and a later read attempts the load again.
+The default warns instead of throwing because the state is not always an inconsistency: a model
+[deleted through its repository](#deleting-a-referenced-model) legitimately leaves its references
+dangling until the background propagation removes them — a read inside that window must not fail.
+
+Tolerating it (`Warn` and `Silent`), the model stops being a summary and keeps the members it never
+loaded at their **default values** — reading them returns `null` or `0`, indistinguishable from
+persisted data, and different from the `null` reference the delete propagation leaves once it
+completes. Denying it keeps the model a summary, so it still requires its origin document and a later
+read attempts the load again.
 
 Declare it on the reference configuration, beside its model maps (`MissingOriginDocumentMode` lives in
 `Etherna.MongODM.Core.Options`):
 
 ```csharp
-config.MissingOriginDocument = MissingOriginDocumentMode.Warn;
+config.MissingOriginDocument = MissingOriginDocumentMode.Throw;
 ```
+
+Declare `Throw` on the references your code takes **decisions** on: a business flow reading default
+values in place of real data is worse than an exception, and only the exception keeps the model a
+summary instead of degrading it. The trade is availability inside the deletion window — a `Throw`
+reference can fail a read that a `Warn` one would have degraded.
 
 Both load paths react the same way: the implicit lazy load of a member, and `LoadValuesAsync`, which
 reports every summary whose document the preload didn't find — where the inconsistency is, instead of at
@@ -233,8 +244,9 @@ runs.
 
 > **Warning** — a save of the **referencing** model can hit this too. Writing it serializes its
 > reference members, and a reference schema denormalizing a member the summary doesn't carry reads that
-> member, which loads. So a dangling reference fails the save of the document pointing at it, rather
-> than writing default values into the denormalized copy.
+> member, which loads. With `Throw`, a dangling reference fails the save of the document pointing at
+> it; with the default `Warn`, the save writes the **default values** into the denormalized copy,
+> reported only by the warning — one more reason to declare `Throw` on references with rich summaries.
 
 Two references to the same model type can declare different modes — one critical, one pointing at
 documents allowed to disappear. Within a scope one document materializes **one instance**, whatever the
@@ -259,11 +271,49 @@ member path rewrites the summary sub-document of every matching document with th
 schema — so summaries persisted with older reference schemas migrate at their first refresh — and no
 document content is read back. Two edge behaviors to know:
 
-- a referenced model **deleted** while its update was pending skips the task with a warning: the
-  summaries keep their last denormalized values;
+- a referenced model **deleted** while its update was pending skips the task with a warning; the
+  references then follow the [origin delete policy](#deleting-a-referenced-model) of their reference —
+  removed by default, by the delete propagation the domain delete enqueued;
 - a task executed while a flow holds [exclusive access](Exclusive-access) (e.g. a running migration)
   **fails and is retried** by the task runner, converging on the post-migration state — background
   propagation never interleaves with a migration.
+
+## Deleting a referenced model
+
+A model deleted through its repository (`DeleteAsync`) propagates in background to the documents
+referencing it, applying the **origin delete policy** each reference declares — the counterpart, at
+the source, of the missing origin document reaction above. Declare it on the reference configuration
+(`OriginDeleteMode` lives in `Etherna.MongODM.Core.Options`):
+
+```csharp
+config.OriginDelete = OriginDeleteMode.DeleteReferencingDocument;
+```
+
+| Mode | Reaction to the origin delete |
+|---|---|
+| `RemoveReference` | Remove the reference from the referencing documents: a reference hosted as an array item is pulled out of its array, any other one is set to null. **The default**: a domain delete never leaves its own references dangling. |
+| `DeleteReferencingDocument` | Delete the referencing documents, with a **domain delete** that propagates their own reference policies in turn: cascades chain across models, and stop on the documents already deleted — mutual reference cycles included. |
+| `KeepReference` | Keep the reference dangling: its summary reads react per `MissingOriginDocumentMode`. The explicit opt-out, for summaries that must survive their origin. |
+
+The propagation runs off the request path via the [task runner](Background-tasks)
+(`DeleteDocDependenciesTask`), like the dependency updates: removals write **server side, in bulk** —
+one update per hosting repository and reference member path, matching the deleted id, so a reference
+concurrently rewritten to another document stays untouched — while cascades load the referencing
+models batch by batch and delete them through their repository. Until the task runs, the references
+dangle: reads inside that window react per `MissingOriginDocumentMode`, whose `Warn` default exists
+exactly for it.
+
+What the propagation **doesn't** cover:
+
+- **raw bulk deletes** (`DeleteManyAsync`) and deletes performed by **other applications**: no domain
+  delete, no propagation — the missing origin references scan (see [[Repositories]] and the
+  [admin dashboard](Admin-dashboard)) finds and removes what they leave behind;
+- **referencing documents of another db context**: the propagation is per engine, like the dependency
+  updates, so those references behave as `KeepReference` whatever they declare;
+- **reference paths the propagation can't address** with a filter — an unknown document key (a
+  dictionary in document representation), or a fixed array position in the path — reported by the
+  same scan as unverifiable;
+- **read-only repositories**: their documents belong to another application, and stay untouched.
 
 ## Referenced model type changes
 

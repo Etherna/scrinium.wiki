@@ -24,9 +24,7 @@ public interface IModel
 }
 
 public interface IEntityModel : IModel
-{
-    void DisposeForDelete();
-}
+{ }
 
 public interface IEntityModel<TKey> : IEntityModel
 {
@@ -40,9 +38,11 @@ public interface IEntityModel<TKey> : IEntityModel
   what a schema's fix function reads to migrate old values. The bag lives only inside the load:
   MongODM empties it once deserialization (and the fix, when present) has run, and never writes
   extra data back on save.
-- **`DisposeForDelete()`** is called by `DeleteAsync` before the document is removed, to let the
-  entity unlink itself from related models; the changes it makes are saved before the delete. Leave
-  it empty when there's nothing to do.
+- **`IEntityModel`** carries no member of its own: it is the marker telling entity models — with an
+  identity, living in their own collection, referenced by others — from plain embedded models.
+  Unlinking related models on delete needs no hook on the model: each
+  [reference](References-and-denormalization) declares its own origin delete policy, propagated in
+  background when the model is deleted through its repository.
 
 ## Recommended base classes
 
@@ -57,8 +57,6 @@ public abstract class ModelBase : IModel
 public abstract class EntityModelBase<TKey> : ModelBase, IEntityModel<TKey>
 {
     public virtual TKey Id { get; protected set; } = default!;
-
-    public virtual void DisposeForDelete() { }
 }
 ```
 
