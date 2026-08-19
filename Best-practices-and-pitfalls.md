@@ -222,7 +222,8 @@ with MongODM, serialize its types once outside a db operation — at startup, fo
 bind to the driver serializers.
 
 ### Don't expose the dashboard with a permit-all filter
-The [[Admin dashboard]] can start migrations. Its default filter authorizes only direct local
+The [[Admin dashboard]] can start migrations and remove missing origin references. Its default filter
+authorizes only direct local
 requests, and denies anything carrying a forwarding header; if you widen `AuthFilters`, gate it behind
 real authentication. Emptying the list leaves the dashboard unrestricted, and that — like a permit-all
 filter — is acceptable only on an already network-isolated endpoint.

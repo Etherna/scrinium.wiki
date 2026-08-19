@@ -88,9 +88,9 @@ the list, instead of configuring a filter allowing everyone.
 > A proxy that forwards without adding any header is indistinguishable from a direct client, so on
 > that setup the default filter authorizes what the proxy serves: configure a filter of your own.
 
-State-changing requests are also antiforgery-protected: the migration start handler validates the
-ASP.NET Core antiforgery token — sent by the dashboard's own script as a request header — so a
-cross-site page can't start a migration through an authorized browser.
+State-changing requests are also antiforgery-protected: the migration start and the missing origin
+references removal handlers validate the ASP.NET Core antiforgery token — sent by the dashboard's own
+script as a request header — so a cross-site page can't drive them through an authorized browser.
 
 Every dashboard response denies storing and content type sniffing (`Cache-Control: no-store`,
 `X-Content-Type-Options: nosniff`), and the page also denies framing and any foreign content source
@@ -98,10 +98,11 @@ Every dashboard response denies storing and content type sniffing (`Cache-Contro
 being entirely first party.
 
 **Throttling is yours.** The dashboard endpoints run at the rate your pipeline allows: a status poll
-queries every db context, and a migration start — dry run included — scans every migrated collection.
-A library can't register the rate limiter, an application-wide middleware; add yours if the dashboard
-is reachable beyond a trusted operator. Migration starts are already serialized per db context: one
-won't start while an operation of that context is open.
+queries every db context, a migration start — dry run included — scans every migrated collection, and
+a missing origin references scan reads every referenced id of a collection. A library can't register
+the rate limiter, an application-wide middleware; add yours if the dashboard is reachable beyond a
+trusted operator. Migration starts are already serialized per db context: one won't start while an
+operation of that context is open.
 
 ## What it shows
 
@@ -118,9 +119,12 @@ won't start while an operation of that context is open.
 - A **Document structures** section per context: the shape of the documents of each collection, one
   structure per registered schema, with the [reference](References-and-denormalization) elements marked
   and their summaries expanded.
+- A **Missing origin references** section per context: the references of each collection whose origin
+  document doesn't exist anymore, found on request and removable on writable repositories.
 - A [read-only](Read-only-access) context renders with a *Read-only* badge and without migration
-  controls or status polling; its model schemas and document structures sections work, since counting
-  is a read and the structures come from the maps.
+  controls or status polling; its model schemas, document structures and missing origin references
+  sections work, since counting and scanning are reads and the structures come from the maps — only
+  the references removal, a write, isn't offered there.
 
 Static assets are bundled in the package — no external client libraries or CDNs.
 
@@ -209,6 +213,39 @@ model type has a [model map](Model-mapping), so the alternatives are all there. 
 their type discriminator when their concrete type differs from the declared one.
 
 The whole section reads the maps, and nothing else: no query runs to render it, on any context.
+
+## Missing origin references: repairing dangling references
+
+Each collection can be scanned for [references](References-and-denormalization) whose **origin
+document doesn't exist anymore** — deleted, or never created by a flow that persisted the referencing
+document alone. The scan runs on request, one collection at a time, and renders one row per reference
+element path:
+
+| Column | Meaning |
+|---|---|
+| *Reference path* | The element path of the reference, as the documents nest it (`Owner`, `Blog.LastPost`, …). |
+| *Origin collection* | The collection the referenced ids were verified against — resolved from the reference serializer, sources on a child db context included. |
+| *Missing origins* | How many distinct referenced ids have no origin document. Expanding the count lists them; the listing is capped (100 ids per path), the count is always complete. |
+| *Referencing documents* | How many documents carry at least one of the listed missing origin ids — a lower bound (`≥`) when the listing is capped. |
+
+Null references are never reported: they address no origin document. Reference paths the scan
+**can't verify** are listed apart, tagged *unverifiable*: a dictionary written with its keys as
+element names, a fixed array position in the path (an `ArrayOfArrays` dictionary value), or an origin
+repository that doesn't resolve on the current scope. Their references are not scanned, and a removal
+leaves them untouched.
+
+On writable repositories, **Remove references** repairs what a fresh scan verifies — the removal never
+trusts the rendered listing: a reference hosted as an **array item** is pulled out of its array, any
+other one is **set to null**, reading as a null reference from then on. No document is deleted. The
+handler rejects read-only repositories also when the request doesn't come from the page, and the page
+rescans right after the removal, showing the repaired state.
+
+> **Warning.** The scan reads **every referenced id** of the collection — one aggregation per
+> reference path, plus the existence checks on the origin collections — so its cost grows with the
+> collection and its references. Like the schema ids count, it belongs to on-demand diagnostics.
+
+The same scan and removal are available in code on every repository, outside the dashboard: see
+[[Repositories]].
 
 ---
 

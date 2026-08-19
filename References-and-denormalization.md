@@ -241,6 +241,11 @@ documents allowed to disappear. Within a scope one document materializes **one i
 references reaching it, so that instance keeps the **strictest** mode of the ones that reached it: an
 opt-out on one reference can't silence another that expects the document to be there.
 
+Finding the dangling references of a whole collection — and removing them — doesn't load anything:
+every repository scans its reference paths server side and verifies the referenced ids against their
+origin collections, and the [admin dashboard](Admin-dashboard) exposes the same scan and removal per
+collection. See [[Repositories]].
+
 ## Automatic dependency updates
 
 When you change a member that other documents denormalized, `SaveChangesAsync` enqueues a background

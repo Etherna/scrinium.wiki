@@ -54,6 +54,7 @@ you do, references to that type need to know which repository is their origin �
 | **Delete** | `DeleteAsync(id\|model)`, `DeleteManyAsync(filter)` | [[CRUD operations]] |
 | **Indexes** | `RepositoryOptions.IndexBuilders`, `BuildNewIndexesAsync`, `DeleteOldIndexesAsync` | [[Indexes]] |
 | **Counts** | `EstimatedDocumentCountAsync()`, `CountDocumentsBySchemaIdAsync()` | below |
+| **Missing origin references** | `FindMissingOriginReferencesAsync()`, `RemoveMissingOriginReferencesAsync()` | below |
 
 Every repository also exposes `ModelType`, `KeyType`, `Name`, and its `DbContext`.
 
@@ -85,6 +86,57 @@ foreach (var (schemaId, documentsCount) in documentsBySchemaId)
 > counting one collection per request.
 
 Both work on [read-only](Read-only-access) repositories and db contexts: counting is a read.
+
+## Missing origin references
+
+A [reference](References-and-denormalization) whose origin document doesn't exist anymore is a
+database inconsistency: loading it finds nothing (see the missing origin documents section of that
+page). `FindMissingOriginReferencesAsync` scans the collection for them: for every reference element
+path of the registered schemas — secondary ones included, since a reference written by a deprecated
+schema still points to its origin document — it reads the **distinct referenced ids** server side and
+verifies them, as stored, against the origin repository of the reference:
+
+```csharp
+var report = await Cats.FindMissingOriginReferencesAsync();
+foreach (var pathReport in report.PathReports)
+    Console.WriteLine(
+        $"{pathReport.ElementPath} -> {string.Join(", ", pathReport.OriginRepositoryNames)}: " +
+        $"{pathReport.MissingOriginIdsCount} missing origins, " +
+        $"{pathReport.ReferencingDocumentsCount} documents affected");
+```
+
+Each `MissingOriginReferencesPathReport` carries the reference element path, the origin repositories
+the ids were verified against — a source declared on a child db context resolves like a lazy load
+would — the full count of the missing origin ids with a listing capped at
+`MissingOriginReferencesPathReport.MaxTrackedMissingOriginIds` entries (100), and the count of the
+documents referencing the listed ids, a lower bound when the cap drops some. Null references are not
+reported: they address no origin document. `UnverifiableElementPaths` lists apart the reference paths
+the scan can't verify — a dictionary written with its keys as element names, a fixed array position in
+the path (an `ArrayOfArrays` dictionary value), or an origin repository that doesn't resolve on the
+current scope.
+
+`RemoveMissingOriginReferencesAsync` runs the same scan and **removes** what it verifies: a reference
+hosted as an array item is pulled out of its array, any other one is set to null — reading as a null
+reference from then on — and unverifiable paths stay untouched. Every update matches the missing
+origin id itself, so a reference concurrently rewritten to another document is left alone. This is a
+raw bulk repair: it writes server side without loading models, deletes no document, and doesn't touch
+the tracked models of any scope.
+
+```csharp
+var removal = await Cats.RemoveMissingOriginReferencesAsync();
+foreach (var pathRemoval in removal.PathRemovals)
+    Console.WriteLine(
+        $"{pathRemoval.ElementPath}: removed the references to " +
+        $"{pathRemoval.MissingOriginIdsCount} missing origin documents");
+```
+
+The find works on [read-only](Read-only-access) repositories and db contexts — scanning is a read —
+while the removal throws `UnauthorizedAccessException` there, like every write.
+
+> **Warning.** The scan reads every referenced id of the collection — one aggregation per reference
+> path, plus chunked existence reads on the origin collections — so its cost grows with the collection
+> and its references. Size the collection with `EstimatedDocumentCountAsync` before scanning a large
+> one. The [[Admin dashboard]] exposes both find and removal, one collection per request.
 
 ## The collection escape hatch
 

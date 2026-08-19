@@ -47,8 +47,10 @@ The database lifecycle belongs to the owner application, so a read-only context 
   startup keeps working with a mix of writable and read-only contexts.
 - **Migrations are denied**: `TryStartMigrationAsync` returns `null`, and the
   [[Admin dashboard]] renders the context with a *Read-only* badge, without migration controls or
-  status polling. Its *Model schemas* section still works: counting documents is a read, and it tells
-  you when the owner application has documents left on a deprecated schema.
+  status polling. Its *Model schemas*, *Document structures* and *Missing origin references* sections
+  still work — counting and scanning are reads — telling you when the owner application has documents
+  left on a deprecated schema, or dangling references; only the references removal, a write, is
+  denied.
 - **There is no [db context lock](Db-context-lock)**: reading `Engine.DbContextLock` throws
   `InvalidOperationException`, since claiming it would write the lock collection of a database this
   context can only read. Nothing in MongODM reaches for it on a read-only context — the works it
