@@ -206,8 +206,9 @@ deny them throwing `MongodmLazyLoadingException`.
 
 A load has nothing to read when the referred document doesn't exist on the origin collection anymore —
 deleted, or never created by a flow that persisted the referencing document alone. That is an
-inconsistency of the database, and each reference declares how its summaries react to it, with
-`MissingOriginDocumentMode`:
+inconsistency of the database, and each reference declares how its summaries react to it, with its
+`MissingOriginDocument` mode (a `ReactionMode`, the silent/warn/throw reaction enum of
+`Etherna.MongODM.Core.Options`):
 
 | Mode | Reaction |
 |---|---|
@@ -225,11 +226,10 @@ persisted data, and different from the `null` reference the delete propagation l
 completes. Denying it keeps the model a summary, so it still requires its origin document and a later
 read attempts the load again.
 
-Declare it on the reference configuration, beside its model maps (`MissingOriginDocumentMode` lives in
-`Etherna.MongODM.Core.Options`):
+Declare it on the reference configuration, beside its model maps:
 
 ```csharp
-config.MissingOriginDocument = MissingOriginDocumentMode.Throw;
+config.MissingOriginDocument = ReactionMode.Throw;
 ```
 
 Declare `Throw` on the references your code takes **decisions** on: a business flow reading default
@@ -269,14 +269,25 @@ keeps denormalized copies correct — see [[Change tracking and saving]].
 The summaries refresh **server side, in bulk**: one `UpdateMany` per hosting repository and reference
 member path rewrites the summary sub-document of every matching document with the **active** reference
 schema — so summaries persisted with older reference schemas migrate at their first refresh — and no
-document content is read back. Two edge behaviors to know:
+document content is read back. Edge behaviors to know:
 
 - a referenced model **deleted** while its update was pending skips the task with a warning; the
   references then follow the [origin delete policy](#deleting-a-referenced-model) of their reference —
   removed by default, by the delete propagation the domain delete enqueued;
 - a task executed while a flow holds [exclusive access](Exclusive-access) (e.g. a running migration)
   **fails and is retried** by the task runner, converging on the post-migration state — background
-  propagation never interleaves with a migration.
+  propagation never interleaves with a migration;
+- summaries hosted behind an **unknown document key** — a dictionary serialized in **document
+  representation** writes its keys as element names — sit on a path the update filter can't address
+  (querying unknown document keys is unsupported server side), so the task skips the path and those
+  summaries go **stale** when their origin changes. The engine build reports every such path, with
+  the reaction declared by the `NotPropagatedReferences` [option](Startup-and-configuration): a
+  warning per element path (the default), silent tolerance, or a
+  `MongodmNotPropagatedReferenceException` denying the build. Dictionaries in the **array of
+  documents** or **array of arrays** representation keep addressable paths, and their summaries
+  refresh like any other collection member, only on the entries of the changed model;
+- **read-only repositories** are skipped: their documents belong to another application, and stay
+  untouched.
 
 ## Deleting a referenced model
 
@@ -293,15 +304,15 @@ config.OriginDelete = OriginDeleteMode.DeleteReferencingDocument;
 |---|---|
 | `RemoveReference` | Remove the reference from the referencing documents: a reference hosted as an array item is pulled out of its array, any other one is set to null. **The default**: a domain delete never leaves its own references dangling. |
 | `DeleteReferencingDocument` | Delete the referencing documents, with a **domain delete** that propagates their own reference policies in turn: cascades chain across models, and stop on the documents already deleted — mutual reference cycles included. |
-| `KeepReference` | Keep the reference dangling: its summary reads react per `MissingOriginDocumentMode`. The explicit opt-out, for summaries that must survive their origin. |
+| `KeepReference` | Keep the reference dangling: its summary reads react per the `MissingOriginDocument` mode. The explicit opt-out, for summaries that must survive their origin. |
 
 The propagation runs off the request path via the [task runner](Background-tasks)
 (`DeleteDocDependenciesTask`), like the dependency updates: removals write **server side, in bulk** —
 one update per hosting repository and reference member path, matching the deleted id, so a reference
 concurrently rewritten to another document stays untouched — while cascades load the referencing
 models batch by batch and delete them through their repository. Until the task runs, the references
-dangle: reads inside that window react per `MissingOriginDocumentMode`, whose `Warn` default exists
-exactly for it.
+dangle: reads inside that window react per the `MissingOriginDocument` mode, whose `Warn` default
+exists exactly for it.
 
 What the propagation **doesn't** cover:
 

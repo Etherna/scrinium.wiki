@@ -30,8 +30,9 @@ public interface ITaskRunner
   values to every document that denormalized them. When no changed member is denormalized by any
   summary, no task is enqueued: there would be nothing to propagate. The propagation writes server
   side, with one bulk update (`UpdateMany`) per hosting repository and reference member path, reading
-  no document content back. This is what keeps denormalized copies in sync (see
-  [[References and denormalization]]).
+  no document content back. Read-only repositories, and paths it can't address with a filter (an
+  unknown document key — reported at engine build), stay untouched. This is what keeps denormalized
+  copies in sync (see [[References and denormalization]]).
 - **`DeleteDocDependenciesTask`** — enqueued when a model is deleted through its repository and at
   least one reference of the same db context can host its type declaring an
   [origin delete policy](References-and-denormalization) other than keeping the reference; it removes
