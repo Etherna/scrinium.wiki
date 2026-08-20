@@ -174,9 +174,12 @@ once you name that context in the typed factory and declare it a [child](DbConte
 `ParentFor<TChild>()`. Storing a bare id string and resolving it by hand against the other context
 costs you binding, lazy loading and the identity map, and spreads manual lookups across the codebase.
 
-> **Keep cross-context summaries id-only.** [Dependency updates](Background-tasks) don't cross
-> contexts, so members denormalized from another context aren't refreshed when their origin changes.
-> Denormalize across a context boundary only where a stale copy is acceptable.
+> **Denormalize across contexts only where every writer runs the propagation.**
+> [Dependency updates](Background-tasks) cross the parent–child boundary within one application, but
+> never cross applications: a process that doesn't host the referencing context leaves its summaries
+> stale. Denormalize members from a child context only when every application writing the child's
+> collections also hosts the referencing context; keep the summary id-only otherwise, unless a stale
+> copy is acceptable.
 
 ## Background threads
 

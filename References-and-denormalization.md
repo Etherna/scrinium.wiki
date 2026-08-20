@@ -119,9 +119,12 @@ declare it when it isn't:
   document materializes **one** instance across parent and child, and its changes persist with the
   child's save, which the parent's `SaveChangesAsync()` cascades.
 
-  > **Note.** [Dependency updates](Background-tasks) don't cross contexts: a summary denormalized from
-  > another context isn't refreshed when its origin changes. Keep cross-context summaries **id-only**
-  > unless a stale copy is acceptable.
+  > **Note.** [Dependency updates](Background-tasks) cross the parent–child boundary **within one
+  > application**: a child model changed through any context of the application refreshes the
+  > summaries denormalized into the parent's documents. They never cross applications — a process
+  > that doesn't host the parent context can't reach its documents — so denormalize members from a
+  > child context only when every application writing the child's collections also hosts the
+  > referencing context; keep the summary **id-only** otherwise, unless a stale copy is acceptable.
 
 ## New referred models auto-create
 
@@ -319,8 +322,11 @@ What the propagation **doesn't** cover:
 - **raw bulk deletes** (`DeleteManyAsync`) and deletes performed by **other applications**: no domain
   delete, no propagation — the missing origin references scan (see [[Repositories]] and the
   [admin dashboard](Admin-dashboard)) finds and removes what they leave behind;
-- **referencing documents of another db context**: the propagation is per engine, like the dependency
-  updates, so those references behave as `KeepReference` whatever they declare;
+- **referencing documents of other applications**: the propagation reaches the contexts of the
+  application performing the delete — the deleting context and the
+  [parent contexts](DbContext-and-engine) declaring it a child, like the dependency updates — never
+  the documents of an application that doesn't host them: those references behave as `KeepReference`
+  whatever they declare;
 - **reference paths the propagation can't address** with a filter — an unknown document key (a
   dictionary in document representation), or a fixed array position in the path — reported by the
   same scan as unverifiable;

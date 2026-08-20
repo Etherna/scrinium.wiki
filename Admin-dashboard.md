@@ -199,7 +199,7 @@ carries.
 | Mark | Meaning |
 |---|---|
 | *reference* | The element carries the [summary](References-and-denormalization) of a referenced document: the elements below it are denormalized copies, rewritten in every document carrying them when the referenced document changes them. |
-| *external* | No repository of this context handles the referenced model, so its documents are saved on the context owning them: [dependency updates](Background-tasks) don't cross contexts, and this summary is never refreshed. |
+| *external* | No repository of this context handles the referenced model, so its documents are saved on the context owning them: [dependency updates](Background-tasks) refresh this summary only when the change is applied by an application hosting both contexts. |
 | *not propagated* | An unknown document key sits in the element's path — a dictionary written with its keys as element names — which the [dependency-update task](Background-tasks) can't address with a filter: it skips it. |
 | *cycle* | The structure repeats one already expanded above it, naming the schema it repeats: documents nest it as deep as their data goes. |
 
