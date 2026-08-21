@@ -79,7 +79,14 @@ graph LR
 | `IsSeeded` / `SeedIfNeededAsync(lockWaitTimeout?, lockLeaseDuration?)` | [Seeding](Database-seeding) state and trigger. |
 | `ExecuteMigrationAsync`, `TryStartMigrationAsync`, `GetLastMigrationsAsync`, `GetMigrationAsync`, `IsMigrationRunningAsync` | [Migration](Migrations) control. |
 | `TryAcquireResourceLockAsync(resourceNamespace, resourceId, mode?, leaseDuration?)` / `IsResourceLockedAsync(resourceNamespace, resourceId)` | Acquire and inspect the application's [resource locks](Resource-locks). |
-| `TryGetLoadedModel(...)`, `RegisterLoadedModel`, `UnregisterLoadedModel`, `MarkChangeCandidate`, `ClearChangeCandidate`, `RemoveModelTracking` | Identity-map / change-tracking internals (rarely called directly). |
+| `TryGetLoadedModel(repository, modelId)` / `UnregisterLoadedModel(modelId, model)` | Escape hatches over the identity map (below): the instance already loaded for a document, and the eviction of one instance from the next loads deduplication. |
+
+The plumbing the library itself invokes on the context — change candidate marking, loaded model
+registration, model document tracking, lazy load reaction hooks — is not part of `IDbContext`:
+`DbContext` implements it explicitly on infrastructure interfaces (`IProxyModelsDbContext`, invoked
+by the generated proxy models and public only because the proxies compile into your assembly, and
+`IInternalDbContext`, internal to the library), so the surface you code against is application API
+only.
 
 ## The identity map
 
