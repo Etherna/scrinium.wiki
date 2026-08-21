@@ -133,7 +133,7 @@ migration would fail on those documents.
   closes the operation *cancelled* without migrating when that claim was released or taken over.
 
 Each start claims the db context lock for a **lease duration** you can choose, defaulted to
-`DbContextLock.DefaultLeaseDuration` (10 minutes) — how long the context stays locked if this
+`ResourceLock.DefaultLeaseDuration` (10 minutes) — how long the context stays locked if this
 instance dies mid-migration, and how long the claim survives while the job waits in the queue. It
 doesn't have to cover the migration itself, whose lease is renewed as it runs:
 

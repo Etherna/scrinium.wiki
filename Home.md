@@ -29,6 +29,7 @@ your terms — so you get **denormalized-document efficiency with a clean domain
 - ACID **transactions** with automatic enlistment of repository operations
 - **Multiple versioned schemas** per collection, with configurable **migration** scripts
 - Per-scope **identity map** and member-level change tracking
+- Server side **resource locks** on your own resources, exclusive or shared, with background-renewed leases
 - Asynchronous maintenance tasks via **[Hangfire](https://www.hangfire.io/)** (or your own task runner)
 - First-class **dependency injection**, ASP.NET Core and Hangfire integration
 - Optional **admin dashboard** to monitor and run migrations
@@ -54,7 +55,7 @@ your terms — so you get **denormalized-document efficiency with a clean domain
 
 **Operations & maintenance** — [[Migrations]] · [[Database seeding]] · [[Background tasks]] · [[Admin dashboard]] · [[Indexes]]
 
-**Advanced & reference** — [[Execution contexts]] · [[Exclusive access]] · [[Db context lock]] · [[Read-only access]] · [[Best practices and pitfalls]] · [[Exceptions reference]]
+**Advanced & reference** — [[Execution contexts]] · [[Exclusive access]] · [[Db context lock]] · [[Resource locks]] · [[Read-only access]] · [[Best practices and pitfalls]] · [[Exceptions reference]]
 
 ## Resources
 

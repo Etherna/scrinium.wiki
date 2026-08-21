@@ -37,6 +37,7 @@
 - [[Execution contexts]]
 - [[Exclusive access]]
 - [[Db context lock]]
+- [[Resource locks]]
 - [[Read-only access]]
 - [[Best practices and pitfalls]]
 - [[Exceptions reference]]

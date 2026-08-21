@@ -4,14 +4,15 @@ cross-instance counterpart of [exclusive access](Exclusive-access), which only b
 process: two instances of your app starting together seed once, and a migration started on one
 instance is denied on the others.
 
-You rarely touch it: seeding and migrations claim it for you.
+You rarely touch it: seeding and migrations claim it for you. It is the engine-bound instance of the
+same lease lock primitive your application can use on its own resources — see [[Resource locks]].
 
 ## What it is
 
 A single **lease document** per db context, in the collection named by
 `DbContextOptions.DbLockCollectionName` (default `"_db_lock"`), keyed by the context's `Identifier`
 (its `Identifier` option, or the context type name). The lock is exposed as
-`IDbContext.Engine.DbContextLock`.
+`IDbContext.Engine.DbContextLock`, an `IResourceLock`.
 
 Its boundary is that one document, so the lock excludes:
 
@@ -20,6 +21,7 @@ Its boundary is that one document, so the lock excludes:
 | The same db context, every application instance on that database | **Yes** — same lease document. |
 | Another db context on the same database | No — different key, different document. |
 | The same db context, but instances configured with a different `DbLockCollectionName` | No — different collection. |
+| The application's [resource locks](Resource-locks), sharing the collection | No — their documents are keyed by `namespace/resourceId`. |
 
 Claiming is one atomic upsert on the server: while a live lease exists the update matches nothing and
 the insert collides on the document id, so among concurrent claimers — from any process — exactly one
@@ -39,7 +41,7 @@ Three distinct steps, three distinct terms:
 - A **claim** takes the lock for an *owner id* and writes an expiration into the document. It survives
   on its own for the chosen lease duration, with nothing renewing it — the window between starting a
   migration and the [task runner](Background-tasks) picking the job up.
-- Resuming the claim turns it into a **lease**: an `IDbContextLockLease` that verifies the ownership,
+- Resuming the claim turns it into a **lease**: an `IResourceLockLease` that verifies the ownership,
   extends the expiration, and keeps **renewing it in background** — at a fifth of the lease duration —
   for as long as the lease object lives. Each resume stamps a fresh lease id, and renewals and
   releases match owner and lease id together, so a second resume of the same owner invalidates the
@@ -52,7 +54,7 @@ The lease also registers itself on the ambient [execution context](Execution-con
 flow finds it instead of claiming again — that's how a migration executed inside a seeding runs under
 the seeding's lease.
 
-`IDbContextLockLease.LeaseLostToken` is cancelled when the lease can't be assumed alive anymore: a
+`IResourceLockLease.LeaseLostToken` is cancelled when the lease can't be assumed alive anymore: a
 renewal found the lock taken over, or renewals kept failing for the whole lease duration. A migration
 passes it to its steps, so a lost lease cancels them and the operation closes *failed* rather than
 writing outside its exclusive window.
@@ -60,7 +62,10 @@ writing outside its exclusive window.
 ## When an owner dies
 
 Nothing renews the lease, it expires, and the **next claim takes it over** — no manual repair, no
-stuck lock. The lease duration is therefore how long a dead instance blocks the others.
+stuck lock. The lease duration is therefore how long a dead instance blocks the others. An expired
+document no claim ever reclaims is garbage collected by the server: the first claim of the process
+creates a TTL index on the lock collection, deleting expired documents
+`ResourceLock.AbandonedDocumentRetention` (1 day) after their expiration.
 
 The migration operations left open by dead owners are closed on the server by the next migration
 start: those still *New* become *Cancelled*, those *Running* become *Failed*. Until then the
@@ -70,7 +75,7 @@ enabled.
 
 ## Choosing the lease duration
 
-The duration is chosen **per operation**, defaulting to `DbContextLock.DefaultLeaseDuration`
+The duration is chosen **per operation**, defaulting to `ResourceLock.DefaultLeaseDuration`
 (10 minutes), and travels in the lease document so that whoever resumes the claim renews on it — the
 web process claiming a migration start and the background worker executing it are frequently
 different processes.
@@ -91,7 +96,7 @@ an instance dies mid-work.
 var op = await db.TryStartMigrationAsync(lockLeaseDuration: TimeSpan.FromHours(2));
 ```
 
-A duration shorter than `DbContextLock.MinLeaseDuration` throws `ArgumentOutOfRangeException` — the
+A duration shorter than `ResourceLock.MinLeaseDuration` throws `ArgumentOutOfRangeException` — the
 renewal interval is a fraction of it. The dashboard control additionally bounds its value to
 `IndexModel.MaxLockLeaseDurationMinutes` (24 hours) and requires it positive: the start handler
 validates it server side and reports a rejected value in the card's feedback line, starting nothing.
@@ -115,11 +120,12 @@ validates it server side and reports a rejected value in the card's feedback lin
 
 ## Reading and holding it yourself
 
-`Engine.DbContextLock` exposes the whole surface:
+`Engine.DbContextLock` exposes the whole `IResourceLock` surface:
 
 | Member | Does |
 |---|---|
-| `IsLockedAsync()` | True while an owner holds a **live** lease. An expired lease locks nothing. |
+| `IsLockedAsync()` | True while a **live** lease holds the lock. An expired lease locks nothing. |
+| `TryAcquireAsync(mode?, leaseDuration?)` | Claim and renewed lease in one atomic command, for a flow acquiring and working in the same process — see [[Resource locks]]. `null` when a live lease denies. |
 | `TryClaimAsync(ownerId, leaseDuration?)` | Claim the lock atomically. `false` when another owner holds it. |
 | `TryResumeClaimAsync(ownerId)` | Turn a claim into a renewed lease. `null` when the claim was released, or taken over by another owner. |
 | `TryReleaseAsync(ownerId)` | Release a claim never resumed into a lease. Owner-guarded, so a lock already taken over stays untouched. |
@@ -156,5 +162,6 @@ nothing in MongODM reaches for the lock there.
 
 ---
 
-Next: [[Exclusive access]] for the in-process side of the same picture, [[Migrations]] and
-[[Database seeding]] for the works the lock serializes.
+Next: [[Resource locks]] for the same primitive on your application's resources, [[Exclusive access]]
+for the in-process side of the same picture, [[Migrations]] and [[Database seeding]] for the works the
+lock serializes.

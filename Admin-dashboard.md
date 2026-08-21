@@ -131,7 +131,7 @@ Static assets are bundled in the package — no external client libraries or CDN
 ## Starting a migration: the lock lease duration
 
 Every start claims the [db context lock](Db-context-lock), and the *Advanced* section chooses the
-**lease duration** of that claim, in minutes — defaulted to `DbContextLock.DefaultLeaseDuration`
+**lease duration** of that claim, in minutes — defaulted to `ResourceLock.DefaultLeaseDuration`
 (10 minutes), accepted up to 24 hours (`IndexModel.MaxLockLeaseDurationMinutes`).
 
 It is how long the context stays locked to every instance if **this** instance dies before the

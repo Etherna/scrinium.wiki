@@ -63,6 +63,7 @@ graph LR
 | `RunWithExclusiveAccessAsync(action, lockOnRead)` | Run under [exclusive access](Exclusive-access) (used by seeding/migrations). |
 | `IsExclusiveReadEnabled` / `IsExclusiveWriteEnabled` | Whether an exclusive operation is locking access **in this process**. |
 | `DbContextLock` | The [db context lock](Db-context-lock), serializing seeding and migrations across application instances. Throws `InvalidOperationException` on a [read-only](Read-only-access) context. |
+| `GetResourceLock(resourceNamespace, resourceId)` | The [resource lock](Resource-locks) of an application resource, as an `IResourceLock` object. Same read-only denial as `DbContextLock`. |
 | `ProxyGenerator`, `SerializerRegistry`, `DiscriminatorRegistry`, `SerializerModifierAccessor`, `ExecutionContext`, `DbMaintainer`, `DbMigrationManager` | Infrastructure components. |
 
 ### On the context (`IDbContext`)
@@ -77,6 +78,7 @@ graph LR
 | `DocumentMigrationList` | Registered [migrations](Migrations). |
 | `IsSeeded` / `SeedIfNeededAsync(lockWaitTimeout?, lockLeaseDuration?)` | [Seeding](Database-seeding) state and trigger. |
 | `ExecuteMigrationAsync`, `TryStartMigrationAsync`, `GetLastMigrationsAsync`, `GetMigrationAsync`, `IsMigrationRunningAsync` | [Migration](Migrations) control. |
+| `TryAcquireResourceLockAsync(resourceNamespace, resourceId, mode?, leaseDuration?)` / `IsResourceLockedAsync(resourceNamespace, resourceId)` | Acquire and inspect the application's [resource locks](Resource-locks). |
 | `TryGetLoadedModel(...)`, `RegisterLoadedModel`, `UnregisterLoadedModel`, `MarkChangeCandidate`, `ClearChangeCandidate`, `RemoveModelTracking` | Identity-map / change-tracking internals (rarely called directly). |
 
 ## The identity map

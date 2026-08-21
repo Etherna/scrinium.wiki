@@ -51,10 +51,12 @@ The database lifecycle belongs to the owner application, so a read-only context 
   still work — counting and scanning are reads — telling you when the owner application has documents
   left on a deprecated schema, or dangling references; only the references removal, a write, is
   denied.
-- **There is no [db context lock](Db-context-lock)**: reading `Engine.DbContextLock` throws
-  `InvalidOperationException`, since claiming it would write the lock collection of a database this
-  context can only read. Nothing in MongODM reaches for it on a read-only context — the works it
-  coordinates are already denied.
+- **There are no locks**: reading `Engine.DbContextLock`, and asking for a
+  [resource lock](Resource-locks) (`GetResourceLock`, or the `TryAcquireResourceLockAsync` and
+  `IsResourceLockedAsync` facades), throw `InvalidOperationException`, since claiming a lock would
+  write the lock collection of a database this context can only read. Nothing in MongODM reaches for
+  the [db context lock](Db-context-lock) on a read-only context — the works it coordinates are
+  already denied — and your application coordinates through the locks of a db context it can write.
 
 On a **writable** context, migrations skip the index steps of its read-only repositories: the indexes
 of a shared collection belong to the collection owner, and must not be dropped or rebuilt by a

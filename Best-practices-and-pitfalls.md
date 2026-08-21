@@ -207,9 +207,11 @@ instance waits for it and fails when the wait elapses.
 > *cancelled* without migrating a document.
 
 ### Dispose a lock lease you hold yourself
-If custom maintenance claims the [db context lock](Db-context-lock) directly, put the lease in an
-`await using`. Its background renewals keep it alive for as long as the object lives, so a leaked
-lease denies every seeding and migration of that context, on every instance, indefinitely.
+If you claim the [db context lock](Db-context-lock) directly, or acquire a
+[resource lock](Resource-locks), put the lease in an `await using`. Its background renewals keep it
+alive for as long as the object lives, so a leaked lease holds its lock against every instance —
+denying every seeding and migration of the context, or every acquirer of the resource — until this
+process exits.
 
 ### Sharing the driver with another consumer, in the same process
 The MongoDB driver resolves discriminators and serializers through **process wide** static entry

@@ -66,7 +66,7 @@ completed the job.
 
 The wait is **bounded**, since the caller blocks on it: when the timeout elapses with the lock still
 held, seeding fails with a `MongodmDbSeedingException`. Its default is the lease duration of that
-call (`DbContextLock.DefaultLeaseDuration`, 10 minutes, unless you pass another). So with every
+call (`ResourceLock.DefaultLeaseDuration`, 10 minutes, unless you pass another). So with every
 instance on the same lease duration, a dead owner's lease always expires inside the wait, and only an
 owner **still alive**, working longer than the wait, fails your seeding.
 

@@ -44,7 +44,7 @@ These come from the surrounding infrastructure rather than the `Mongodm*` family
 |---|---|
 | `ExecutionContextNotFoundException` | A [serializer modifier](Querying) is enabled, or an [exclusive-access](Exclusive-access) flow starts, with **no ambient [execution context](Execution-contexts)** — open one with `InitAsyncLocalContext`. Ordinary operations self-create a context and never throw this. |
 | `UnauthorizedAccessException` | A flow writes a context's collections — or reads them, when the holder locked on read — while another holds [exclusive access](Exclusive-access) (e.g. during a migration); or a flow writes a [read-only](Read-only-access) collection — index management included. |
-| `InvalidOperationException` | `Engine.DbContextLock` is read on a [read-only](Read-only-access) context: claiming the [lock](Db-context-lock) would write a database this context can only read. |
+| `InvalidOperationException` | `Engine.DbContextLock` is read, or a [resource lock](Resource-locks) is asked for, on a [read-only](Read-only-access) context: claiming a [lock](Db-context-lock) would write a database this context can only read. |
 | `FormatException` | An id value serializes to a document or an array, so the operation can't address a document by it — an entity id is always a value ([[Domain models]]). `TryFindOneAsync` reads it as an id matching nothing and returns `null` instead of throwing. |
 
 ---
