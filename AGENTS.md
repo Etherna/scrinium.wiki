@@ -106,7 +106,7 @@ Pages are grouped into these sidebar sections (a page belongs to exactly one):
 3. **Working with data** — CRUD operations, Querying, Change tracking and saving, Transactions
 4. **Serialization & mapping** — Model mapping, Versioned schemas, References and denormalization, Custom serializers
 5. **Operations & maintenance** — Migrations, Database seeding, Background tasks, Admin dashboard, Indexes
-6. **Advanced & reference** — Execution contexts, Exclusive access, Read-only access, Best practices and pitfalls, Exceptions reference
+6. **Advanced & reference** — Execution contexts, Exclusive access, Db context lock, Resource locks, Read-only access, Best practices and pitfalls, Exceptions reference
 
 When adding a page, place it in the right section, add it to `_Sidebar.md`, and cross-link it from
 related pages. Prefer one well-scoped page over a sprawling one; link liberally with `[[...]]`.
@@ -118,6 +118,12 @@ related pages. Prefer one well-scoped page over a sprawling one; link liberally 
 - **Tone**: schematic and modern. Lead each page with a one-sentence statement of what it covers.
   Prefer short sections, tables for options/enums, fenced ` ```csharp ` blocks, and callouts
   (`> **Note**`, `> **Warning**`) for gotchas. Cut prose that doesn't help the reader act.
+- **Dryness is part of correctness.** The register stays formal, but every page must stay
+  immediately usable: state each fact once — the page that owns a concept explains it, every other
+  page links it with `[[...]]` instead of re-explaining; don't restate in prose what a table or
+  snippet already shows; prefer the single precise sentence over the hedged paragraph. When editing
+  a page for any reason, also trim what doesn't help the reader act: verbosity is a defect to fix
+  on sight, like a stale claim.
 - **Examples must compile** against the documented version. Prefer real, minimal snippets grounded in
   `samples/AspNetCoreSample` or the integration tests. Omit the LGPL license header from snippets
   (it's boilerplate), but keep code otherwise faithful.
