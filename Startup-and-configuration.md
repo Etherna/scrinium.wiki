@@ -1,6 +1,5 @@
-This page covers how to register MongODM in an ASP.NET Core app and every option you can set. If
-you're just getting going, [[First steps]] walks through a full example; come back here for the
-registration variants and the options reference.
+This page covers how to register MongODM in an ASP.NET Core app and every option you can set;
+[[First steps]] walks the same ground as a guided example.
 
 ## Two ways to register
 
@@ -77,8 +76,9 @@ builder.Services.AddHangfire(config =>
 builder.Services.AddHangfireServer();
 ```
 
-`config.UseMongODM()` registers the filter that flows a MongODM execution context into each Hangfire
-job. See [[Background tasks]] to implement a custom `ITaskRunner`.
+`config.UseMongODM()` registers the filter that opens a MongODM execution context for each Hangfire
+job and disposes it when the job completes. See [[Background tasks]] to implement a custom
+`ITaskRunner`.
 
 ## Registering database contexts
 
@@ -92,12 +92,10 @@ interface and its implementation (best for DI and testing):
 })
 ```
 
-Overloads let you register without an interface, pass a pre-built instance, or build the context from
-the service provider:
+Overloads let you register without an interface, or build the context from the service provider:
 
 ```csharp
 .AddDbContext<SampleDbContext>()                                   // no interface
-.AddDbContext<ISampleDbContext, SampleDbContext>(dbContextInstance)// existing instance
 .AddDbContext<ISampleDbContext, SampleDbContext>(sp => new SampleDbContext(/* ... */)) // factory
 ```
 
@@ -108,10 +106,9 @@ context.
 
 You can register **more than one** database context — call `AddDbContext` once per context.
 
-> **Warning — DI lifetimes.** A `DbContext` is registered **scoped**: each request (or Hangfire job)
-> gets its own instance, attached to the process-wide singleton engine. **Never inject a `DbContext`
+> **Warning — DI lifetimes.** A `DbContext` is registered **scoped**. **Never inject a `DbContext`
 > into a singleton service** — that captures the scoped context (and its identity map) for the whole
-> process. Keep every consumer of a context scoped or transient. See [[Best practices and pitfalls]].
+> process; keep every consumer scoped or transient. See [[Best practices and pitfalls]].
 
 ## Seeding on startup
 
@@ -128,8 +125,8 @@ app.Run();
 It resolves every registered context in a dedicated scope and runs its seeding only if not already
 seeded. Seeding is serialized across application instances by the
 [db context lock](Db-context-lock), so a context is seeded once however many instances start
-together; `SeedDbContexts(lockWaitTimeout, lockLeaseDuration)` sizes how long each seeding waits for
-another instance and how long it locks the context — see [[Database seeding]].
+together; the `SeedDbContexts(lockWaitTimeout, lockLeaseDuration)` parameters are documented in
+[[Database seeding]].
 
 ## Options reference
 
@@ -148,12 +145,12 @@ Configured via the `Action<DbContextOptions>` passed to `AddDbContext`.
 
 | Property | Default | Meaning |
 |---|---|---|
-| `ConnectionString` | `"mongodb://localhost/localDb"` | MongoDB connection string; its path segment names the database used, and one without it is rejected at startup. |
+| `ConnectionString` | `"mongodb://localhost/localDb"` | MongoDB connection string; its path segment names the database used, and one without it is rejected when the context first initializes (at startup, when `SeedDbContexts` runs). |
 | `DbLockCollectionName` | `"_db_lock"` | Collection holding the [db context lock](Db-context-lock) lease that serializes seeding and migrations across application instances, and the application's [resource locks](Resource-locks). Instances that must exclude each other need the same name. |
-| `DbName` | *(derived)* | Read-only: the database name the driver parses out of `ConnectionString`. A connection string declaring none fails fast with a detailed `InvalidOperationException` — the name reaches every log line as a structured field, so it can never be a piece of the connection string itself. |
+| `DbName` | *(derived)* | Read-only: the database name the driver parses out of `ConnectionString`. A connection string declaring none fails fast with a detailed `InvalidOperationException` that never quotes the connection string (its user-info section can carry credentials); the parsed name is what reaches log lines, as a structured field. |
 | `DbOperationsCollectionName` | `"_db_ops"` | Collection where MongODM logs its own operations (seeding, migrations). |
-| `EnableTransactionsWithReplicaSet` | `true` | When the deployment supports transactions (replica set / sharded cluster, detected at runtime), `SaveChangesAsync` flushes its changes inside an implicit transaction. Set `false` to opt out. Standalone servers always use plain saves. See [[Transactions]]. |
-| `Identifier` | `null` | Identifier that tags this context's logged operations; when `null`, the context's type name is used. |
+| `EnableTransactionsWithReplicaSet` | `true` | When the deployment supports transactions (replica set, sharded cluster or load-balanced topology, detected at runtime), `SaveChangesAsync` flushes its changes inside an implicit transaction. Set `false` to opt out. Standalone servers always use plain saves. See [[Transactions]]. |
+| `Identifier` | `null` | Identifies this context in its logged operations and as the [db context lock](Db-context-lock) key; when `null`, the context's type name is used. |
 | `ImplicitLazyLoad` | `Warn` | How the context reacts when a member of a [summary reference](References-and-denormalization) is read without being loaded: `Warn` loads logging a warning (once per member, per scope), `Silent` loads quietly, `Throw` denies the load with a `MongodmLazyLoadingException`. Prefer explicit preloads with `LoadValuesAsync` on performance-sensitive paths. |
 | `IsReadOnly` | `false` | Denies any write on the database from this context — document writes, index management, seeding and migrations; reads keep working. See [[Read-only access]]. |
 | `MigrationCallbackEveryTotDocuments` | `500` | Documents a [migration](Migrations) scan processes between two progress reports on its operation log. Reporting more often costs a write of the operation document each time. |

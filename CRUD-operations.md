@@ -73,9 +73,8 @@ await db.Cats.DeleteAsync(cat);     // by instance (evicts from identity map)
 ```
 
 A domain delete also **propagates in background** to the documents referencing the deleted model,
-applying the origin delete policy each [reference](References-and-denormalization) declares: by
-default the reference is removed — single members set to null, array items pulled — so a delete
-through the repository never leaves its own references dangling.
+applying the origin delete policy each [reference](References-and-denormalization) declares — by
+default the reference is removed.
 
 `DeleteManyAsync` is a **raw bulk delete** by filter — fast, but it skips the delete propagation and
 does **not** touch any scope's identity map:
@@ -108,7 +107,7 @@ await db.Wallets.AccessToCollectionAsync(collection =>
         Builders<Wallet>.Update.Inc(w => w.Balance, amount)));
 ```
 
-Built-in helpers cover the common shapes without dropping to the raw collection:
+Built-in helpers cover the common shapes without dropping to the driver collection:
 
 | Method | Does |
 |---|---|
@@ -117,10 +116,12 @@ Built-in helpers cover the common shapes without dropping to the raw collection:
 | `UpdateManyAsync(filter, update)` | Bulk `$set`/`$inc`/… over matching documents. |
 | `UpsertAsync` / `UpsertSetFieldAsync` / `UpsertIncrementAsync` / `UpsertAddToSetAsync` | Find-and-modify with insert of `onInsertModel` when absent. |
 
-> **Warning.** Atomic operations bypass change tracking and the identity map. A model already loaded
-> in the same scope won't reflect a server-side change you make this way — read it fresh in a new
-> [scope](DbContext-and-engine) when you need the updated value. This is intended: use atomic ops
-> precisely where you want to skip the unit of work. The upsert helpers also skip the
+> **Warning.** The server-side write bypasses the unit of work: a model already loaded in the same
+> scope won't reflect a change you make this way — read it fresh in a new
+> [scope](DbContext-and-engine) when you need the updated value. A model **returned** by the
+> `TryFindOneAnd*` helpers still materializes on the scope: registered and tracked when not loaded
+> yet, or the already-loaded (unrefreshed) instance when one is. The upsert helpers instead detach
+> the pre-image they return, and skip the
 > [auto-creation of new referred models](References-and-denormalization): an `onInsertModel`
 > referencing a model without id throws instead of persisting a broken reference.
 

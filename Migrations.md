@@ -33,9 +33,6 @@ public override IEnumerable<DocumentMigration> DocumentMigrationList =>
 ];
 ```
 
-A migration commonly runs alongside [secondary schemas](Versioned-schemas): schemas keep old documents
-readable, and the migration rewrites them when every document must be on the new shape.
-
 ## What a migration run does
 
 Running a db-context migration, under [exclusive access](Exclusive-access), performs three steps:
@@ -51,14 +48,12 @@ exclusive access.
 Two different locks apply while it runs:
 
 - **[Exclusive access](Exclusive-access)** locks every other flow of this context **in this process**
-  out of its collections (anything that must keep working — like the dashboard's status reads — takes
-  its own exclusive-access allowance). Other db contexts are not affected, and neither is the regular
-  collection traffic of the other application instances.
+  out of its collections. Other db contexts are not affected, and neither is the regular collection
+  traffic of the other application instances.
 - The **[db context lock](Db-context-lock)** is claimed with the operation and kept leased for the
   whole run, so **no other instance** can start a migration or a seeding of the same context
-  meanwhile. If that lease is lost — the lock taken over, or its renewals failing for a whole lease
-  duration — the running steps are cancelled and the operation closes *failed*, rather than writing
-  outside its window.
+  meanwhile. If that lease is lost, the running steps are cancelled and the operation closes
+  *failed* rather than writing outside its window.
 
 ## Failing documents
 
@@ -132,14 +127,8 @@ migration would fail on those documents.
   exclusive access (a dry run operation needs none): it resumes the lock claim the start made, and
   closes the operation *cancelled* without migrating when that claim was released or taken over.
 
-Each start claims the db context lock for a **lease duration** you can choose, defaulted to
-`ResourceLock.DefaultLeaseDuration` (10 minutes) — how long the context stays locked if this
-instance dies mid-migration, and how long the claim survives while the job waits in the queue. It
-doesn't have to cover the migration itself, whose lease is renewed as it runs:
-
-```csharp
-var op = await db.TryStartMigrationAsync(lockLeaseDuration: TimeSpan.FromHours(2));
-```
+Each start claims the db context lock for a `lockLeaseDuration`, defaulted to
+`ResourceLock.DefaultLeaseDuration` (10 minutes); choosing it is covered on [[Db context lock]].
 
 Each `DocumentMigration.MigrateAsync` accepts a progress callback (`callbackEveryTotDocuments`,
 `callbackAsync`), a `dryRun` and a `stopAtFirstError` flag, an `evictEveryTotDocuments` interval, and
@@ -155,8 +144,9 @@ summaries they referenced — so the scan holds an interval at a time, whatever 
 collection. What the context held before the scan stays, which is how the operation keeps logging its
 own progress while the scanned models come and go.
 
-The interval is `MigrationEvictEveryTotDocuments` (100 documents by default) and it is independent
-from `MigrationCallbackEveryTotDocuments` (500), the progress report interval: one tunes the memory
+The interval is the `MigrationEvictEveryTotDocuments` db context option (100 documents by default,
+see [[Startup and configuration]]) and it is independent from `MigrationCallbackEveryTotDocuments`
+(500), the progress report interval: one tunes the memory
 the scan retains, the other how often it writes the operation document. Raising the eviction interval
 holds more memory and lets the documents of an interval share what they load; lowering it does the
 opposite. The same bounding is available to your own scans through

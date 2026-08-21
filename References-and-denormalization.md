@@ -1,7 +1,7 @@
 This is MongODM's flagship feature. You store a related entity as a compact **summary** embedded in
 the referencing document (so you read the aggregate in one query, no joins), **lazy-load** any member
 you didn't denormalize, and MongODM keeps every denormalized copy **in sync automatically** when the
-origin changes. You get denormalized-document speed without the usual maintenance cost.
+origin changes.
 
 ## Reference, don't embed
 
@@ -28,6 +28,7 @@ declaration:
 ```csharp
 using Etherna.MongoDB.Bson;
 using Etherna.MongoDB.Bson.Serialization.Serializers;
+using Etherna.MongODM.Core;
 using Etherna.MongODM.Core.Serialization.Serializers;
 
 // Summary of a User: its id plus one denormalized field.
@@ -51,10 +52,8 @@ public static ReferenceSerializer<User, string> UserReference(IDbContextEngine e
 > **Every summary must carry the id.** The id is the reference's reason to exist — the
 > [identity-map](DbContext-and-engine) key, and the handle each non-denormalized member lazy-loads from;
 > a summary that deserializes without one is dropped, and the reference resolves to `null`. Map it
-> explicitly, on your entity base. And because a reference config **doesn't infer base types** — a level
-> you leave out gets an **empty** default map that drops whatever it declares, the id included — add a
-> map for the concrete type **and every base up to the last before `object`**, each mapping only that
-> level's summary members (empty where a level has none). The reference config is a separate schema
+> explicitly, on your entity base: a level you leave out gets an **empty** default map that drops
+> whatever it declares — the id included. The reference config is a separate schema
 > space, so re-declare the id's serializer here to match the origin; it isn't inherited from the
 > [model map](Model-mapping). For a polymorphic reference, add a map for each concrete subtype too.
 
@@ -79,19 +78,20 @@ The **source repository** is the origin a reference lazy-loads from (and the key
 declare it when it isn't:
 
 - **Implicit (default).** With no declaration, it resolves at engine build by walking from the
-  referenced type up its base chain to the **nearest** level with compatible repository properties.
-  Several repositories over the same model type — or, at that level, only key-incompatible ones —
-  fail fast at startup with `MongodmAmbiguousRepositoryException`; repositories at different
+  referenced type up its base chain to the **nearest** level declaring repository properties for the
+  type. Several repositories over the same model type at that level — or only key-incompatible
+  ones — fail fast at startup with `MongodmAmbiguousRepositoryException`; repositories at different
   hierarchy levels don't conflict, the nearest wins.
 - **Declared.** When there are multiple candidates, name the source with the typed factory; the
-  generic arguments are inferred from the selector and compatibility is checked at compile time:
+  typed selector parameter fixes the generic arguments — no explicit type arguments needed — and
+  compatibility is checked at compile time:
 
   ```csharp
-  ReferenceSerializer.Create<IMyDbContext, User, string>(
+  ReferenceSerializer.Create(
       dbContextEngine,
       // config also declares User's base hierarchy — elided here (see "Defining a reference serializer")
       config => config.AddModelMap<User>("…user-summary", map => { map.MapIdMember(u => u.Id); }),
-      sourceRepository: dbContext => dbContext.Users);
+      sourceRepository: (IMyDbContext dbContext) => dbContext.Users);
   ```
 
   The untyped constructor parameter (`sourceRepository: dbContext => ((IMyDbContext)dbContext).Repo`)
@@ -103,18 +103,18 @@ declare it when it isn't:
 
   ```csharp
   // in the referencing context's map
-  ReferenceSerializer.Create<IDirectoryDbContext, User, string>(
+  ReferenceSerializer.Create(
       dbContextEngine,
       // config also declares User's base hierarchy — elided here (see "Defining a reference serializer")
       config => config.AddModelMap<User>("…user-summary", map => { map.MapIdMember(u => u.Id); }),
-      sourceRepository: dbContext => dbContext.Users);
+      sourceRepository: (IDirectoryDbContext dbContext) => dbContext.Users);
 
   // in startup, on the referencing context's options
   options.ParentFor<IDirectoryDbContext>();
   ```
 
   The reference then behaves like any other: it binds the child's repository, lazy-loads through it,
-  and [auto-creates](References-and-denormalization) a `null`-id model into it. The referenced model
+  and [auto-creates](#new-referred-models-auto-create) a `null`-id model into it. The referenced model
   **belongs to the child context** — its identity map, change tracking and saves live there — so one
   document materializes **one** instance across parent and child, and its changes persist with the
   child's save, which the parent's `SaveChangesAsync()` cascades.
@@ -146,8 +146,9 @@ await db.Orders.CreateAsync(order);     // creates the User first, then the Orde
   included (a new `Order` holding a new `User` that references the `Order` back works).
 - Discovery is **transitive**: a new model referred by another new model is created too.
 - Each auto-created model joins the [unit of work](Change-tracking-and-saving) like an explicit
-  `CreateAsync`: later mutations are diffed and saved. Inside `SaveChangesAsync` the creations
-  enlist in the [implicit save transaction](Transactions).
+  `CreateAsync`: later mutations are diffed and saved. Inside `SaveChangesAsync` the creations into
+  this context's repositories enlist in the [implicit save transaction](Transactions); a creation
+  into a child context's source repository runs on the child's connection, outside it.
 - A model that already **has** an id is never re-created: auto-creation triggers on the `null` id only.
 
 > **Warning.** A reference to a model without id **fails the write** with a detailed
@@ -171,11 +172,12 @@ Which members count as **loaded** is decided by the reference document itself: a
 the document marks its member loaded, mapped through the reference schema that deserialized it —
 regardless of the member's setter accessibility (private setters included). A member the document
 doesn't carry — even one assigned by a serializer default value during deserialization — is not
-loaded: its first read lazy-loads the whole document from the origin repository.
+loaded: its first read lazy-loads the whole document from the origin repository. (A reference read
+through a custom [fallback serializer](Versioned-schemas) has no schema mapping elements to members:
+there the observed sets decide.)
 
-Read under the [reference serializer modifier](Querying) (`EnableReferenceSerializerModifier(readOnlyId: true)`)
-when you only need reference ids: summaries deserialize with **no** member marked loaded, so the id
-is the only member you can read without triggering a full load.
+When you only need reference ids, read under the reference serializer modifier
+(`EnableReferenceSerializerModifier(readOnlyId: true)`) — see [[Querying]].
 
 ### Explicit preloading
 
@@ -210,8 +212,7 @@ deny them throwing `MongodmLazyLoadingException`.
 A load has nothing to read when the referred document doesn't exist on the origin collection anymore —
 deleted, or never created by a flow that persisted the referencing document alone. That is an
 inconsistency of the database, and each reference declares how its summaries react to it, with its
-`MissingOriginDocument` mode (a `ReactionMode`, the silent/warn/throw reaction enum of
-`Etherna.MongODM.Core.Options`):
+`MissingOriginDocument` mode (a `ReactionMode`, from `Etherna.MongODM.Core.Options`):
 
 | Mode | Reaction |
 |---|---|
@@ -236,9 +237,8 @@ config.MissingOriginDocument = ReactionMode.Throw;
 ```
 
 Declare `Throw` on the references your code takes **decisions** on: a business flow reading default
-values in place of real data is worse than an exception, and only the exception keeps the model a
-summary instead of degrading it. The trade is availability inside the deletion window — a `Throw`
-reference can fail a read that a `Warn` one would have degraded.
+values in place of real data is worse than an exception. The trade is availability inside the
+deletion window — a `Throw` reference can fail a read that a `Warn` one would have degraded.
 
 Both load paths react the same way: the implicit lazy load of a member, and `LoadValuesAsync`, which
 reports every summary whose document the preload didn't find — where the inconsistency is, instead of at
@@ -264,10 +264,10 @@ collection. See [[Repositories]].
 ## Automatic dependency updates
 
 When you change a member that other documents denormalized, `SaveChangesAsync` enqueues a background
-`UpdateDocDependenciesTask` that propagates the new summary to **every** document referencing it. This
-runs off the request path via the [task runner](Background-tasks) and converges even after a
-[transaction](Transactions) abort (it's not part of the save transaction). This is the machinery that
-keeps denormalized copies correct — see [[Change tracking and saving]].
+`UpdateDocDependenciesTask` that propagates the new summary to **every** document of the application
+referencing it. This runs off the request path via the [task runner](Background-tasks) and converges
+even after a [transaction](Transactions) abort (it's not part of the save transaction); see
+[[Change tracking and saving]] for what the save enqueues.
 
 The summaries refresh **server side, in bulk**: one `UpdateMany` per hosting repository and reference
 member path rewrites the summary sub-document of every matching document with the **active** reference
@@ -381,10 +381,9 @@ schemas, which every lazy load runs through.
 
 ## Seeing the summaries
 
-The [admin dashboard](Admin-dashboard) renders the structure of the documents of every collection,
-marking the elements that carry a summary and expanding the members denormalized into them: it is the
-map of what each reference costs in stored data, and of what an update of a referenced document
-rewrites.
+The [admin dashboard](Admin-dashboard)'s document structures render each collection with the summary
+elements marked and expanded: the map of what each reference costs in stored data, and of what an
+update of a referenced document rewrites.
 
 ## Common shapes
 

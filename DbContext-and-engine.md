@@ -30,22 +30,7 @@ takes dependencies — MongODM builds and wires the context.
 
 ## Engine vs context
 
-```mermaid
-graph LR
-  subgraph Process
-    E["DbContextEngine (singleton)"]
-  end
-  subgraph "Scope: request"
-    A["DbContext"]
-  end
-  subgraph "Scope: Hangfire job"
-    B["DbContext"]
-  end
-  A -->|.Engine| E
-  B -->|.Engine| E
-```
-
-- **`DbContextEngine`** is a **singleton**, one per context type. Reach it via `context.Engine`.
+- **`DbContextEngine`** is a keyed **singleton**, one per context type. Reach it via `context.Engine`.
 - **`DbContext`** is **scoped** — one instance per request or job — and holds the unit-of-work state.
 
 `IDbContext` does **not** extend `IDbContextEngine`: engine members live under `.Engine`.
@@ -58,20 +43,22 @@ graph LR
 | `GetMongoCollection<T>(name, settings?, isReadOnly?)` | A driver collection guarded by the engine's access limitations (escape hatch). |
 | `MapRegistry` | Registered [model maps](Model-mapping) and schemas. |
 | `Options` | This context's `IDbContextOptions`. |
-| `SupportsTransactions` | True when the deployment allows [transactions](Transactions) (replica set / sharded), detected from topology. |
+| `SupportsTransactions` | True when the deployment allows [transactions](Transactions) (replica set, sharded or load-balanced), detected from the cluster topology; false while the topology is still undiscovered. |
 | `StartSessionAsync(ct)` | Start a driver session. |
 | `RunWithExclusiveAccessAsync(action, lockOnRead)` | Run under [exclusive access](Exclusive-access) (used by seeding/migrations). |
 | `IsExclusiveReadEnabled` / `IsExclusiveWriteEnabled` | Whether an exclusive operation is locking access **in this process**. |
 | `DbContextLock` | The [db context lock](Db-context-lock), serializing seeding and migrations across application instances. Throws `InvalidOperationException` on a [read-only](Read-only-access) context. |
 | `GetResourceLock(resourceNamespace, resourceId)` | The [resource lock](Resource-locks) of an application resource, as an `IResourceLock` object. Same read-only denial as `DbContextLock`. |
-| `ProxyGenerator`, `SerializerRegistry`, `DiscriminatorRegistry`, `SerializerModifierAccessor`, `ExecutionContext`, `DbMaintainer`, `DbMigrationManager` | Infrastructure components. |
+| `Identifier` | Names the context in its operation log and keys the [db context lock](Db-context-lock); defaults to the context's type name. |
+| `ProxyGenerator`, `SerializerRegistry`, `DiscriminatorRegistry`, `SerializerModifierAccessor`, `ExecutionContext`, `DbMaintainer`, `DbMigrationManager`, `DbContextType`, `IsSeededCache`, `Logger` | Infrastructure components and engine metadata. |
 
 ### On the context (`IDbContext`)
 
 | Member | Use |
 |---|---|
 | repositories (your properties) + `RepositoryRegistry` | Read and write documents. |
-| `ChangedModelsList` | Models flagged with pending changes by change tracking. |
+| `ChildDbContexts` | The child context instances attached from this context's scope (see Child contexts below). |
+| `ChangedModelsList` | Proxy models flagged as change candidates; the save diff decides what actually writes (see [[Change tracking and saving]]). |
 | `SaveChangesAsync(ct)` | Persist pending changes (see [[Change tracking and saving]]). |
 | `ExecuteInTransactionAsync(...)` | Run a block in a [transaction](Transactions). |
 | `DbOperations` | Log of MongODM's own operations (`_db_ops`). |
@@ -79,6 +66,8 @@ graph LR
 | `IsSeeded` / `SeedIfNeededAsync(lockWaitTimeout?, lockLeaseDuration?)` | [Seeding](Database-seeding) state and trigger. |
 | `ExecuteMigrationAsync`, `TryStartMigrationAsync`, `GetLastMigrationsAsync`, `GetMigrationAsync`, `IsMigrationRunningAsync` | [Migration](Migrations) control. |
 | `TryAcquireResourceLockAsync(resourceNamespace, resourceId, mode?, leaseDuration?)` / `IsResourceLockedAsync(resourceNamespace, resourceId)` | Acquire and inspect the application's [resource locks](Resource-locks). |
+| `IsMemberLoaded`, `LoadValuesAsync` (two overloads), `IsOutdatedModel` | [Summary](References-and-denormalization) inspection, explicit preloads and outdated-instance detection — see [[References and denormalization]]. |
+| `StartTransientModelsScope()` | A scope evicting at dispose the models materialized inside it, bounding the memory of massive scans — see [[Migrations]]. |
 | `TryGetLoadedModel(repository, modelId)` / `UnregisterLoadedModel(modelId, model)` | Escape hatches over the identity map (below): the instance already loaded for a document, and the eviction of one instance from the next loads deduplication. |
 
 The plumbing the library itself invokes on the context — change candidate marking, loaded model
@@ -98,7 +87,8 @@ Within one context instance (one scope), MongODM keeps an **identity map**: each
 - A full load **upgrades a summary in place**: if you first saw an entity as a denormalized
   [summary](References-and-denormalization) and later load it fully, the same instance gains the
   extra data.
-- `FindOneAsync` by id can return a loaded instance **without a database round trip**.
+- `FindOneAsync` by id returns an already-loaded **full** instance **without a database round trip**;
+  a loaded summary still queries, to be upgraded in place.
 - Deleting a document **evicts** it from the map; so does a reload that finds the document has
   changed type (the outdated instance is replaced).
 
@@ -114,15 +104,13 @@ serializer modifier so it doesn't grow one entry per document — see [[Querying
 
 ## DI lifetimes and captive dependencies
 
-The engine is a keyed **singleton**; the context is **scoped**. So:
-
 > **Warning.** Never inject a `DbContext` into a **singleton**. A singleton lives for the whole
 > process, so it would pin one scoped context — and its identity map — forever (a *captive
 > dependency*). Symptoms: ever-growing memory, stale reads, and changes saved through the wrong
 > context. Keep every consumer scoped or transient.
 
-For a **background service** (a hosted singleton), inject `IServiceScopeFactory` and open a fresh scope
-per work cycle:
+For a **background service** (a hosted singleton), inject `IServiceScopeFactory` and open a fresh
+scope per work cycle:
 
 ```csharp
 public sealed class Worker(IServiceScopeFactory scopeFactory) : BackgroundService
@@ -138,8 +126,6 @@ public sealed class Worker(IServiceScopeFactory scopeFactory) : BackgroundServic
     }
 }
 ```
-
-See [[Best practices and pitfalls]] for the real-world versions of this (and its violations).
 
 ## Child contexts
 

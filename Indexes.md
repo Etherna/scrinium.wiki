@@ -22,8 +22,6 @@ public IRepository<Vote, string> Votes { get; } = new Repository<Vote, string>(
 
 ## Common shapes
 
-A few common shapes:
-
 ```csharp
 // Unique single-field
 (Builders<User>.IndexKeys.Ascending(u => u.ExternalId),
@@ -88,18 +86,14 @@ drops it, with every other index outside the definition.
 
 ## Building and inspecting
 
-Indexes are created by the migration run of the first [seeding](Database-seeding) and rebuilt by every
-later [migration](Migrations) — on an already-seeded database, a change to `IndexBuilders` takes
-effect at the next migration. You can also drive them directly on a repository:
+On an already-seeded database, a change to `IndexBuilders` takes effect at the next
+[migration](Migrations). You can also drive the indexes directly on a repository:
 
 | Member | Does |
 |---|---|
 | `GetDefinedIndexModelsAsync()` | The `CreateIndexModel`s derived from `IndexBuilders`, plus the [automatic `ref_<path>` indexes](#automatic-reference-indexes) of the reference id paths a custom index doesn't already open. |
 | `BuildNewIndexesAsync()` | Create the defined indexes. |
 | `DeleteOldIndexesAsync()` | Drop indexes no longer among the defined ones (`_id_` is kept). |
-
-A [migration](Migrations) runs these as its first and last steps, so changing `IndexBuilders` and
-migrating brings the collection's indexes in line with the definition.
 
 > **Note.** On a [read-only](Read-only-access) repository or context, index management is denied like
 > any other write (listing stays available), and migrations skip the repository's index steps: the

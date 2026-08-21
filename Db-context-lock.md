@@ -21,7 +21,7 @@ Its boundary is that one document, so the lock excludes:
 | The same db context, every application instance on that database | **Yes** — same lease document. |
 | Another db context on the same database | No — different key, different document. |
 | The same db context, but instances configured with a different `DbLockCollectionName` | No — different collection. |
-| The application's [resource locks](Resource-locks), sharing the collection | No — their documents are keyed by `namespace/resourceId`. |
+| The application's [resource locks](Resource-locks), sharing the collection | No — their documents are keyed by `namespace/resourceId` (keep the context `Identifier` out of that `/`-separated shape, or it could alias one). |
 
 Claiming is one atomic upsert on the server: while a live lease exists the update matches nothing and
 the insert collides on the document id, so among concurrent claimers — from any process — exactly one
@@ -39,11 +39,10 @@ writes are simulated.
 Three distinct steps, three distinct terms:
 
 - A **claim** takes the lock for an *owner id* and writes an expiration into the document. It survives
-  on its own for the chosen lease duration, with nothing renewing it — the window between starting a
-  migration and the [task runner](Background-tasks) picking the job up.
+  on its own for the chosen lease duration, with nothing renewing it.
 - Resuming the claim turns it into a **lease**: an `IResourceLockLease` that verifies the ownership,
-  extends the expiration, and keeps **renewing it in background** — at a fifth of the lease duration —
-  for as long as the lease object lives. Each resume stamps a fresh lease id, and renewals and
+  extends the expiration, and keeps **renewing it in background** for as long as the lease object
+  lives. Each resume stamps a fresh lease id, and renewals and
   releases match owner and lease id together, so a second resume of the same owner invalidates the
   first lease instead of letting it release the lock under the winner.
 - Disposing the lease **releases** the lock right away, without waiting for the expiration — guarded
@@ -54,18 +53,16 @@ The lease also registers itself on the ambient [execution context](Execution-con
 flow finds it instead of claiming again — that's how a migration executed inside a seeding runs under
 the seeding's lease.
 
-`IResourceLockLease.LeaseLostToken` is cancelled when the lease can't be assumed alive anymore: a
-renewal found the lock taken over, or renewals kept failing for the whole lease duration. A migration
-passes it to its steps, so a lost lease cancels them and the operation closes *failed* rather than
-writing outside its exclusive window.
+`IResourceLockLease.LeaseLostToken` is cancelled when the lease can't be assumed alive anymore (see
+[[Resource locks]]). A migration passes it to its steps, so a lost lease cancels them and the
+operation closes *failed* rather than writing outside its exclusive window.
 
 ## When an owner dies
 
 Nothing renews the lease, it expires, and the **next claim takes it over** — no manual repair, no
-stuck lock. The lease duration is therefore how long a dead instance blocks the others. An expired
-document no claim ever reclaims is garbage collected by the server: the first claim of the process
-creates a TTL index on the lock collection, deleting expired documents
-`ResourceLock.AbandonedDocumentRetention` (1 day) after their expiration.
+stuck lock. The lease duration is therefore how long a dead instance blocks the others. Expired
+documents no claim reclaims are garbage collected by the server-side TTL index — see
+[[Resource locks]].
 
 The migration operations left open by dead owners are closed on the server by the next migration
 start: those still *New* become *Cancelled*, those *Running* become *Failed*. Until then the
@@ -115,8 +112,7 @@ validates it server side and reports a rejected value in the card's feedback lin
   denies other migrations and seedings while it scans — it only skips the in-process
   [exclusive access](Exclusive-access), since it persists nothing.
 - **[Seeding](Database-seeding).** `SeedIfNeededAsync` claims the lock around its whole flow. While
-  another owner holds it the call **waits**, re-reading the seeding state from the database between
-  attempts — so a context another instance seeded meanwhile is not seeded twice.
+  another owner holds it the call **waits** — see [[Database seeding]].
 
 ## Reading and holding it yourself
 
@@ -129,7 +125,7 @@ validates it server side and reports a rejected value in the card's feedback lin
 | `TryClaimAsync(ownerId, leaseDuration?)` | Claim the lock atomically. `false` when another owner holds it. |
 | `TryResumeClaimAsync(ownerId)` | Turn a claim into a renewed lease. `null` when the claim was released, or taken over by another owner. |
 | `TryReleaseAsync(ownerId)` | Release a claim never resumed into a lease. Owner-guarded, so a lock already taken over stays untouched. |
-| `TryGetAmbientLease()` | The lease an outer section of the current flow resumed, or `null`. |
+| `TryGetAmbientLease()` | The lease an outer section of the current flow resumed or acquired, or `null`. |
 
 Custom maintenance that must run once across instances claims it the same way seeding does, and pairs
 it with [exclusive access](Exclusive-access) to also lock out the flows of this process:

@@ -2,8 +2,7 @@ MongODM stores a **schema id** in every document, so several versions of a type 
 collection at once. The id lives in the `_s` element of the document (configurable, with read
 fallback names for documents written with a previous element name — see the `ModelMapSchemaId` row
 in [[Startup and configuration]]). When you change a model, you don't migrate all its documents —
-you register the old shape as a **secondary schema**, and old documents keep deserializing correctly. This is one of
-MongODM's biggest wins over a hand-rolled data layer.
+you register the old shape as a **secondary schema**, and old documents keep deserializing correctly.
 
 ## Active and secondary schemas
 
@@ -107,9 +106,8 @@ root document is read by the **active** schema. The id `fallback` is reserved fo
 can't be used as a normal schema id.
 
 Both those defaults are **reported**: MongODM logs a warning naming the model type and the
-unrecognized id, once per pair (up to a hundred distinct ids per serializer). It is the only signal
-of a degradation that is otherwise invisible — the active schema reading a shape it was never meant
-to read, and a summary whose every member access lazy-loads the origin document. A **configured**
+unrecognized id, once per pair (up to a hundred distinct pairs per serializer). The warning is the
+only signal of an otherwise invisible degradation. A **configured**
 fallback logs nothing: there the handling of unknown documents is your decision, not a surprise.
 
 ## Lazy schemas vs eager migrations

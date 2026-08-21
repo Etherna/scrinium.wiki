@@ -85,11 +85,9 @@ A few rules are at play here — they apply to every persisted model (full list 
 
 A **model map** tells the serializer how a model is written to and read from documents. You register
 maps by implementing `IModelMapsCollector` and calling `MapRegistry.AddModelMap<TModel>(...)`. The
-first argument is the map's **schema id**: an immutable, unique string stamped into each document to
-record which map wrote it, so MongODM knows which map to deserialize it with — this is what lets
-several schema versions coexist in one
-collection without migrating everything (see [[Versioned schemas]]). Any non-empty string works;
-GUIDs are a convenient choice.
+first argument is the map's **schema id**: an immutable string stamped into each document to record
+which map wrote it, letting several schema versions coexist in one collection (see
+[[Versioned schemas]]). Any non-empty string works; GUIDs are a convenient choice.
 
 ```csharp
 using Etherna.MongoDB.Bson;
@@ -168,7 +166,7 @@ public class SampleDbContext : DbContext, ISampleDbContext
 
     protected override Task SeedAsync()
     {
-        // Seed initial data here (runs once). See [[Database seeding]].
+        // Seed initial data here.
         return base.SeedAsync();
     }
 }
@@ -176,9 +174,10 @@ public class SampleDbContext : DbContext, ISampleDbContext
 
 - `Cats` is a **[repository](Repositories)** over `Cat` documents in the `"cats"` collection.
 - `ModelMapsCollectors` enumerates the collectors from step 3 so their maps get registered.
-- `SeedAsync` runs once to populate the database — leave it calling `base.SeedAsync()` for now.
+- `SeedAsync` populates the database, once per context across every application instance (see
+  [[Database seeding]]) — leave it calling `base.SeedAsync()` for now.
 
-> **Note.** In 0.25.0 the `DbContext` is created and wired by MongODM — you don't write a constructor
+> **Note.** The `DbContext` is created and wired by MongODM — you don't write a constructor
 > that takes dependencies or options. Options (connection string, database name…) are set at
 > registration time; see [[Startup and configuration]].
 
@@ -226,8 +225,9 @@ Inject the context interface and call the repository. This Razor Page adds, list
 
 ```csharp
 using Etherna.MongoDB.Driver.Linq;   // ToListAsync on the LINQ query
-using Etherna.MongODM.AspNetCoreSample.Models;
-using Etherna.MongODM.AspNetCoreSample.Persistence;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using System.ComponentModel.DataAnnotations;
 
 public class IndexModel : PageModel
 {
@@ -249,7 +249,7 @@ public class IndexModel : PageModel
     public List<Cat> Cats { get; } = new();
 
     [BindProperty]
-    public InputModel Input { get; set; }
+    public InputModel Input { get; set; } = default!;
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -283,14 +283,9 @@ public class IndexModel : PageModel
 }
 ```
 
-What MongODM is doing:
-
-- `CreateAsync(cat)` inserts a new document (and generates its `Id`).
-- `DeleteAsync(id)` removes it.
-- `QueryElementsAsync(elements => elements.ToListAsync())` runs a LINQ query over the collection and
-  returns the results.
-
-That's the full loop. Read [[CRUD operations]] and [[Querying]] for the complete repository API.
+That's the full loop: `CreateAsync` inserts the document (generating its `Id`), `DeleteAsync`
+removes it, and `QueryElementsAsync` runs a LINQ query over the collection — the complete repository
+API is in [[CRUD operations]] and [[Querying]].
 
 ## Result
 

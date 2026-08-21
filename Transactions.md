@@ -26,8 +26,9 @@ block completes and **aborts** if it throws, discarding every enlisted operation
 
 ## Requirements and limits
 
-- **Needs a replica set or sharded cluster.** Support is detected at runtime from the cluster topology
-  (`context.Engine.SupportsTransactions`); on a standalone server transactions aren't available.
+- **Needs a deployment supporting transactions** — a replica set, sharded cluster or load-balanced
+  topology, detected at runtime from the cluster topology (`context.Engine.SupportsTransactions`); on
+  a standalone server transactions aren't available.
 - **No automatic retry.** A retry would replay a unit of work whose in-memory state the first attempt
   already consumed — handle failures yourself.
 - **Sequential only.** A session can't run concurrent operations; don't `Task.WhenAll` repository calls
@@ -50,9 +51,8 @@ nested transaction.
 
 For **single-document** atomicity you don't need a transaction (or a replica set) at all — a server-
 side [atomic update](CRUD-operations) (`AccessToCollectionAsync` + `FindOneAndUpdateAsync`, or an
-`Upsert*` helper) is simpler and race-free. A common approach is to encode invariants
-in atomic single-document updates and rely on eventual dependency updates, rather than multi-document
-transactions. Use transactions when the atomic unit genuinely spans multiple documents.
+`Upsert*` helper) is simpler and race-free. Use transactions when the atomic unit genuinely spans
+multiple documents.
 
 ---
 

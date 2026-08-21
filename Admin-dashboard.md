@@ -21,6 +21,7 @@ builder.Services.AddMongODMWithHangfire()
 builder.Services.AddMongODMAdminDashboard();
 
 var app = builder.Build();
+app.UseStaticFiles();        // serves the dashboard's own script and stylesheet
 app.UseRouting();
 app.UseAuthorization();      // required by the dashboard
 app.MapRazorPages();
@@ -60,10 +61,10 @@ public interface IDashboardAuthFilter
 
 The default `LocalRequestsOnlyAuthFilter` authorizes a request only when it reaches the application
 **directly** from the host running it: a loopback or local-address connection — the IPv4-mapped IPv6
-forms included — carrying no forwarding header. A request bringing `Forwarded`, `X-Forwarded-*`,
-`X-Original-*` or `X-Real-IP` is denied whatever its connection address, because a proxy makes that
-address its own: without this an application behind a reverse proxy on the same host would authorize
-every client the proxy serves.
+forms included — carrying no forwarding header. A request bringing `Forwarded`, `X-Real-IP`, or the
+`For`/`Host`/`Prefix`/`Proto` members of the `X-Forwarded-*` and `X-Original-*` families is denied
+whatever its connection address, because a proxy makes that address its own: without this an
+application behind a reverse proxy on the same host would authorize every client the proxy serves.
 
 That also means the default filter **cannot** authorize a proxied deployment, not even a legitimate
 one: identifying the client is beyond what an address can do there. Add your own filter for real
@@ -83,8 +84,7 @@ the list, instead of configuring a filter allowing everyone.
 
 > **Warning.** The dashboard can start migrations and exposes internal state. The default filter only
 > allows direct local requests; if you change `AuthFilters` to expose it, gate it behind real
-> authentication. Emptying the list, like a permit-all filter, is fine only on an endpoint that's
-> already network-isolated.
+> authentication.
 > A proxy that forwards without adding any header is indistinguishable from a direct client, so on
 > that setup the default filter authorizes what the proxy serves: configure a filter of your own.
 
@@ -101,8 +101,8 @@ being entirely first party.
 queries every db context, a migration start — dry run included — scans every migrated collection, and
 a missing origin references scan reads every referenced id of a collection. A library can't register
 the rate limiter, an application-wide middleware; add yours if the dashboard is reachable beyond a
-trusted operator. Migration starts are already serialized per db context: one won't start while an
-operation of that context is open.
+trusted operator. Migration starts are already serialized per db context: one won't start while
+another owner holds the [db context lock](Db-context-lock).
 
 ## What it shows
 
@@ -114,13 +114,8 @@ operation of that context is open.
   the failing documents with id and error.
 - An **Advanced** section per card, collapsed by default, carrying the *Lock lease duration* of the
   start — see below.
-- A **Model schemas** section per context: which [schema ids](Versioned-schemas) the documents of each
-  collection can carry, and — on request — how many documents sit on each one.
-- A **Document structures** section per context: the shape of the documents of each collection, one
-  structure per registered schema, with the [reference](References-and-denormalization) elements marked
-  and their summaries expanded.
-- A **Missing origin references** section per context: the references of each collection whose origin
-  document doesn't exist anymore, found on request and removable on writable repositories.
+- A **Model schemas**, a **Document structures** and a **Missing origin references** section per
+  context — each detailed below.
 - A [read-only](Read-only-access) context renders with a *Read-only* badge and without migration
   controls or status polling; its model schemas, document structures and missing origin references
   sections work, since counting and scanning are reads and the structures come from the maps — only
@@ -134,10 +129,8 @@ Every start claims the [db context lock](Db-context-lock), and the *Advanced* se
 **lease duration** of that claim, in minutes — defaulted to `ResourceLock.DefaultLeaseDuration`
 (10 minutes), accepted up to 24 hours (`IndexModel.MaxLockLeaseDurationMinutes`).
 
-It is how long the context stays locked to every instance if **this** instance dies before the
-migration finishes, and it has to cover the delay before the background worker picks the job up — the
-only window nothing renews the lease. It does **not** have to cover the migration itself, however
-long it takes.
+What the duration covers — the death of this instance and the queue pickup window, never the
+migration itself — is explained on [[Db context lock]].
 
 The start handler validates the value server side, so a request bypassing the control gains nothing:
 a missing, non-positive or over-maximum duration is rejected with an error the card renders in its

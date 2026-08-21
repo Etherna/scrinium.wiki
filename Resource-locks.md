@@ -19,11 +19,12 @@ public async Task<bool> TryProcessOrderAsync(IDbContext dbContext, string orderI
 }
 ```
 
-`TryAcquireResourceLockAsync(resourceNamespace, resourceId, mode?, leaseDuration?)` acquires with a
-**single atomic command** on the server: among concurrent acquirers of the same resource — from any
-process — the admission is decided by that one write. It returns the active lease, or `null` when a
-live lease denies the acquisition: *try* semantics, like the migration starts — you decide whether to
-fail, retry, or skip.
+`TryAcquireResourceLockAsync(resourceNamespace, resourceId, mode?, leaseDuration?)` acquires
+atomically on the server: an exclusive acquisition is decided by one single write, among concurrent
+acquirers from any process; a shared one runs the same write, retried a bounded number of times on
+the rare first-insert collision (see the note under Shared holders). It returns the active lease, or
+`null` when a live lease denies the acquisition: *try* semantics, like the migration starts — you
+decide whether to fail, retry, or skip.
 
 | Mode | Admits | Denied by |
 |---|---|---|
@@ -62,14 +63,12 @@ the same collection as the [db context lock](Db-context-lock)
 |---|---|
 | The same namespace and resource id, every application instance on that database | **Yes** — same lease document. |
 | Another resource id, or another namespace | No — different document. |
-| The [db context lock](Db-context-lock) | No — its document is keyed by the context's bare `Identifier`. |
+| The [db context lock](Db-context-lock) | No — its document is keyed by the context's bare `Identifier` (an identifier containing `/` could alias an application lock: keep it out of that shape). |
 | Instances configured with a different `DbLockCollectionName` | No — different collection. |
 
 There is **nothing to set up**: no model map, no repository, no index builder. The collection sits
-outside the engine's access limitations, being coordination infrastructure — writable also while an
-[exclusive access](Exclusive-access) denies the context's collections, and written for real inside a
-[dry run](Migrations) — and the first acquisition of the process ensures its TTL index (see
-[When a holder dies](#when-a-holder-dies)).
+outside the engine's access limitations, being coordination infrastructure — see
+[[Db context lock]].
 
 ## The lease
 
@@ -124,10 +123,11 @@ with its own expiration, renewed by its own holder. So:
 
 Nothing renews its lease, the lease expires within its duration, and the next acquisition of the
 resource takes the document over — no manual repair, no cleanup task. The abandoned documents that no
-acquisition ever reclaims are garbage collected by the server: the first claim of the process creates
-a TTL index on the lock collection (`ResourceLock.AbandonedDocumentsTtlIndexName`), deleting expired
-documents `ResourceLock.AbandonedDocumentRetention` (1 day) after their expiration, so the collection
-stays bounded whatever the number of resources you lock.
+acquisition ever reclaims are garbage collected by the server: the first claim through the engine
+ensures a TTL index on the lock collection (`ResourceLock.AbandonedDocumentsTtlIndexName`; a creation
+failure is logged as a warning without denying the claim), deleting expired documents
+`ResourceLock.AbandonedDocumentRetention` (1 day) after their expiration, so the collection stays
+bounded whatever the number of resources you lock.
 
 ## The lock object
 

@@ -1,12 +1,12 @@
 A tour of how MongODM is put together — the packages, the engine/context split, and how a request
-flows through it. Read this once to build the mental model; the linked pages go deep on each part.
+flows through it.
 
 ## Packages
 
 MongODM is a stack of layered libraries. `MongODM.Core` holds the ODM logic and performs all data
 access through the MongoDB driver; the others adapt it to a host and a task runner —
 `MongODM.AspNetCore` also constructs the `MongoClient` it hands to the engine, and the Hangfire
-packages delegate their job storage to the external `Hangfire.Mongo`. The core package also
+package delegates its job storage to the external `Hangfire.Mongo`. The core package also
 ships a Roslyn **source generator** (`MongODM.Core.Generators`, under `analyzers/`) that emits the
 [model proxies](Domain-models) at compile time in every consuming project — no setup needed.
 
@@ -76,7 +76,7 @@ How models become documents:
   with an immutable **schema id** written into the document, so multiple schema versions live in one
   collection and old documents deserialize without a mass migration ([[Versioned schemas]]).
 - **Reference serializers** implement denormalization: a referenced entity is stored as a compact
-  **summary** (often just its id), and unloaded members lazy-load on access
+  **summary** (at minimum its id), and unloaded members lazy-load on access
   ([[References and denormalization]]).
 - **Serializer modifiers** tweak behavior for a block of operations — most importantly the **no-cache**
   modifier, which skips change tracking and the identity map for large read-only scans.
@@ -87,21 +87,23 @@ Details: [[Model mapping]].
 
 You read and write through [repositories](Repositories) (`IRepository<TModel, TKey>`). All collection
 access funnels through `AccessToCollectionAsync`, which is also your hook for **driver-level atomic
-operations** (e.g. `FindOneAndUpdateAsync`). As you mutate tracked models, a proxy interceptor records
-the changes; `SaveChangesAsync` then persists **only the changed members** in one atomic statement per
-model ([[Change tracking and saving]]). When the deployment supports it, that flush can run inside an
-implicit [transaction](Transactions).
+operations** (e.g. `FindOneAndUpdateAsync`). As you mutate tracked models, the generated proxy flags
+them as change candidates; `SaveChangesAsync` diffs each against its captured document and persists
+**only the changed members** in one atomic statement per model ([[Change tracking and saving]]).
+When the deployment supports it, that flush runs inside an implicit [transaction](Transactions).
 
 ## Background maintenance
 
 Some work must happen off the request path and is handed to a **task runner** (`ITaskRunner`, Hangfire
 by default — [[Background tasks]]):
 
-- **`UpdateDocDependenciesTask`** propagates a changed summary to every document that denormalized it,
-  keeping denormalized copies in sync.
-- **`MigrateDbContextTask`** runs a context [migration](Migrations) under exclusive access, holding
-  the [db context lock](Db-context-lock) claimed by its start so no other instance migrates or seeds
-  the same context meanwhile.
+- **`UpdateDocDependenciesTask`** propagates a changed summary to every document of the application
+  that denormalized it, keeping denormalized copies in sync.
+- **`DeleteDocDependenciesTask`** applies the origin delete policies of the references to a deleted
+  document — removing the references, or cascading the delete.
+- **`MigrateDbContextTask`** runs a context [migration](Migrations) under exclusive access (a dry run
+  skips it), holding the [db context lock](Db-context-lock) claimed by its start so no other instance
+  migrates or seeds the same context meanwhile.
 
 ## Putting it together — a request
 

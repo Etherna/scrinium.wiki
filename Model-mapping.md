@@ -38,10 +38,9 @@ IModelMapBuilder<TModel> AddModelMap<TModel>(
     Action<BsonClassMap<TModel>>? activeModelMapSchemaInitializer = null);
 ```
 
-- **`activeModelMapSchemaId`** — an immutable, unique string stamped into every document this map
-  writes, identifying the schema that produced it. Any non-empty string works, except the reserved
-  `fallback` (see [[Versioned schemas]]); GUIDs are convenient.
-  This is what makes [[Versioned schemas]] possible.
+- **`activeModelMapSchemaId`** — an immutable string stamped into every document this map writes,
+  identifying the schema that produced it (see [Schema id rules](#schema-id-rules)); GUIDs are
+  convenient. This is what makes [[Versioned schemas]] possible.
 - **The initializer** receives a `BsonClassMap<TModel>` (the driver's class map). Without it, MongODM
   applies `AutoMap()`.
 
@@ -70,11 +69,10 @@ Common customizations: `AutoMap()`, `MapMember(x => x.Prop)` / `UnmapMember(...)
 `GetMemberMap(x => x.Prop).SetElementName("db_name")`, `.SetSerializer(...)`,
 `.SetDefaultValue(...)`, `.SetIgnoreIfNull(true)`. To attach a [
 reference serializer](References-and-denormalization) to a member, set it with `SetSerializer` here.
-**Dates**: model dates are `DateTimeOffset` UTC instants; on each persisted date member set
+**Dates**: on each persisted date member set
 `map.GetMemberMap(x => x.SomeDate).SetSerializer(new DateTimeOffsetSerializer(BsonType.DateTime))`
 to store a plain, indexable BSON Date — with no configuration the driver default writes a
-`{DateTime, Ticks, Offset}` document. For creation instants of `ObjectId`-keyed entities, prefer
-deriving from the id (`ObjectId.CreationTime`) over persisting a member.
+`{DateTime, Ticks, Offset}` document. See [[Domain models]] for the date convention.
 
 > **Note.** The sample names the initializer parameter `schema`; it is a `BsonClassMap<TModel>`. We use
 > `map` here to avoid confusion with a *schema* (a versioned map — see below).
@@ -98,9 +96,8 @@ dbContextEngine.MapRegistry.AddCustomSerializerMap(new EthAddressSerializer());
 ```
 
 A custom serialized type can also key an entity, serving its `Id`: register the custom serializer map
-**before** the model maps of the entities it keys — `AddCustomSerializerMap` claims the serializer of
-its type when invoked. See [[Custom serializers]] for what MongODM provides, how to write your own,
-and custom serialized entity ids.
+**before** the model maps of the entities it keys. See [[Custom serializers]] for what MongODM
+provides, how to write your own, and custom serialized entity ids.
 
 ---
 

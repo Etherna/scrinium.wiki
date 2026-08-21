@@ -9,14 +9,15 @@ terminate with a driver async operator (from `Etherna.MongoDB.Driver.Linq`):
 ```csharp
 using Etherna.MongoDB.Driver.Linq;
 
+var cutoff = DateTime.UtcNow.AddYears(-2);
 var adults = await db.Cats.QueryElementsAsync(cats => cats
-    .Where(c => c.Age >= 2)
+    .Where(c => c.Birthday <= cutoff)
     .OrderBy(c => c.Name)
     .ToListAsync());
 
 var count  = await db.Cats.QueryElementsAsync(cats => cats.LongCountAsync());
 var oldest = await db.Cats.QueryElementsAsync(cats =>
-    cats.OrderByDescending(c => c.Age).FirstOrDefaultAsync());
+    cats.OrderBy(c => c.Birthday).FirstOrDefaultAsync());
 ```
 
 The query runs server-side; only the result is materialized. Pass `AggregateOptions` as the second
@@ -27,8 +28,9 @@ argument when you need them (e.g. `AllowDiskUse`). The provider is the driver's 
 Shape the result inside the query to fetch only what you need:
 
 ```csharp
+var cutoff = DateTime.UtcNow.AddYears(-2);
 var names = await db.Cats.QueryElementsAsync(cats => cats
-    .Where(c => c.Age >= 2)
+    .Where(c => c.Birthday <= cutoff)
     .Select(c => new { c.Id, c.Name })
     .ToListAsync());
 ```
@@ -39,15 +41,15 @@ var names = await db.Cats.QueryElementsAsync(cats => cats
 `PaginatedEnumerable<TResult>`:
 
 ```csharp
+var cutoff = DateTime.UtcNow.AddYears(-2);
 PaginatedEnumerable<Cat> page = await db.Cats.QueryPaginatedElementsAsync(
-    filter: cats => cats.Where(c => c.Age >= 2),
+    filter: cats => cats.Where(c => c.Birthday <= cutoff),
     orderKeySelector: c => c.Name,
     page: 0,
     take: 20,
     useDescendingOrder: false);
 
 foreach (var cat in page.Elements) { /* ... */ }
-// page.CurrentPage, page.MaxPage, page.PageSize, page.TotalElements
 ```
 
 | `PaginatedEnumerable<T>` | Meaning |
@@ -65,7 +67,7 @@ exceed `int.MaxValue` are refused with an `ArgumentOutOfRangeException`, before 
 > and the server walks them to discard them — with the right index too. It is the right shape for a
 > UI showing page numbers, on the first pages; for scanning a whole collection use a
 > [streaming read](#streaming-large-result-sets), and for an endless list prefer filtering from the
-> last key you read (`Where(c => c.Name > lastName)`) over a growing page number.
+> last key you read (`Where(c => c.Name.CompareTo(lastName) > 0)`) over a growing page number.
 
 ## Streaming large result sets
 
@@ -90,7 +92,7 @@ using (db.Engine.SerializerModifierAccessor.EnableCacheSerializerModifier(noCach
 {
     await db.Cats.QueryElementsAsync(async cats =>
     {
-        await foreach (var cat in cats.Where(c => c.Age >= 10).ToAsyncEnumerable())
+        await foreach (var cat in cats.ToAsyncEnumerable())
             Process(cat);
         return 0;   // QueryElementsAsync requires a result
     });
@@ -101,8 +103,7 @@ You can also inject `ISerializerModifierAccessor` directly. The modifier applies
 inside the `using` scope, on the current [execution flow](Execution-contexts) — so on a background
 thread with no ambient context, open one first (see [[Execution contexts]]).
 
-> **Best practice.** Any job that cursors over a whole collection (reindexing, GC, bulk export) should
-> read under no-cache. A scan that forgets it grows the identity map one entry per document. See
+> **Best practice.** Any job that cursors over a whole collection should read under no-cache — see
 > [[Best practices and pitfalls]].
 
 The companion `EnableReferenceSerializerModifier(readOnlyId: true)` materializes

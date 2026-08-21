@@ -14,22 +14,7 @@ dependency*): growing memory, stale reads, and changes saved through the wrong c
 > validation. Several such singletons capturing contexts is the same bug at scale.
 
 **Do** keep every consumer scoped or transient. For a hosted singleton, inject `IServiceScopeFactory`
-and open a scope per work cycle:
-
-```csharp
-public sealed class Worker(IServiceScopeFactory scopeFactory) : BackgroundService
-{
-    protected override async Task ExecuteAsync(CancellationToken stop)
-    {
-        while (!stop.IsCancellationRequested)
-        {
-            using var scope = scopeFactory.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<IMyDbContext>();
-            // ... one cycle ...
-        }
-    }
-}
-```
+and open a scope per work cycle — the pattern is on [[DbContext and engine]].
 
 ### Don't resolve context-backed services from the root provider
 Resolving a service that (transitively) needs a context from `app.ApplicationServices` at startup
@@ -50,23 +35,10 @@ dependencies immediately instead of as slow leaks.
 
 ### Wrap large scans in the no-cache modifier
 Every entity a query materializes normally enters the identity map. Over a full-collection scan that's
-unbounded growth. Read under [no-cache](Querying):
+unbounded growth: read under [no-cache](Querying), which carries the snippet.
 
-```csharp
-using (db.Engine.SerializerModifierAccessor.EnableCacheSerializerModifier(noCache: true))
-{
-    await db.Cats.QueryElementsAsync(async q =>
-    {
-        await foreach (var cat in q.ToAsyncEnumerable())
-            Process(cat);
-        return 0;   // QueryElementsAsync requires a result
-    });
-}
-```
-
-> **Real trap.** A read path that streams every document under no-cache stays flat; the same scan
-> *without* it — a reindex job, a garbage collector, a bulk export — grows the identity map one entry
-> per document. Any reindex/GC/export job should read under no-cache.
+> **Real trap.** A reindex job, a garbage collector or a bulk export that forgets the modifier grows
+> the identity map one entry per document.
 
 ### Scan with transient models scopes when the models must stay tracked
 No-cache is for scans that only **read**: under it a model carries no db context, so it can't be
@@ -99,27 +71,18 @@ its own configurable interval.
 ## Writes
 
 ### Keep exposed state read-only
-Change tracking diffs a **loaded (proxy)** model at save only if something flagged it (a created
-non-proxy instance is always diffed). Property sets and method calls flag it; so does **reading** a
-member that hands out mutable state (a `List<>`, a reference-type value object with public setters or
-methods), since a change made through the handed-out value can't be seen. That's
-legal, but it turns plain reads into save-time diffs. Expose collections as read-only interfaces and
-keep value objects immutable, and reads stay free — see [[Domain models]]. Casting a read-only view
-back to its mutable type to sneak a change past detection is unsupported.
+**Reading** a member that hands out mutable state flags the model for a save-time diff, like a set
+does ([[Change tracking and saving]]). Expose collections as read-only interfaces and keep value
+objects immutable, and reads stay free — the exposure rules are on [[Domain models]].
 
 ### Preload summary members on performance-sensitive paths
 An implicit lazy load is synchronous over the database call: correct, but it degrades the reading
 path, and a loop over summaries can silently issue one query per element. Preload explicitly with
-`LoadValuesAsync` — it accepts a whole collection and loads the missing documents **per source
-repository**, one `$in` query per chunk of a thousand ids — and inspect with `IsMemberLoaded`:
+`LoadValuesAsync`, and inspect with `IsMemberLoaded` — the batching is on
+[[References and denormalization]].
 
-```csharp
-await dbContext.LoadValuesAsync(team.Members, u => u.Email, u => u.CreationDateTime);
-```
-
-Preload a **page** of summaries, not an unbounded set: the chunking bounds each query and each
-materialized result, not their number. A reference array that grows with the data is the modelling
-mistake behind those batches — keep the id on the other side and query it paged.
+Preload a **page** of summaries, not an unbounded set. A reference array that grows with the data is
+the modelling mistake behind those batches — keep the id on the other side and query it paged.
 
 The `ImplicitLazyLoad` [option](Startup-and-configuration) makes the implicit loads observable:
 `Warn` (the default) logs each first occurrence per member per scope — your map of the spots worth
@@ -132,35 +95,30 @@ change.
 ### Prefer atomic operations for hot fields
 Concurrent changes to the **same** member are last-writer-wins ([[Change tracking and saving]]). For
 counters, balances and sets, use an [atomic server-side update](CRUD-operations) and encode the
-invariant in the filter — for example debiting a balance so it can't go negative:
-
-```csharp
-await db.Wallets.AccessToCollectionAsync(c =>
-    c.FindOneAndUpdateAsync(
-        Builders<Wallet>.Filter.And(
-            Builders<Wallet>.Filter.Eq(w => w.Id, id),
-            Builders<Wallet>.Filter.Gte(w => w.Balance, -amount)),   // no overdraw, race-free
-        Builders<Wallet>.Update.Inc(w => w.Balance, amount)));
-```
+invariant in the filter — the balance-debit example is on that page.
 
 ### Mutating after `CreateAsync` needs no re-read
 A just-created instance isn't a proxy, but `CreateAsync` captures its model document: later
 mutations are diffed
 and saved by the next `SaveChangesAsync` ([[Change tracking and saving]]).
 
-### Deleting a referred document leaves the references pointing at it
-Deleting a document doesn't clean the summaries other documents denormalized from it: those references
-keep an id addressing nothing, and the first read of a member they don't carry throws
-`MongodmMissingOriginDocumentException` — it also fails the save of a referencing document, whose
-reference schema denormalizes a member the summary lacks. Clear the references as part of the delete,
-or, where the referred document is allowed to disappear, declare that reference's
-`MissingOriginDocument` as `Warn` or `Silent` ([[References and denormalization]]).
+### Deletes that don't propagate leave references dangling
+A domain delete repairs its own references in background: each
+[reference](References-and-denormalization) declares an **origin delete policy**, applied when the
+referred model is deleted through its repository — by default the reference is removed. What dangles
+comes from the deletes that don't propagate: raw bulk deletes (`DeleteManyAsync`), deletes by other
+applications, and `KeepReference` references. Those summaries react per the reference's
+`MissingOriginDocument` mode — the default `Warn` logs and degrades the summary; `Throw` denies the
+reads of missing members and the saves that denormalize them. Find and repair what dangles with the
+missing origin references scan ([[Repositories]]).
 
 ## Comparing entities
 
 ### Compare by `Id`, not by reference
-`EntityModelBase` doesn't override `==`, so `a == b` is reference equality — which only holds for two
-instances from the **same** identity map. Across scopes or contexts it wrongly reports "different".
+`EntityModelBase<TKey>` overrides `Equals` with id-based equality — same concrete runtime type and a
+non-default id — but not `==`: `a == b` is reference equality, which only holds for two instances
+from the **same** identity map. Across scopes or contexts it wrongly reports "different", and the
+runtime-type condition makes even `Equals` reject a proxy against a non-proxy of the same model.
 
 > **Real trap.** Comparing `entity.Owner != user` where `Owner` and `user` came from different
 > contexts rejected the real owner — reference equality holds only within one identity map. Compare
@@ -227,13 +185,9 @@ with MongODM, serialize its types once outside a db operation — at startup, fo
 bind to the driver serializers.
 
 ### Don't expose the dashboard with a permit-all filter
-The [[Admin dashboard]] can start migrations and remove missing origin references. Its default filter
-authorizes only direct local
-requests, and denies anything carrying a forwarding header; if you widen `AuthFilters`, gate it behind
-real authentication. Emptying the list leaves the dashboard unrestricted, and that — like a permit-all
-filter — is acceptable only on an already network-isolated endpoint.
-Behind a reverse proxy the default filter is not an option — an address identifies the proxy, not the
-client — so write a filter validating an authenticated principal.
+The [[Admin dashboard]] can start migrations and remove missing origin references: if you widen its
+`AuthFilters` beyond the local-only default, gate it behind real authentication — the filter model
+and the reverse-proxy caveat are on its page.
 
 ### Evolve schemas lazily, migrate eagerly only when needed
 Use [secondary schemas](Versioned-schemas) so old documents keep working with no upfront cost; run a

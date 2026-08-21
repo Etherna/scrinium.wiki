@@ -12,7 +12,7 @@ you want wired for you.
 | **`MongODM.AspNetCore.UI`** | The optional **admin dashboard** (Razor Pages area) to monitor contexts and run migrations. | Add when you want the built-in dashboard. See [[Admin dashboard]]. |
 
 Installing `MongODM` transitively brings in `MongODM.AspNetCore`, `MongODM.Hangfire` and
-`MongODM.Core`. Add `MongODM.AspNetCore.UI` separately if you want the dashboard.
+`MongODM.Core`.
 
 ```
 PM> Install-Package MongODM
@@ -33,7 +33,7 @@ Add the MyGet feed to your `nuget.config` when you want the latest pre-release b
 
 ## Target frameworks
 
-The libraries multi-target **.NET 8, 9 and 10**, so they run on any of those. The MongoDB driver they
+The libraries multi-target **.NET 8, 9 and 10**. The MongoDB driver they
 use is the **Etherna fork** (`Etherna.MongoDB.Driver`, namespaces `Etherna.MongoDB.*`) — reference
 MongODM's packages, not the official `MongoDB.*` ones.
 

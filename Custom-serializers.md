@@ -37,8 +37,7 @@ map.GetMemberMap(x => x.Labels)
 ```
 
 Pass key/value serializers to the three-arg constructor when the values need special handling (e.g. a
-dictionary whose values are references). `ReadOnlyDictionarySerializer` is the `IReadOnlyDictionary`
-counterpart.
+dictionary whose values are references).
 
 ### HexToBinaryDataSerializer
 
@@ -94,16 +93,14 @@ class MoneyMap : IModelMapsCollector
 }
 ```
 
-Typical uses: money as `Decimal128`, an address or hash as a normalized string, even an AES-GCM
-encrypted-at-rest string — each a small `SerializerBase<T>` registered with `AddCustomSerializerMap`.
-
 ## Members typed `object`
 
 A member typed `object` — or an `object` valued dictionary, the usual metadata bag — serializes
-through the driver's `ObjectSerializer`, which accepts only the types of its allow list: the framework
-primitives, and nothing else by default. A document naming any other type in its `_t` is refused on
-read, and a value of another type is refused on write, so a document can't decide which type
-materializes in your model.
+through the driver's `ObjectSerializer`, which accepts only the types of its allow list: the driver's
+default framework types — primitives, common value types, framework collections, and arrays and
+enums of allowed types — and nothing else by default. A document naming any other type in its `_t` is
+refused on read, and a value of another type is refused on write, so a document can't decide which
+type materializes in your model.
 
 Widen it deliberately, for the types you accept, by registering an `ObjectSerializer` of your own:
 
@@ -115,13 +112,15 @@ dbContextEngine.MapRegistry.AddCustomSerializerMap<object>(
                                  type == typeof(MyAllowedType)));
 ```
 
-The same guard is what makes **interface typed members** work: their serializer resolves the concrete
-type through the object serializer, so a member typed `IAttachment` reads back the implementation its
-document names, provided that type is allowed.
+The registered `ObjectSerializer` is also what makes **interface typed members** work: the driver's
+interface serializer installs itself only over it and writes the member through it, so only allowed
+implementations persist; on read the implementation is resolved from the document's discriminator.
 
 > **Note.** An [entity model](Domain-models) never belongs in an `object` member: entities are stored
-> as [references](References-and-denormalization), and embedding one is refused at engine build — see
-> [[Model mapping]].
+> as [references](References-and-denormalization), and the allow list refuses a mapped model type in
+> an `object` member, on write and on read — never widen it with an entity type. (The engine-build
+> freeze validates declared member serializers only, so it can't see what an `object` member holds —
+> see [[References and denormalization]] for the freeze.)
 
 An **id** typed `object` is a different matter, and is refused at engine build: it doesn't commit to
 an id type, the contract repositories and references key on. Registering a custom serializer map for
@@ -182,11 +181,10 @@ same serializer serves every other `Isbn` member of the db context, and the type
 [queries](Querying) and [indexes](Indexes) like any other member type.
 
 > **An id serializer writes a value.** Whatever the id type, its serializer must emit a BSON value —
-> the `WriteString` above — never a document or an array: an entity is addressed by an atomic key,
-> and a document valued id is read by MongoDB as an operator expression instead of a value. A
+> the `WriteString` above — never a document or an array (the rationale is on [[Domain models]]). A
 > serializer emitting a document is refused when it renders, by every operation addressing a document
 > by its key and by the create itself; the id types whose serializer declares a composite fail fast at
-> engine build. See [[Domain models]].
+> engine build.
 
 > **Note.** `AddCustomSerializerMap` claims the serializer of its type when invoked: register custom
 > serializer maps **before** the model maps of the entities they key, like `BookMap` above. Mapping

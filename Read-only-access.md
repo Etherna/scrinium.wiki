@@ -28,8 +28,9 @@ options or by the context's — and repositories with different flags coexist on
 
 ## What is denied, what keeps working
 
-Enforcement lives on the guarded collection wrapper, so it also covers raw driver operations through
-[`AccessToCollectionAsync`](Repositories). A denied operation throws `UnauthorizedAccessException`.
+Enforcement lives on the guarded collection wrapper, so it also covers driver-level operations
+through [`AccessToCollectionAsync`](Repositories). A denied operation throws
+`UnauthorizedAccessException`.
 
 | Denied on a read-only collection | Keeps working |
 |---|---|
@@ -56,7 +57,7 @@ The database lifecycle belongs to the owner application, so a read-only context 
   `IsResourceLockedAsync` facades), throw `InvalidOperationException`, since claiming a lock would
   write the lock collection of a database this context can only read. Nothing in MongODM reaches for
   the [db context lock](Db-context-lock) on a read-only context — the works it coordinates are
-  already denied — and your application coordinates through the locks of a db context it can write.
+  already denied; coordinate your own locking through a db context the application can write.
 
 On a **writable** context, migrations skip the index steps of its read-only repositories: the indexes
 of a shared collection belong to the collection owner, and must not be dropped or rebuilt by a
@@ -64,8 +65,7 @@ consumer.
 
 ## The shared collection pattern
 
-The typical setup pairs an owner application writing a collection with consumers reading it. The
-consumer declares its own context over the owner's database, read-only:
+The consumer declares its own context over the owner's database, read-only:
 
 ```csharp
 public interface IReadOnlySampleDbContext : IDbContext

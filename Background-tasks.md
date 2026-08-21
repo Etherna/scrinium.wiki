@@ -28,23 +28,20 @@ public interface ITaskRunner
 
 - **`UpdateDocDependenciesTask`** — enqueued when a changed model is saved (by `SaveChangesAsync`, or
   by `ReplaceAsync` with dependent-document updates enabled) and at least one changed member is
-  denormalized by a reference summary of the same db context, or of a writable
-  [parent context](DbContext-and-engine) of the application declaring it a child — one task per
-  involved context; it propagates the changed members' new values to every document that denormalized
-  them. When no changed member is denormalized by any summary, no task is enqueued: there would be
-  nothing to propagate. The propagation writes server side, with one bulk update (`UpdateMany`) per
-  hosting repository and reference member path, reading no document content back. Read-only
-  repositories, and paths it can't address with a filter (an unknown document key — reported at
-  engine build), stay untouched. This is what keeps denormalized copies in sync (see
-  [[References and denormalization]]).
+  denormalized by a reference summary **sourced on the saving repository** — of the same db context,
+  or of a writable [parent context](DbContext-and-engine) of the application whose reference declares
+  that source with the typed factory — one task per involved context; it propagates the changed
+  members' new values to every document of the application that denormalized them. When no changed
+  member is denormalized by any summary, no task is enqueued: there would be nothing to propagate.
+  How the propagation writes, and which paths it can't address, is covered in
+  [[References and denormalization]].
 - **`DeleteDocDependenciesTask`** — enqueued when a model is deleted through its repository and at
-  least one reference of the same db context, or of a writable parent context of the application,
-  can host its type declaring an [origin delete policy](References-and-denormalization) other than
-  keeping the reference — one task per involved context; it removes the references to the deleted
-  document — server side, one update per hosting repository and reference member path — or deletes
-  the referencing documents where their reference declares the cascade, with domain deletes that
-  chain their own policies in turn. Read-only repositories, and paths it can't address with a filter,
-  stay untouched.
+  least one reference **sourced on the deleting repository** — of the same db context, or of a
+  writable parent context whose reference declares that source with the typed factory — can host its
+  type declaring an [origin delete policy](References-and-denormalization) other than keeping the
+  reference — one task per involved context; it removes the references to the deleted document, or
+  deletes the referencing documents where the reference declares the cascade. The removal shapes and
+  the cascade chaining are covered in [[References and denormalization]].
 
 - **`MigrateDbContextTask`** — runs a db-context [migration](Migrations) under
   [exclusive access](Exclusive-access); a [dry run](Migrations) operation runs without it, since it

@@ -49,14 +49,15 @@ you do, references to that type need to know which repository is their origin �
 | **Read one** | `FindOneAsync(id\|predicate)`, `TryFindOneAsync(id\|predicate)` | [[CRUD operations]] |
 | **Query** | `QueryElementsAsync(...)`, `QueryPaginatedElementsAsync(...)`, `FindAsync(...)` | [[Querying]] |
 | **Update (tracked)** | mutate a tracked model, then `SaveChangesAsync` | [[Change tracking and saving]] |
-| **Update (atomic)** | `AccessToCollectionAsync`, `TryFindOneAndUpdateAsync`, `UpdateManyAsync`, `Upsert*` | [[CRUD operations]] |
+| **Update (atomic)** | `AccessToCollectionAsync`, `TryFindOneAnd*`, `UpdateManyAsync`, `Upsert*` | [[CRUD operations]] |
 | **Replace** | `ReplaceAsync(model)` | [[CRUD operations]] |
 | **Delete** | `DeleteAsync(id\|model)`, `DeleteManyAsync(filter)` | [[CRUD operations]] |
-| **Indexes** | `RepositoryOptions.IndexBuilders`, `BuildNewIndexesAsync`, `DeleteOldIndexesAsync` | [[Indexes]] |
+| **Indexes** | `RepositoryOptions.IndexBuilders`, `GetDefinedIndexModelsAsync`, `BuildNewIndexesAsync`, `DeleteOldIndexesAsync` | [[Indexes]] |
 | **Counts** | `EstimatedDocumentCountAsync()`, `CountDocumentsBySchemaIdAsync()` | below |
 | **Missing origin references** | `FindMissingOriginReferencesAsync()`, `RemoveMissingOriginReferencesAsync()` | below |
 
-Every repository also exposes `ModelType`, `KeyType`, `Name`, and its `DbContext`.
+Every repository also exposes `ModelType`, `KeyType`, `Name`, `IsReadOnly`, `ModelIdToString`, and
+its `DbContext`.
 
 ## Counting documents
 
@@ -72,7 +73,7 @@ var estimatedCount = await Cats.EstimatedDocumentCountAsync();
 they carry, resolved from the configured element name or from one of its read fallback names (see the
 `ModelMapSchemaId` row in [[Startup and configuration]]). Documents carrying no schema id element are
 counted aside, and schema ids that no map declares are reported too — together, they are the documents
-a [migration](Migrations) has to rewrite:
+no registered schema accounts for:
 
 ```csharp
 var (documentsBySchemaId, documentsWithoutSchemaId) = await Cats.CountDocumentsBySchemaIdAsync();
@@ -90,11 +91,9 @@ Both work on [read-only](Read-only-access) repositories and db contexts: countin
 ## Missing origin references
 
 A [reference](References-and-denormalization) whose origin document doesn't exist anymore has
-nothing to load (see the missing origin documents section of that page). Domain deletes repair their
-own references in background, per the origin delete policy each reference declares: what dangles
-comes from raw bulk deletes, deletes by other applications (whose propagation never reaches this
-application's documents), and paths the propagation can't address — and this scan is the tool
-covering them.
+nothing to load (see the missing origin documents section of that page). What dangles comes from the
+deletes the [origin delete propagation](References-and-denormalization) doesn't cover; this scan
+finds it.
 `FindMissingOriginReferencesAsync` scans the collection: for every reference element
 path of the registered schemas — secondary ones included, since a reference written by a deprecated
 schema still points to its origin document — it reads the **distinct referenced ids** server side and
@@ -155,8 +154,9 @@ var count = await Cats.AccessToCollectionAsync(collection =>
 
 By default (`handleImplicitDbExecutionContext: true`) it opens a db execution context around the
 operation, so documents materialized inside it register on the current scope (identity map and change
-tracking). Enlistment in an ambient [transaction](Transactions) is automatic for every operation on
-the context's collections, with or without the flag.
+tracking). Enlistment in an ambient [transaction](Transactions) is automatic, with or without the
+flag, for every operation on the context's collections that can run in a transaction (change stream
+watches and estimated document counts stay session-less).
 
 ---
 

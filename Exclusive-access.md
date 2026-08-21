@@ -25,8 +25,7 @@ await db.Engine.RunWithExclusiveAccessAsync(async () =>
 
 While a flow holds exclusive access, **any other flow of this process** that writes the engine's
 collections — and, when locked on read (the default), any read too — gets an
-`UnauthorizedAccessException` (thrown by the internal `LimitedAccessMongoCollection` that wraps them,
-index management included). This is why a migration effectively pauses the application's normal
+`UnauthorizedAccessException` (thrown by the guarded collection wrapper, index management included). This is why a migration effectively pauses the application's normal
 traffic against the affected context — on this instance. Other instances of the same application see
 nothing: they are excluded from *starting* a seeding or a migration by the
 [db context lock](Db-context-lock), not from their regular traffic. A migration
@@ -49,8 +48,7 @@ post-exclusive state — background propagation never interleaves with a migrati
 
 ## When you'd use it directly
 
-Most of the time exclusive access is machinery behind [seeding](Database-seeding) and
-[migrations](Migrations) and you never call it. Reach for `RunWithExclusiveAccessAsync` directly only
+Reach for `RunWithExclusiveAccessAsync` directly only
 for **custom maintenance** that must run without concurrent access to the context's data — and expect
 other requests hitting that context to fail with `UnauthorizedAccessException` for the duration, so run
 it in a maintenance window.

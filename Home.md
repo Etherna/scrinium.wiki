@@ -27,7 +27,7 @@ your terms — so you get **denormalized-document efficiency with a clean domain
 - **Automatic update** of denormalized data across referencing documents
 - Repositories organized under **database contexts** (unit of work)
 - ACID **transactions** with automatic enlistment of repository operations
-- **Multiple versioned schemas** per collection, with configurable **migration** scripts
+- **Multiple versioned schemas** per collection, with configurable **migrations** between them
 - Per-scope **identity map** and member-level change tracking
 - Server side **resource locks** on your own resources, exclusive or shared, with background-renewed leases
 - Asynchronous maintenance tasks via **[Hangfire](https://www.hangfire.io/)** (or your own task runner)
@@ -43,19 +43,7 @@ your terms — so you get **denormalized-document efficiency with a clean domain
 - **[[First steps]]** — build a small app end to end with the `AspNetCoreSample`
 - **[[Startup and configuration]]** — register MongODM in ASP.NET Core and set its options
 
-## Documentation map
-
-**Getting started** — [[Packages and feeds]] · [[First steps]] · [[Startup and configuration]]
-
-**Core concepts** — [[Architecture overview]] · [[Domain models]] · [[DbContext and engine]] · [[Repositories]]
-
-**Working with data** — [[CRUD operations]] · [[Querying]] · [[Change tracking and saving]] · [[Transactions]]
-
-**Serialization & mapping** — [[Model mapping]] · [[Versioned schemas]] · [[References and denormalization]] · [[Custom serializers]]
-
-**Operations & maintenance** — [[Migrations]] · [[Database seeding]] · [[Background tasks]] · [[Admin dashboard]] · [[Indexes]]
-
-**Advanced & reference** — [[Execution contexts]] · [[Exclusive access]] · [[Db context lock]] · [[Resource locks]] · [[Read-only access]] · [[Best practices and pitfalls]] · [[Exceptions reference]]
+The full page set is in the sidebar, grouped by topic.
 
 ## Resources
 

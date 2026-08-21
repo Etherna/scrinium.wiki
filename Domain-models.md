@@ -15,7 +15,8 @@ objects are serialized inline within their owner.
 
 MongODM defines the interfaces; you implement them — usually via your own base classes, like the ones
 below. (`Etherna.MongODM.Core.Domain.Models` also ships ready-made `ModelBase` /
-`EntityModelBase<TKey>` implementations with these exact names; the bases below mirror them.)
+`EntityModelBase<TKey>` implementations with these exact names; the bases below show their essential
+shape — the shipped `EntityModelBase<TKey>` also implements id-based `Equals`/`GetHashCode`.)
 
 ```csharp
 public interface IModel
@@ -33,13 +34,13 @@ public interface IEntityModel<TKey> : IEntityModel
 ```
 
 - **`ExtraElements`** captures document fields not mapped to a property while a document
-  deserializes. It's what lets a schema drop a member without changing its id — the document
-  model tolerates added and removed fields (see [versioned schemas](Versioned-schemas)) — and
+  deserializes. It's what lets a schema drop a member without changing its id — deserialization
+  tolerates added and removed fields (see [versioned schemas](Versioned-schemas)) — and
   what a schema's fix function reads to migrate old values. The bag lives only inside the load:
   MongODM empties it once deserialization (and the fix, when present) has run, and never writes
   extra data back on save.
-- **`IEntityModel`** carries no member of its own: it is the marker telling entity models — with an
-  identity, living in their own collection, referenced by others — from plain embedded models.
+- **`IEntityModel`** carries no member of its own: it is the marker distinguishing entity models
+  from plain embedded models.
   Unlinking related models on delete needs no hook on the model: each
   [reference](References-and-denormalization) declares its own origin delete policy, propagated in
   background when the model is deleted through its repository.
@@ -60,12 +61,9 @@ public abstract class EntityModelBase<TKey> : ModelBase, IEntityModel<TKey>
 }
 ```
 
-Model dates are `DateTimeOffset` **UTC instants** (`UtcNow`). To persist one as a plain, indexable
-BSON Date, set `DateTimeOffsetSerializer(BsonType.DateTime)` on its member map (see
-[[Model mapping]]): with no configuration, the driver default writes a `{DateTime, Ticks, Offset}`
-document. For the **creation instant** of an entity with an `ObjectId` id, prefer deriving it from
-the id — `ObjectId.CreationTime` embeds it with seconds precision — over persisting a dedicated
-member.
+Model dates are `DateTimeOffset` **UTC instants** (`UtcNow`); how to persist them as plain BSON
+Dates — and when to derive a creation instant from an `ObjectId` id instead — is configured per
+member in [[Model mapping]].
 
 ## The rules
 
@@ -104,7 +102,8 @@ public virtual void AddKitten(Kitten kitten) => _kittens.Add(kitten);
 Exposing a **mutable** collection type (`List<T>`, an array, `IDictionary<>`) is legal, but every
 **read** of it flags the model for a diff at save: a change made through the handed-out collection
 can't be intercepted, so MongODM assumes one may have happened
-([[Change tracking and saving]]). With read-only exposure, reads stay free. Casting a read-only view
+([[Change tracking and saving]]). With read-only exposure, reads stay free when the element type is
+itself immutable or an entity (see the value object rules below). Casting a read-only view
 back to its mutable type to sneak a change past detection is unsupported.
 
 ### 5. Domain methods need no annotations
@@ -167,8 +166,6 @@ public class GeoCoordinate : ModelBase   // ModelBase : IModel
     public virtual double Longitude { get; protected set; }
 }
 ```
-
-It has no repository of its own; it's serialized inside whichever entity holds it.
 
 Keep value objects **genuinely immutable**: protected/init-only setters and no public mutating
 methods. A value object exposing public setters or business methods counts as mutable state, and

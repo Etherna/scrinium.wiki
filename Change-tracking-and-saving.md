@@ -49,10 +49,8 @@ replaces.
 ### New referred models auto-create
 
 A changed member can reference an entity that was **never persisted** (its id is still `null`): the
-save **creates those models first**, into their source repositories — ids assigned upfront, so the
-references serialize complete — and then writes the update, with the creations enlisted in the
-implicit save transaction. See [[References and denormalization]] for the full behavior and its
-failure modes.
+save **creates those models first**, into their source repositories, and then writes the update. See
+[[References and denormalization]] for the full behavior and its failure modes.
 
 ### Save refreshes the model
 
@@ -72,18 +70,19 @@ collection) are **last-writer-wins**. For hot fields, prefer an
 ### Saves and transactions
 
 With `EnableTransactionsWithReplicaSet` (default `true`) and a deployment that supports transactions,
-`SaveChangesAsync` flushes its changed models inside an **implicit transaction** of its own — atomic
-with no extra code. It's skipped when there are no changes, and when a session is already ambient
-(inside [`ExecuteInTransactionAsync`](Transactions)) the saves **enlist in it** instead of nesting.
+`db.SaveChangesAsync()` flushes its changed models inside an **implicit transaction** of its own —
+atomic with no extra code. It's skipped when there are no changes, and when a session is already
+ambient (inside [`ExecuteInTransactionAsync`](Transactions)) the saves **enlist in it** instead of
+nesting. A direct `repository.SaveChangesAsync(model)` opens none: its update is a single atomic
+statement, but its auto-creations are separate writes.
 [Child contexts](DbContext-and-engine) save on their own connections, outside both. Standalone
 servers use plain saves. See [[Transactions]].
 
 ## After the save: denormalized references
 
-When you change a member that other documents denormalized, MongODM enqueues a background
-`UpdateDocDependenciesTask` to propagate the new summary to every referencing document. This runs off
-the request path via the [task runner](Background-tasks) and is **not** part of the save transaction
-— after an abort it converges to the committed state. See [[References and denormalization]].
+Changing a member that other documents denormalized enqueues a background propagation of the new
+summary — off the request path, outside the save transaction, converging to the committed state
+after an abort. See [[References and denormalization]].
 
 ---
 

@@ -61,8 +61,8 @@ out of its collections while seeding proceeds — keep seed logic focused.
 While another owner holds the db context lock — another instance seeding the same database, or a
 migration, or a diagnostic [dry run](Migrations) — `SeedIfNeededAsync` **waits**, retrying every 5
 seconds (more often when its wait timeout is under 20 seconds) and re-reading the seeding state from
-the database between attempts. It returns `false` without seeding as soon as it sees the other owner
-completed the job.
+the database between attempts. It returns `false` without seeding as soon as a re-read finds the
+context seeded; a lock freed by a migration or a dry run instead lets the wait claim it and seed.
 
 The wait is **bounded**, since the caller blocks on it: when the timeout elapses with the lock still
 held, seeding fails with a `MongodmDbSeedingException`. Its default is the lease duration of that
@@ -90,7 +90,7 @@ app.SeedDbContexts(lockWaitTimeout: TimeSpan.FromMinutes(30));
 > **Tip.** Seeding runs in its own scope. If your application raises its own domain events on
 > create/save and you don't want them firing during seed, disable that dispatch inside `SeedAsync` —
 > MongODM itself has no event facility to turn off. Seed logic runs once, so it needn't be
-> idempotent — but writing it defensively doesn't hurt.
+> idempotent.
 
 ---
 
