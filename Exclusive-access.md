@@ -21,6 +21,23 @@ await db.Engine.RunWithExclusiveAccessAsync(async () =>
   writes.
 - While it runs, `Engine.IsExclusiveReadEnabled` / `IsExclusiveWriteEnabled` report the state.
 
+## Opening the window
+
+The window opens in two steps. First the engine sets its exclusive flags, so every guarded operation
+starting from now on is denied (or admitted by an allowance, see below). Then it **drains** the
+operations admitted a moment before the flags flipped, still running against the collections: every
+guarded operation counts in flight on the engine for the span of its forwarded driver call, and the
+action starts only when the counted operations complete — writes always, reads only when locked on
+read, since reads left open keep flowing during the whole window.
+
+- Operations admitted by an allowance never count: they are the ones meant to work during the window.
+- A cursor already handed out iterates past the drain: the count covers the call that opened it, not
+  its iteration.
+- The drain is bounded by the `ExclusiveAccessDrainTimeout`
+  [db context option](Startup-and-configuration) (5 minutes by default): an operation still in flight
+  at the timeout denies the window with a `TimeoutException` naming the context and the counts, and
+  the engine returns to normal access — the action never runs beside an operation admitted before it.
+
 ## What other flows see
 
 While a flow holds exclusive access, **any other flow of this process** that writes the engine's
@@ -50,8 +67,9 @@ post-exclusive state — background propagation never interleaves with a migrati
 
 Reach for `RunWithExclusiveAccessAsync` directly only
 for **custom maintenance** that must run without concurrent access to the context's data — and expect
-other requests hitting that context to fail with `UnauthorizedAccessException` for the duration, so run
-it in a maintenance window.
+other requests hitting that context to fail with `UnauthorizedAccessException` for the duration, and
+the call itself to wait for the requests already in flight before starting, so run it in a maintenance
+window.
 
 If the application runs in more than one instance, pair it with the
 [db context lock](Db-context-lock): exclusive access alone leaves the other instances free to run the
