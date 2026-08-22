@@ -125,13 +125,26 @@ Built-in helpers cover the common shapes without dropping to the driver collecti
 > [auto-creation of new referred models](References-and-denormalization): an `onInsertModel`
 > referencing a model without id throws instead of persisting a broken reference.
 
-The upsert helpers write the `onInsertModel` through update instructions, one per top level element
-of its serialized form (its id and the fields the update itself touches excluded). Update field names
-are **paths**, so a model serializing an element whose name contains a `.` — a member mapped onto a
-legacy field named that way, a custom serializer naming elements from data — can't be written that
-way: the field would land nested instead of literal, a different document from the one an insert
-writes, so the upsert refuses it with a detailed `InvalidOperationException`. Keep such a member out
-of the `onInsertModel`, or write it with `CreateAsync`.
+The upsert helpers write the `onInsertModel` through update instructions, one per element of its
+serialized form (its id excluded). An element the update writes stays out, and an element the update
+writes **inside** splits into its sub elements, down to the updated field: a nested update keeps the
+siblings of the field it touches, so the document created when nothing matches carries the same
+elements `CreateAsync` writes for that model, with the update applied.
+
+Update field names are **paths**, and the element names composing them — the top level ones, and
+those of a split element — have to work as path segments. When they can't, the upsert refuses the
+model with a detailed `InvalidOperationException` instead of writing a document different from the
+one an insert writes:
+
+| The `onInsertModel` serializes | Why the upsert can't write it |
+|---|---|
+| an element whose name contains a `.` — a member mapped onto a field named that way, a dictionary key, a custom serializer naming elements from data | the field would land nested instead of literal |
+| an element with an empty name | no update path addresses it |
+| an array, a scalar or a `null` where the update writes inside | it can't be set beside the updated field, and the update alone would create a nested document in its place |
+
+Keep such a member out of the `onInsertModel` and write it with `CreateAsync`, or give it a value the
+update can complete — an empty dictionary rather than a `null`, for instance. A name of any shape
+inside an element the update leaves whole is stored as an insert stores it.
 
 ---
 
