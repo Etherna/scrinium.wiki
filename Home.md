@@ -51,4 +51,4 @@ The full page set is in the sidebar, grouped by topic.
 - Issue tracker (Jira **MODM**): <https://etherna.atlassian.net/projects/MODM>
 - Underlying driver: MongODM uses the Etherna MongoDB driver fork (`Etherna.MongoDB.*`); for
   driver-level topics see the [MongoDB C# Driver docs](https://www.mongodb.com/docs/drivers/csharp/)
-- License: GNU LGPL-3.0 · Questions: [info@etherna.io](mailto:info@etherna.io)
+- License: GNU LGPL-3.0-or-later · Questions: [info@etherna.io](mailto:info@etherna.io)
