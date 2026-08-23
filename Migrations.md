@@ -22,6 +22,19 @@ Other constructors give you more control:
 | `(sourceRepository, destinationRepository, Func<TModel, object> convert)` | Convert and insert each document into another collection. |
 | `(sourceRepository, Func<TModel, IRepository?> destinationSelector, convert)` | Per-document destination; return `null` to skip a document. |
 
+A migration scans every document of its source repository, unless `DocumentsFilter` restricts it to
+the ones to rewrite. The filter matches the documents as **stored**, since a migration also addresses
+documents the current maps don't shape anymore:
+
+```csharp
+new DocumentMigration<Cat, string>(Cats)
+{
+    DocumentsFilter = new BsonDocument(
+        ModelMapSchema.DeprecatedIdElementName,
+        new BsonDocument("$exists", true))
+}
+```
+
 ## Registering migrations
 
 Override `DocumentMigrationList` on your [context](DbContext-and-engine):

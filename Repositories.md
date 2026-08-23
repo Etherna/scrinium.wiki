@@ -54,6 +54,7 @@ you do, references to that type need to know which repository is their origin �
 | **Delete** | `DeleteAsync(id\|model)`, `DeleteManyAsync(filter)` | [[CRUD operations]] |
 | **Indexes** | `RepositoryOptions.IndexBuilders`, `GetDefinedIndexModelsAsync`, `BuildNewIndexesAsync`, `DeleteOldIndexesAsync` | [[Indexes]] |
 | **Counts** | `EstimatedDocumentCountAsync()`, `CountDocumentsBySchemaIdAsync()` | below |
+| **Deprecated schema id elements** | `CountDeprecatedSchemaIdDocumentsAsync()`, `MigrateDeprecatedSchemaIdDocumentsAsync()` | below |
 | **Missing origin references** | `FindMissingOriginReferencesAsync()`, `RemoveMissingOriginReferencesAsync()` | below |
 
 Every repository also exposes `ModelType`, `KeyType`, `Name`, `IsReadOnly`, `ModelIdToString`, and
@@ -70,10 +71,9 @@ var estimatedCount = await Cats.EstimatedDocumentCountAsync();
 ```
 
 `CountDocumentsBySchemaIdAsync` groups the documents by the [model map schema id](Versioned-schemas)
-they carry, resolved from the configured element name or from one of its read fallback names (see the
-`ModelMapSchemaId` row in [[Startup and configuration]]). Documents carrying no schema id element are
-counted aside, and schema ids that no map declares are reported too — together, they are the documents
-no registered schema accounts for:
+they carry, resolved from the `_s` element or from the deprecated `_m` one. Documents carrying no
+schema id element are counted aside, and schema ids that no map declares are reported too — together,
+they are the documents no registered schema accounts for:
 
 ```csharp
 var (documentsBySchemaId, documentsWithoutSchemaId) = await Cats.CountDocumentsBySchemaIdAsync();
@@ -87,6 +87,38 @@ foreach (var (schemaId, documentsCount) in documentsBySchemaId)
 > counting one collection per request.
 
 Both work on [read-only](Read-only-access) repositories and db contexts: counting is a read.
+
+## Documents carrying a deprecated schema id element
+
+A document written before the schema id element took its `_s` name carries it in the deprecated `_m`
+element (`ModelMapSchema.DeprecatedIdElementName`), still recognized while reading it — see
+[[Versioned schemas]]. `CountDeprecatedSchemaIdDocumentsAsync` counts those documents, matching the
+element at their **root**: a document whose root carries `_s` was written whole by a version writing
+it, its sub-documents included, so the root tells the whole document.
+
+```csharp
+var documentsToMigrate = await Cats.CountDeprecatedSchemaIdDocumentsAsync();
+```
+
+`MigrateDeprecatedSchemaIdDocumentsAsync` rewrites them. Renaming the root element wouldn't be
+enough — a document nests a schema id as deep as its sub-documents and its
+[summaries](References-and-denormalization) go — so each counted document is deserialized and written
+back whole with its current active schema, which stamps `_s` at every level. It is a
+[migration](Migrations) restricted to those documents, and behaves like one: a document failing
+deserialization or write is skipped and reported in the returned `MigrationResult`, keeping the
+content it has, and the documents referencing the migrated ones are not updated.
+
+```csharp
+var result = await Cats.MigrateDeprecatedSchemaIdDocumentsAsync();
+Console.WriteLine($"{result.MigratedDocuments} migrated, {result.TotDocumentErrors} failing");
+```
+
+The count works on [read-only](Read-only-access) repositories and db contexts — counting is a read —
+while the migration throws `UnauthorizedAccessException` there, like every write.
+
+> **Warning.** The count scans the collection, and the migration reads and rewrites every document it
+> selects: both belong to on-demand maintenance. The [[Admin dashboard]] exposes them, one collection
+> per request.
 
 ## Missing origin references
 

@@ -114,12 +114,12 @@ another owner holds the [db context lock](Db-context-lock).
   the failing documents with id and error.
 - An **Advanced** section per card, collapsed by default, carrying the *Lock lease duration* of the
   start — see below.
-- A **Model schemas**, a **Document structures** and a **Missing origin references** section per
-  context — each detailed below.
+- A **Model schemas**, a **Deprecated schema id elements**, a **Document structures** and a
+  **Missing origin references** section per context — each detailed below.
 - A [read-only](Read-only-access) context renders with a *Read-only* badge and without migration
-  controls or status polling; its model schemas, document structures and missing origin references
-  sections work, since counting and scanning are reads and the structures come from the maps — only
-  the references removal, a write, isn't offered there.
+  controls or status polling; its counting and scanning sections work, since counting and scanning
+  are reads and the structures come from the maps — only the writes they offer, the documents
+  migration and the references removal, aren't available there.
 
 Static assets are bundled in the package — no external client libraries or CDNs.
 
@@ -167,6 +167,30 @@ next to the collection name. Counting by schema id is a separate button, one col
 > shown next to the button tells you what a count is about to read.
 
 The same two counts are available in code on every repository, outside the dashboard: see
+[[Repositories]].
+
+## Deprecated schema id elements: bringing documents onto the current name
+
+A document written before the schema id element took its `_s` name carries it in the deprecated `_m`
+element, still recognized while reading it — see [[Versioned schemas]]. Each collection can be
+counted for those documents, on request, one collection at a time; the count matches the element at
+the **root** of a document, which tells the whole document: a root carrying `_s` was written whole by
+a version writing it, its sub-documents included.
+
+On writable repositories, **Migrate documents** rewrites what a fresh count selects — the migration
+never trusts the rendered number. Renaming the root element wouldn't be enough, since a document
+nests a schema id as deep as its sub-documents and its
+[summaries](References-and-denormalization) go: each document is deserialized and written back whole
+with its current active schema, which stamps `_s` at every level. It is a [migration](Migrations)
+restricted to those documents and behaves like one — the documents failing it are skipped and
+rendered with their error, keeping the content they have — and the page recounts right after,
+showing what is left. The handler rejects read-only repositories also when the request doesn't come
+from the page.
+
+> **Warning.** The count scans the collection, and the migration reads and rewrites every document it
+> selects. Like the schema ids count, both belong to on-demand maintenance.
+
+The same count and migration are available in code on every repository, outside the dashboard: see
 [[Repositories]].
 
 ## Document structures: how a document looks
