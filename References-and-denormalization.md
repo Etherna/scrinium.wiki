@@ -1,6 +1,6 @@
-This is MongODM's flagship feature. You store a related entity as a compact **summary** embedded in
+This is Scrinium's flagship feature. You store a related entity as a compact **summary** embedded in
 the referencing document (so you read the aggregate in one query, no joins), **lazy-load** any member
-you didn't denormalize, and MongODM keeps every denormalized copy **in sync automatically** when the
+you didn't denormalize, and Scrinium keeps every denormalized copy **in sync automatically** when the
 origin changes.
 
 ## Reference, don't embed
@@ -13,7 +13,7 @@ lazy-loads the full document from the entity's origin [repository](Repositories)
 > Entity models must be **referenced**, not embedded: the maps freeze detects every member serializing
 > an entity model through its class map (the full-document serialization — collections and reference
 > configurations included) and fails the [engine build](DbContext-and-engine) with a detailed
-> `MongodmEmbeddedEntityModelException` naming each violating member. A
+> `ScriniumEmbeddedEntityModelException` naming each violating member. A
 > [custom serializer](Custom-serializers) — set on the member or mapped for the type — opts out, for
 > value-object-like models. (Value objects, by contrast, are always embedded — see [[Domain models]].)
 
@@ -28,8 +28,8 @@ declaration:
 ```csharp
 using Etherna.MongoDB.Bson;
 using Etherna.MongoDB.Bson.Serialization.Serializers;
-using Etherna.MongODM.Core;
-using Etherna.MongODM.Core.Serialization.Serializers;
+using Etherna.Scrinium.Core;
+using Etherna.Scrinium.Core.Serialization.Serializers;
 
 // Summary of a User: its id plus one denormalized field.
 // One AddModelMap per level of User's hierarchy — ModelBase, EntityModelBase<string>, User.
@@ -74,13 +74,13 @@ For a **collection** of references, wrap the reference serializer in an
 ## Source repositories
 
 The **source repository** is the origin a reference lazy-loads from (and the key for the
-[identity map](DbContext-and-engine)). MongODM resolves it for you when it's unambiguous, and lets you
+[identity map](DbContext-and-engine)). Scrinium resolves it for you when it's unambiguous, and lets you
 declare it when it isn't:
 
 - **Implicit (default).** With no declaration, it resolves at engine build by walking from the
   referenced type up its base chain to the **nearest** level declaring repository properties for the
   type. Several repositories over the same model type at that level — or only key-incompatible
-  ones — fail fast at startup with `MongodmAmbiguousRepositoryException`; repositories at different
+  ones — fail fast at startup with `ScriniumAmbiguousRepositoryException`; repositories at different
   hierarchy levels don't conflict, the nearest wins.
 - **Declared.** When there are multiple candidates, name the source with the typed factory; the
   typed selector parameter fixes the generic arguments — no explicit type arguments needed — and
@@ -205,20 +205,20 @@ preload, and keep a reference array from growing unbounded in a document.
 always loaded. How the context reacts to the
 implicit loads that still happen is configured by the `ImplicitLazyLoad`
 [option](Startup-and-configuration): warn once per member per scope (the default), stay silent, or
-deny them throwing `MongodmLazyLoadingException`.
+deny them throwing `ScriniumLazyLoadingException`.
 
 ### Missing origin documents
 
 A load has nothing to read when the referred document doesn't exist on the origin collection anymore —
 deleted, or never created by a flow that persisted the referencing document alone. That is an
 inconsistency of the database, and each reference declares how its summaries react to it, with its
-`MissingOriginDocument` mode (a `ReactionMode`, from `Etherna.MongODM.Core.Options`):
+`MissingOriginDocument` mode (a `ReactionMode`, from `Etherna.Scrinium.Core.Options`):
 
 | Mode | Reaction |
 |---|---|
 | `Warn` | Log a warning once per model type and source repository, per scope, and give up the summary state. **The default.** |
 | `Silent` | Give up the summary state, reporting nothing. |
-| `Throw` | Deny the load, throwing `MongodmMissingOriginDocumentException` with the model type, its id and its source repository. |
+| `Throw` | Deny the load, throwing `ScriniumMissingOriginDocumentException` with the model type, its id and its source repository. |
 
 The default warns instead of throwing because the state is not always an inconsistency: a model
 [deleted through its repository](#deleting-a-referenced-model) legitimately leaves its references
@@ -286,7 +286,7 @@ document content is read back. Edge behaviors to know:
   summaries go **stale** when their origin changes. The engine build reports every such path, with
   the reaction declared by the `NotPropagatedReferences` [option](Startup-and-configuration): a
   warning per element path (the default), silent tolerance, or a
-  `MongodmNotPropagatedReferenceException` denying the build. Dictionaries in the **array of
+  `ScriniumNotPropagatedReferenceException` denying the build. Dictionaries in the **array of
   documents** or **array of arrays** representation keep addressable paths, and their summaries
   refresh like any other collection member, only on the entries of the changed model;
 - **read-only repositories** are skipped: their documents belong to another application, and stay
@@ -297,7 +297,7 @@ document content is read back. Edge behaviors to know:
 A model deleted through its repository (`DeleteAsync`) propagates in background to the documents
 referencing it, applying the **origin delete policy** each reference declares — the counterpart, at
 the source, of the missing origin document reaction above. Declare it on the reference configuration
-(`OriginDeleteMode` lives in `Etherna.MongODM.Core.Options`):
+(`OriginDeleteMode` lives in `Etherna.Scrinium.Core.Options`):
 
 ```csharp
 config.OriginDelete = OriginDeleteMode.DeleteReferencingDocument;
@@ -352,7 +352,7 @@ Two mechanisms keep references coherent:
   change: when a full load (implicit lazy load, explicit preload, or a repository read) finds the
   document with another type of its hierarchy, the fresh instance becomes the loaded one for the
   scope — returned by that and every next load — and the outdated instance is **invalidated**: any
-  interaction with it throws `MongodmOutdatedModelTypeException`, naming both types. Its id stays
+  interaction with it throws `ScriniumOutdatedModelTypeException`, naming both types. Its id stays
   readable, and `IDbContext.IsOutdatedModel(model)` inspects the state:
 
 ```csharp
@@ -361,7 +361,7 @@ try
 {
     var username = author.Username;             // full load finds a Web3Account document
 }
-catch (MongodmOutdatedModelTypeException)
+catch (ScriniumOutdatedModelTypeException)
 {
     var current = await dbContext.Accounts.FindOneAsync(author.Id);   // fresh Web3Account
 }

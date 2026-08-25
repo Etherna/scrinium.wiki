@@ -154,7 +154,7 @@ await db.Engine.RunWithExclusiveAccessAsync(async () =>
 Claiming writes the lock collection, so a [read-only](Read-only-access) context has no lock at all:
 reading `Engine.DbContextLock` throws `InvalidOperationException`. Seeding and migrations of that
 database belong to the application that owns it, and are already denied on a read-only context — so
-nothing in MongODM reaches for the lock there.
+nothing in Scrinium reaches for the lock there.
 
 ---
 

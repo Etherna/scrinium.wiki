@@ -1,21 +1,21 @@
-A tour of how MongODM is put together — the packages, the engine/context split, and how a request
+A tour of how Scrinium is put together — the packages, the engine/context split, and how a request
 flows through it.
 
 ## Packages
 
-MongODM is a stack of layered libraries. `MongODM.Core` holds the ODM logic and performs all data
+Scrinium is a stack of layered libraries. `Etherna.Scrinium.Core` holds the ODM logic and performs all data
 access through the MongoDB driver; the others adapt it to a host and a task runner —
-`MongODM.AspNetCore` also constructs the `MongoClient` it hands to the engine, and the Hangfire
+`Etherna.Scrinium.AspNetCore` also constructs the `MongoClient` it hands to the engine, and the Hangfire
 package delegates its job storage to the external `Hangfire.Mongo`. The core package also
-ships a Roslyn **source generator** (`MongODM.Core.Generators`, under `analyzers/`) that emits the
+ships a Roslyn **source generator** (`Etherna.Scrinium.Core.Generators`, under `analyzers/`) that emits the
 [model proxies](Domain-models) at compile time in every consuming project — no setup needed.
 
 ```mermaid
 graph TD
-  UI["MongODM.AspNetCore.UI<br/>(admin dashboard)"] -. optional .-> AN
-  Meta["MongODM<br/>(meta package)"] --> AN["MongODM.AspNetCore<br/>(DI integration)"]
-  Meta --> HF["MongODM.Hangfire<br/>(task runner)"]
-  AN --> Core["MongODM.Core<br/>(the framework)"]
+  UI["Etherna.Scrinium.AspNetCore.UI<br/>(admin dashboard)"] -. optional .-> AN
+  Meta["Etherna.Scrinium<br/>(meta package)"] --> AN["Etherna.Scrinium.AspNetCore<br/>(DI integration)"]
+  Meta --> HF["Etherna.Scrinium.Hangfire<br/>(task runner)"]
+  AN --> Core["Etherna.Scrinium.Core<br/>(the framework)"]
   HF --> Core
   Core --> Driver[("Etherna MongoDB<br/>driver fork")]
 ```
@@ -25,7 +25,7 @@ See [[Packages and feeds]] for which one to install. The driver is the **Etherna
 
 ## The engine and the context
 
-This is the single most important idea in MongODM. There are two related objects per database:
+This is the single most important idea in Scrinium. There are two related objects per database:
 
 - **`DbContextEngine` — one per process (singleton).** It owns everything built once and shared: the
   MongoDB client and database, the `MapRegistry` and versioned schemas, the discriminator registry,
@@ -61,10 +61,10 @@ Details: [[DbContext and engine]].
 
 ## Execution context
 
-MongODM needs to know "which flow am I in?" during serialization and lazy loading — for example to
+Scrinium needs to know "which flow am I in?" during serialization and lazy loading — for example to
 find the current context when a summary reference lazy-loads its full document. That ambient state is
 the **execution context**: an HTTP-request context for web requests, an async-local context for
-background work. It's wired automatically by `AddMongODM`; you only touch it on threads that have no
+background work. It's wired automatically by `AddScrinium`; you only touch it on threads that have no
 ambient context (some background services), where you open one explicitly. See
 [[Execution contexts]].
 
@@ -129,5 +129,5 @@ sequenceDiagram
 
 - [[Domain models]] — the rules your persisted classes must follow
 - [[DbContext and engine]] — the lifecycle and identity map in depth
-- [[References and denormalization]] — MongODM's flagship feature
+- [[References and denormalization]] — Scrinium's flagship feature
 - [[Best practices and pitfalls]] — scopes, no-cache, captive dependencies, and more

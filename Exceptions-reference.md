@@ -1,5 +1,5 @@
-MongODM's own exceptions carry the `Mongodm` prefix and live in
-`Etherna.MongODM.Core.Exceptions`. The configuration family surfaces **at engine build (startup)**,
+Scrinium's own exceptions carry the `Scrinium` prefix and live in
+`Etherna.Scrinium.Core.Exceptions`. The configuration family surfaces **at engine build (startup)**,
 so misconfigurations fail fast rather than corrupting data; the others surface at runtime. This page
 lists what throws each one.
 
@@ -9,13 +9,13 @@ Validation of your maps and references — fix these before the app can start.
 
 | Exception | Thrown when |
 |---|---|
-| `MongodmDuplicateSchemaIdException` | Two [schema ids](Model-mapping) collide across the db context (ids must be unique context-wide; `fallback` is reserved). |
-| `MongodmDuplicateDiscriminatorException` | Two model types share a document discriminator — the `_t` value, defaulting to the simple type name, so homonymous types in different namespaces collide on it. A shared discriminator can't resolve its model type at read: set a distinct one with `BsonClassMap.SetDiscriminator`. A discriminator shared **only by abstract types** is exempt: never being the concrete type of a serialized instance, it is never written nor looked up. |
-| `MongodmAmbiguousRepositoryException` | A [reference serializer](References-and-denormalization) without a declared source finds **more than one** compatible repository — or only key-incompatible ones — at the nearest hierarchy level (declare its `sourceRepository`). Also thrown at runtime when resolving the repository of a model type that several repositories handle. |
-| `MongodmInvalidEntityTypeException` | A declared source repository doesn't host the reference's model type, or has a different key type. Also thrown at runtime when a model of the wrong type is passed to a repository operation (`DeleteAsync`, `SaveChangesAsync`). |
-| `MongodmInvalidIdMemberException` | An entity model map (reference configurations included) maps an invalid document id member: one that isn't the implicit `IEntityModel<TKey>.Id` implementation (the typed id contract and the persisted identity must be the same member), or one that doesn't serialize to a value of a committed type — a composite id, or an `object` id without a mapped serializer of its own ([[Domain models]]). |
-| `MongodmEmbeddedEntityModelException` | A member serializes an [entity model](Domain-models) through its class map instead of a [reference serializer](References-and-denormalization) — entity models can't embed as full documents (reference configurations included; a [custom serializer](Custom-serializers) on the member or type opts out). |
-| `MongodmNotPropagatedReferenceException` | A reference id element path contains an **unknown document key** — a dictionary serialized in document representation — that the [dependency updates](References-and-denormalization) can't address, so its summaries would go stale, and the `NotPropagatedReferences` [option](Startup-and-configuration) declares `Throw` (the default `Warn` reports each path with a warning instead). |
+| `ScriniumDuplicateSchemaIdException` | Two [schema ids](Model-mapping) collide across the db context (ids must be unique context-wide; `fallback` is reserved). |
+| `ScriniumDuplicateDiscriminatorException` | Two model types share a document discriminator — the `_t` value, defaulting to the simple type name, so homonymous types in different namespaces collide on it. A shared discriminator can't resolve its model type at read: set a distinct one with `BsonClassMap.SetDiscriminator`. A discriminator shared **only by abstract types** is exempt: never being the concrete type of a serialized instance, it is never written nor looked up. |
+| `ScriniumAmbiguousRepositoryException` | A [reference serializer](References-and-denormalization) without a declared source finds **more than one** compatible repository — or only key-incompatible ones — at the nearest hierarchy level (declare its `sourceRepository`). Also thrown at runtime when resolving the repository of a model type that several repositories handle. |
+| `ScriniumInvalidEntityTypeException` | A declared source repository doesn't host the reference's model type, or has a different key type. Also thrown at runtime when a model of the wrong type is passed to a repository operation (`DeleteAsync`, `SaveChangesAsync`). |
+| `ScriniumInvalidIdMemberException` | An entity model map (reference configurations included) maps an invalid document id member: one that isn't the implicit `IEntityModel<TKey>.Id` implementation (the typed id contract and the persisted identity must be the same member), or one that doesn't serialize to a value of a committed type — a composite id, or an `object` id without a mapped serializer of its own ([[Domain models]]). |
+| `ScriniumEmbeddedEntityModelException` | A member serializes an [entity model](Domain-models) through its class map instead of a [reference serializer](References-and-denormalization) — entity models can't embed as full documents (reference configurations included; a [custom serializer](Custom-serializers) on the member or type opts out). |
+| `ScriniumNotPropagatedReferenceException` | A reference id element path contains an **unknown document key** — a dictionary serialized in document representation — that the [dependency updates](References-and-denormalization) can't address, so its summaries would go stale, and the `NotPropagatedReferences` [option](Startup-and-configuration) declares `Throw` (the default `Warn` reports each path with a warning instead). |
 
 A reference serializer whose source can't be resolved at all fails the build with a plain
 `InvalidOperationException`: no compatible repository exists on the context (add one, or declare a
@@ -27,18 +27,18 @@ missing or ambiguous.
 
 | Exception | Thrown when |
 |---|---|
-| `MongodmEntityNotFoundException` | `FindOneAsync` finds no document (use [`TryFindOneAsync`](CRUD-operations) to get `null` instead). |
-| `MongodmLazyLoadingException` | An implicit lazy load runs while the `ImplicitLazyLoad` [option](Startup-and-configuration) denies them (`Throw`) — preload with `LoadValuesAsync` instead. |
-| `MongodmMissingOriginDocumentException` | A summary's full load finds no origin document — the referred document doesn't exist on its collection anymore — and its [reference](References-and-denormalization) declares the `Throw` missing origin document mode, the strict opt-in (the default `Warn` degrades the summary with a warning instead). Fix the inconsistency — every repository finds and removes such references, also from the [Admin dashboard](Admin-dashboard); see [[Repositories]] — or reconsider the mode of that reference. |
-| `MongodmOutdatedModelTypeException` | Interacting with a loaded instance whose document [changed type](References-and-denormalization) after the load — its runtime type can't upgrade; reload the model from its repository. |
-| `MongodmDbMigrationException` | A [migration](Migrations) execution **asked to throw on errors** (`throwOnErrors: true` — the seeding-driven migration is one) completes with errors, or can't resume the [db context lock](Db-context-lock) claim its start made; any other execution records the failure on the operation and logs it, without throwing. |
-| `MongodmDbSeedingException` | [Seeding](Database-seeding) fails, or another owner held the [db context lock](Db-context-lock) for the whole `lockWaitTimeout`. |
-| `MongodmIndexBuildingException` | A custom [index](Indexes) definition can't render its keys against the collection serializers. (Server-side index failures during a migration land on the operation — see `MongodmDbMigrationException`.) |
-| `MongodmElementPathRenderingException` | A reference member's element path can't be rendered (field names or member-map filters), during the [dependencies propagation](Background-tasks) or the [missing origin references](Repositories) removal. |
+| `ScriniumEntityNotFoundException` | `FindOneAsync` finds no document (use [`TryFindOneAsync`](CRUD-operations) to get `null` instead). |
+| `ScriniumLazyLoadingException` | An implicit lazy load runs while the `ImplicitLazyLoad` [option](Startup-and-configuration) denies them (`Throw`) — preload with `LoadValuesAsync` instead. |
+| `ScriniumMissingOriginDocumentException` | A summary's full load finds no origin document — the referred document doesn't exist on its collection anymore — and its [reference](References-and-denormalization) declares the `Throw` missing origin document mode, the strict opt-in (the default `Warn` degrades the summary with a warning instead). Fix the inconsistency — every repository finds and removes such references, also from the [Admin dashboard](Admin-dashboard); see [[Repositories]] — or reconsider the mode of that reference. |
+| `ScriniumOutdatedModelTypeException` | Interacting with a loaded instance whose document [changed type](References-and-denormalization) after the load — its runtime type can't upgrade; reload the model from its repository. |
+| `ScriniumDbMigrationException` | A [migration](Migrations) execution **asked to throw on errors** (`throwOnErrors: true` — the seeding-driven migration is one) completes with errors, or can't resume the [db context lock](Db-context-lock) claim its start made; any other execution records the failure on the operation and logs it, without throwing. |
+| `ScriniumDbSeedingException` | [Seeding](Database-seeding) fails, or another owner held the [db context lock](Db-context-lock) for the whole `lockWaitTimeout`. |
+| `ScriniumIndexBuildingException` | A custom [index](Indexes) definition can't render its keys against the collection serializers. (Server-side index failures during a migration land on the operation — see `ScriniumDbMigrationException`.) |
+| `ScriniumElementPathRenderingException` | A reference member's element path can't be rendered (field names or member-map filters), during the [dependencies propagation](Background-tasks) or the [missing origin references](Repositories) removal. |
 
 ## From the execution and access layers
 
-These come from the surrounding infrastructure rather than the `Mongodm*` family:
+These come from the surrounding infrastructure rather than the `Scrinium*` family:
 
 | Exception | Thrown when |
 |---|---|

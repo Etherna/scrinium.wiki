@@ -1,17 +1,17 @@
-# MongODM Wiki
+# Scrinium Wiki
 
-This repository is the **GitHub wiki** for [MongODM](https://github.com/Etherna/mongodm) — the
-Object-Documental Mapper for MongoDB on .NET. It is the user-facing documentation: what MongODM
+This repository is the **GitHub wiki** for [Scrinium](https://github.com/Etherna/scrinium) — the
+Object-Documental Mapper for MongoDB on .NET. It is the user-facing documentation: what Scrinium
 is, how to install and configure it, and how to use every feature with concrete, working examples.
 It contains **only Markdown content**, no source code. Published at
-<https://github.com/Etherna/mongodm/wiki>; the repo is `https://github.com/Etherna/mongodm.wiki.git`,
+<https://github.com/Etherna/scrinium/wiki>; the repo is `https://github.com/Etherna/scrinium.wiki.git`,
 default branch `master`.
 
 ## Source of truth
 
 The **code is the source of truth**, this wiki follows it. Never document an API from memory or from
 an older wiki page — every statement, signature, option and code sample must be verified against the
-actual MongODM source before writing it. Every statement must also be **unambiguous**: written so it
+actual Scrinium source before writing it. Every statement must also be **unambiguous**: written so it
 admits exactly one reading, with no vague qualifiers or unclear referents — if a sentence could be
 read two ways, rewrite it as the single precise claim the code supports.
 
@@ -25,7 +25,7 @@ them when writing a page and again when the code a page depends on changes:
    writes vs who reads), the *trigger* (what really enqueues/builds/evicts, not what plausibly
    would), and the *actor* (which component does it). A claim you cannot point to a line for does
    not get published.
-2. **Compile-check every snippet** against the current `../mongodm` build and the Etherna driver
+2. **Compile-check every snippet** against the current `../scrinium` build and the Etherna driver
    version it references. Frequent traps: generic-type inference (write explicit type arguments when
    the API can't infer them), extension methods that don't exist on the shown type, incomplete
    `using` blocks (if a snippet shows usings, show *all* it needs), types used but never defined in
@@ -37,7 +37,7 @@ them when writing a page and again when the code a page depends on changes:
    member name cited; renamed members are the most common stale error. When the code renames an
    API, grep the whole wiki for the old name in the same work line.
 5. **Attribute features to their real library.** If a capability lives in a sibling or ecosystem
-   repo that `../mongodm` does not reference, it does not appear here — even when the two are
+   repo that `../scrinium` does not reference, it does not appear here — even when the two are
    commonly used together.
 6. **No purpose claims without code evidence.** Document what an API *does* (members, observable
    behavior); state what it is *for* only when code, samples or tests show that use.
@@ -51,21 +51,21 @@ them when writing a page and again when the code a page depends on changes:
    "usually", "typically", "can be" where the code is deterministic; "raw" for objects the library
    actually wraps or guards.
 
-- The MongODM repo is checked out next to this one: `../mongodm`. Read from it to verify anything you
+- The Scrinium repo is checked out next to this one: `../scrinium`. Read from it to verify anything you
   document.
 - The wiki is kept in step with the code by the code changes themselves: every substantial change to
   the public API, configuration, features or architecture updates the affected wiki pages in the same
-  work line (the `mongodm` repo's `AGENTS.md` mandates this).
+  work line (the `scrinium` repo's `AGENTS.md` mandates this).
 
 ## Documented version & versioning
 
-The wiki documents **one** line of MongODM at a time — the **current development line** — and tracks its
+The wiki documents **one** line of Scrinium at a time — the **current development line** — and tracks its
 release status on the [[Versions]] page. Today that line is **`0.25.0`**, still in **`dev`** (not yet
 released): the first supported release, the API of the current `dev` branch (scoped `DbContext` over a
 singleton `DbContextEngine`, `MapRegistry`, member-level saves, per-scope identity map, source
 repositories; no `DbCache`). Do **not** document pre-0.25.0 APIs (`DbCache`,
 `SchemaRegister.AddModelMapsSchema`, `ICollectionRepository`, the `<TModelBase>` generic on
-`AddMongODMWithHangfire`, the standalone `ExecutionContext` package).
+`AddScriniumWithHangfire`, the standalone `ExecutionContext` package).
 
 Version status lives in exactly two places — the banner near the top of `Home` and the `Versions`
 table — not on every page. Keep the two in sync.
@@ -113,7 +113,7 @@ related pages. Prefer one well-scoped page over a sprawling one; link liberally 
 
 ## Writing style
 
-- **Audience**: .NET developers using MongODM in an ASP.NET Core app. Assume C# and basic MongoDB
+- **Audience**: .NET developers using Scrinium in an ASP.NET Core app. Assume C# and basic MongoDB
   knowledge; do not re-explain the MongoDB C# driver — link to its docs for driver-level detail.
 - **Tone**: schematic and modern. Lead each page with a one-sentence statement of what it covers.
   Prefer short sections, tables for options/enums, fenced ` ```csharp ` blocks, and callouts
@@ -128,13 +128,13 @@ related pages. Prefer one well-scoped page over a sprawling one; link liberally 
   `samples/AspNetCoreSample` or the integration tests. Omit the LGPL license header from snippets
   (it's boilerplate), but keep code otherwise faithful.
 - **Never name or reference the Etherna consumer services** (index, sso, gateway, credit, beehive) or
-  their types in published pages. You may draw inspiration from how they use MongODM (the sibling
+  their types in published pages. You may draw inspiration from how they use Scrinium (the sibling
   service repos) for real-world patterns, but present them with neutral example types (the running
   `Cat`/`Cats` domain, or plain `User`/`Order`/`Team`) — *inspired* by them, never *attributed* to
-  them. This does not touch the library's own org/driver: `Etherna.MongoDB.*`, `Etherna.MongODM.*` and
-  `github.com/Etherna/mongodm` are correct and stay.
-- **Namespaces**: MongODM uses the Etherna MongoDB driver fork — types are `Etherna.MongoDB.*` and
-  `Etherna.MongODM.*`. Never show `MongoDB.*` (official driver) namespaces.
+  them. This does not touch the library's own org/driver: `Etherna.MongoDB.*`, `Etherna.Scrinium.*` and
+  `github.com/Etherna/scrinium` are correct and stay.
+- **Namespaces**: Scrinium uses the Etherna MongoDB driver fork — types are `Etherna.MongoDB.*` and
+  `Etherna.Scrinium.*`. Never show `MongoDB.*` (official driver) namespaces.
 - American English. Second person ("you configure…"). Keep terminology consistent with the code
   (`DbContext`, `DbContextEngine`, `Repository`, `MapRegistry`, `IModelMapsCollector`, schema id…).
 
@@ -149,7 +149,7 @@ related pages. Prefer one well-scoped page over a sprawling one; link liberally 
 
 ## Document only what exists — no todos, no issue references
 
-The wiki documents **only behavior that already exists in the code** — somewhere in `../mongodm`, even
+The wiki documents **only behavior that already exists in the code** — somewhere in `../scrinium`, even
 if not yet released — never planned, "todo" or future work. Write current behavior in the present tense
 as plain fact: a genuine limitation is documented as *how it works today*, with the workaround the code
 already supports, not as something "not yet" done, "coming", or tied to a future change.

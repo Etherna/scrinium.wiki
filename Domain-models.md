@@ -1,5 +1,5 @@
 Your domain classes are plain C# objects, but to be persisted, lazy-loaded and change-tracked by
-MongODM they must follow a few rules. This page is the complete contract for a persisted model.
+Scrinium they must follow a few rules. This page is the complete contract for a persisted model.
 
 ## Two kinds of model
 
@@ -13,8 +13,8 @@ objects are serialized inline within their owner.
 
 ## The model interfaces
 
-MongODM defines the interfaces; you implement them — usually via your own base classes, like the ones
-below. (`Etherna.MongODM.Core.Domain.Models` also ships ready-made `ModelBase` /
+Scrinium defines the interfaces; you implement them — usually via your own base classes, like the ones
+below. (`Etherna.Scrinium.Core.Domain.Models` also ships ready-made `ModelBase` /
 `EntityModelBase<TKey>` implementations with these exact names; the bases below show their essential
 shape — the shipped `EntityModelBase<TKey>` also implements id-based `Equals`/`GetHashCode`.)
 
@@ -37,7 +37,7 @@ public interface IEntityModel<TKey> : IEntityModel
   deserializes. It's what lets a schema drop a member without changing its id — deserialization
   tolerates added and removed fields (see [versioned schemas](Versioned-schemas)) — and
   what a schema's fix function reads to migrate old values. The bag lives only inside the load:
-  MongODM empties it once deserialization (and the fix, when present) has run, and never writes
+  Scrinium empties it once deserialization (and the fix, when present) has run, and never writes
   extra data back on save.
 - **`IEntityModel`** carries no member of its own: it is the marker distinguishing entity models
   from plain embedded models.
@@ -68,8 +68,8 @@ member in [[Model mapping]].
 ## The rules
 
 ### 1. Everything is `virtual`
-MongODM subclasses your models with a **proxy**, generated at compile time by the source generator
-shipped inside the `Etherna.MongODM.Core` package, to add lazy loading and change tracking
+Scrinium subclasses your models with a **proxy**, generated at compile time by the source generator
+shipped inside the `Etherna.Scrinium.Core` package, to add lazy loading and change tracking
 signaling. Only `virtual` members can be overridden, so **all** properties and methods must be
 `virtual`. A non-virtual member silently loses lazy loading and change tracking.
 
@@ -101,7 +101,7 @@ public virtual void AddKitten(Kitten kitten) => _kittens.Add(kitten);
 
 Exposing a **mutable** collection type (`List<T>`, an array, `IDictionary<>`) is legal, but every
 **read** of it flags the model for a diff at save: a change made through the handed-out collection
-can't be intercepted, so MongODM assumes one may have happened
+can't be intercepted, so Scrinium assumes one may have happened
 ([[Change tracking and saving]]). With read-only exposure, reads stay free when the element type is
 itself immutable or an entity (see the value object rules below). Casting a read-only view
 back to its mutable type to sneak a change past detection is unsupported.
@@ -134,10 +134,10 @@ insert.
 An entity is addressed by an **atomic key**: repositories, identity map and references all key on the
 id value, and a document valued id is the only shape MongoDB reads as an *operator expression*
 instead of a value — a caller sending `{"$ne": null}` as id would otherwise match, delete or
-overwrite an arbitrary document. So MongODM refuses an id that doesn't serialize to a value:
+overwrite an arbitrary document. So Scrinium refuses an id that doesn't serialize to a value:
 
 - **Composite ids are not supported.** A class mapped id, a dictionary, an interface, a
-  `BsonDocument` or `BsonValue` member fail fast at engine build with `MongodmInvalidIdMemberException`
+  `BsonDocument` or `BsonValue` member fail fast at engine build with `ScriniumInvalidIdMemberException`
   (see [[Exceptions reference]]). Serialize a composite key into a value — a string like
   `"tenant:code"` — and map its components as ordinary members if you need to query them.
 - **`object` ids are refused too**, because they don't commit to a type: the values with no BSON type

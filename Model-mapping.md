@@ -1,4 +1,4 @@
-A **model map** tells MongODM how a type is serialized to and from a document. You register maps in
+A **model map** tells Scrinium how a type is serialized to and from a document. You register maps in
 `IModelMapsCollector`s and, from there, on the engine's `MapRegistry`. Customization uses the MongoDB
 driver's `BsonClassMap`, so if you know driver class mapping you already know most of this.
 
@@ -8,8 +8,8 @@ Implement `IModelMapsCollector` and register maps in `Register`, which receives 
 [engine](DbContext-and-engine):
 
 ```csharp
-using Etherna.MongODM.Core;
-using Etherna.MongODM.Core.Serialization;
+using Etherna.Scrinium.Core;
+using Etherna.Scrinium.Core.Serialization;
 
 class CatMap : IModelMapsCollector
 {
@@ -41,7 +41,7 @@ IModelMapBuilder<TModel> AddModelMap<TModel>(
 - **`activeModelMapSchemaId`** — an immutable string stamped into every document this map writes,
   identifying the schema that produced it (see [Schema id rules](#schema-id-rules)); GUIDs are
   convenient. This is what makes [[Versioned schemas]] possible.
-- **The initializer** receives a `BsonClassMap<TModel>` (the driver's class map). Without it, MongODM
+- **The initializer** receives a `BsonClassMap<TModel>` (the driver's class map). Without it, Scrinium
   applies `AutoMap()`.
 
 The returned `IModelMapBuilder<TModel>` is where you add [secondary and fallback
@@ -81,7 +81,7 @@ to store a plain, indexable BSON Date — with no configuration the driver defau
 
 Schema ids must be **unique across the whole database context**, not just within one map. The id
 `fallback` is reserved for [fallback schemas](Versioned-schemas). A duplicate id fails fast at engine
-build with a detailed `MongodmDuplicateSchemaIdException`, so collisions surface at startup, never in
+build with a detailed `ScriniumDuplicateSchemaIdException`, so collisions surface at startup, never in
 production data. ([Reference serializer](References-and-denormalization) configurations are separate id
 spaces and aren't part of this check.)
 
@@ -96,7 +96,7 @@ dbContextEngine.MapRegistry.AddCustomSerializerMap(new EthAddressSerializer());
 ```
 
 A custom serialized type can also key an entity, serving its `Id`: register the custom serializer map
-**before** the model maps of the entities it keys. See [[Custom serializers]] for what MongODM
+**before** the model maps of the entities it keys. See [[Custom serializers]] for what Scrinium
 provides, how to write your own, and custom serialized entity ids.
 
 ---

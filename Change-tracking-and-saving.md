@@ -1,4 +1,4 @@
-MongODM tracks what you change on loaded models and, on save, writes back **only the changed members**
+Scrinium tracks what you change on loaded models and, on save, writes back **only the changed members**
 atomically. This page explains how tracking works and the exact save semantics — including
 concurrency and schema handling.
 
@@ -54,7 +54,7 @@ save **creates those models first**, into their source repositories, and then wr
 
 ### Save refreshes the model
 
-After the write, MongODM refreshes the saved model in place from the returned document:
+After the write, Scrinium refreshes the saved model in place from the returned document:
 
 - Members you **didn't** change locally pick up **concurrent changes** from other scopes — the save is
   where your in-memory model re-synchronizes.

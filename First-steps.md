@@ -1,28 +1,28 @@
 This guide builds a small ASP.NET Core app end to end — a register of cats — to show how the pieces
-of MongODM fit together: domain models, model maps, a `DbContext`, DI registration, and basic CRUD.
-The complete project is [`samples/AspNetCoreSample`](https://github.com/Etherna/mongodm/tree/dev/samples/AspNetCoreSample).
+of Scrinium fit together: domain models, model maps, a `DbContext`, DI registration, and basic CRUD.
+The complete project is [`samples/AspNetCoreSample`](https://github.com/Etherna/scrinium/tree/dev/samples/AspNetCoreSample).
 
 ## Prerequisites
 
 - **.NET 8, 9 or 10** SDK.
-- A **local MongoDB** instance reachable at its default address. MongODM connects there unless you
+- A **local MongoDB** instance reachable at its default address. Scrinium connects there unless you
   configure a connection string (see [[Startup and configuration]]).
 
 ## 1. Create the project
 
 Start from the ASP.NET Core **Razor Pages** template ("Web Application"), then install the meta
-package `MongODM`, which brings in ASP.NET Core and Hangfire integration together:
+package `Etherna.Scrinium`, which brings in ASP.NET Core and Hangfire integration together:
 
 ```
-PM> Install-Package MongODM
+PM> Install-Package Etherna.Scrinium
 ```
 
-Add `MongODM.AspNetCore.UI` too if you want the optional [[Admin dashboard]]. See
+Add `Etherna.Scrinium.AspNetCore.UI` too if you want the optional [[Admin dashboard]]. See
 [[Packages and feeds]] for the full package map.
 
 ## 2. Define the domain models
 
-MongODM works with [domain models](https://en.wikipedia.org/wiki/Domain_model): entities with an
+Scrinium works with [domain models](https://en.wikipedia.org/wiki/Domain_model): entities with an
 identity and relations expressed by composition — a great fit for DDD. There are two kinds:
 
 - **Entity** — has an identity (an `Id`) and can be mutated by methods. Implements `IEntityModel<TKey>`.
@@ -33,7 +33,7 @@ It's good practice to define two abstract base types and derive your domain from
 requires the MongoDB `ExtraElements` bag:
 
 ```csharp
-using Etherna.MongODM.Core.Domain.Models;
+using Etherna.Scrinium.Core.Domain.Models;
 
 public abstract class ModelBase : IModel
 {
@@ -42,7 +42,7 @@ public abstract class ModelBase : IModel
 ```
 
 ```csharp
-using Etherna.MongODM.Core.Domain.Models;
+using Etherna.Scrinium.Core.Domain.Models;
 
 public abstract class EntityModelBase<TKey> : ModelBase, IEntityModel<TKey>
 {
@@ -71,7 +71,7 @@ public class Cat : EntityModelBase<string>
 A few rules are at play here — they apply to every persisted model (full list in [[Domain models]]):
 
 > **Model rules**
-> - **Everything is `virtual`.** MongODM subclasses your models with a **proxy generated at
+> - **Everything is `virtual`.** Scrinium subclasses your models with a **proxy generated at
 >   compile time** (a source generator shipped inside the core package) to provide lazy loading
 >   and change tracking; non-virtual members can't be overridden.
 > - **A protected parameterless constructor** is required so the serializer can materialize an empty
@@ -93,8 +93,8 @@ which map wrote it, letting several schema versions coexist in one collection (s
 using Etherna.MongoDB.Bson;
 using Etherna.MongoDB.Bson.Serialization.IdGenerators;
 using Etherna.MongoDB.Bson.Serialization.Serializers;
-using Etherna.MongODM.Core;
-using Etherna.MongODM.Core.Serialization;
+using Etherna.Scrinium.Core;
+using Etherna.Scrinium.Core.Serialization;
 
 class ModelBaseMap : IModelMapsCollector
 {
@@ -116,8 +116,8 @@ class ModelBaseMap : IModelMapsCollector
 ```
 
 ```csharp
-using Etherna.MongODM.Core;
-using Etherna.MongODM.Core.Serialization;
+using Etherna.Scrinium.Core;
+using Etherna.Scrinium.Core.Serialization;
 
 class CatMap : IModelMapsCollector
 {
@@ -128,7 +128,7 @@ class CatMap : IModelMapsCollector
 }
 ```
 
-The optional second argument configures the map. Without it, MongODM applies `AutoMap()`. Here the
+The optional second argument configures the map. Without it, Scrinium applies `AutoMap()`. Here the
 base map calls `AutoMap()` and then customizes the `Id` member to serialize a `string` as a MongoDB
 `ObjectId` and generate one on insert. `CatMap` just auto-maps `Cat`. Splitting maps into collectors
 is optional but keeps things tidy. Model mapping is covered in depth in [[Model mapping]].
@@ -139,8 +139,8 @@ A `DbContext` is a **unit of work** that exposes the repositories of one domain 
 interface (recommended, for DI and testing) and a class deriving from `DbContext`:
 
 ```csharp
-using Etherna.MongODM.Core;
-using Etherna.MongODM.Core.Repositories;
+using Etherna.Scrinium.Core;
+using Etherna.Scrinium.Core.Repositories;
 
 public interface ISampleDbContext : IDbContext
 {
@@ -149,9 +149,9 @@ public interface ISampleDbContext : IDbContext
 ```
 
 ```csharp
-using Etherna.MongODM.Core;
-using Etherna.MongODM.Core.Repositories;
-using Etherna.MongODM.Core.Serialization;
+using Etherna.Scrinium.Core;
+using Etherna.Scrinium.Core.Repositories;
+using Etherna.Scrinium.Core.Serialization;
 
 public class SampleDbContext : DbContext, ISampleDbContext
 {
@@ -177,19 +177,19 @@ public class SampleDbContext : DbContext, ISampleDbContext
 - `SeedAsync` populates the database, once per context across every application instance (see
   [[Database seeding]]) — leave it calling `base.SeedAsync()` for now.
 
-> **Note.** The `DbContext` is created and wired by MongODM — you don't write a constructor
+> **Note.** The `DbContext` is created and wired by Scrinium — you don't write a constructor
 > that takes dependencies or options. Options (connection string, database name…) are set at
 > registration time; see [[Startup and configuration]].
 
 ## 5. Register everything in `Program.cs`
 
-Wire MongODM into DI with `AddMongODMWithHangfire()` and register the context with `AddDbContext`.
+Wire Scrinium into DI with `AddScriniumWithHangfire()` and register the context with `AddDbContext`.
 Add the dashboard and Hangfire server, and seed the contexts on startup:
 
 ```csharp
-using Etherna.MongODM.AspNetCore.Extensions;
-using Etherna.MongODM.AspNetCore.UI;      // only if using the dashboard
-using Etherna.MongODM.Extensions;
+using Etherna.Scrinium.AspNetCore.Extensions;
+using Etherna.Scrinium.AspNetCore.UI;      // only if using the dashboard
+using Etherna.Scrinium.Extensions;
 using Hangfire;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -197,10 +197,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorPages();
 builder.Services.AddHangfireServer();
 
-builder.Services.AddMongODMWithHangfire()
+builder.Services.AddScriniumWithHangfire()
     .AddDbContext<ISampleDbContext, SampleDbContext>();
 
-builder.Services.AddMongODMAdminDashboard();   // optional
+builder.Services.AddScriniumAdminDashboard();   // optional
 
 var app = builder.Build();
 
@@ -216,7 +216,7 @@ app.SeedDbContexts();          // run each context's SeedAsync
 app.Run();
 ```
 
-> **Note.** Registration variants (including composing `MongODM.AspNetCore` with a non-Hangfire task
+> **Note.** Registration variants (including composing `Etherna.Scrinium.AspNetCore` with a non-Hangfire task
 > runner) and every option are documented in [[Startup and configuration]].
 
 ## 6. Use it

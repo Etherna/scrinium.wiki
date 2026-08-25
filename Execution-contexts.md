@@ -1,4 +1,4 @@
-MongODM needs a bit of **ambient per-flow state** during serialization and lazy loading — for example
+Scrinium needs a bit of **ambient per-flow state** during serialization and lazy loading — for example
 to know the current [db context](DbContext-and-engine) when a [
 summary reference](References-and-denormalization) lazy-loads its full document. That state is the **execution context**. It's wired
 automatically for web requests and Hangfire jobs; you only open one yourself for the few operations
@@ -13,7 +13,7 @@ public interface IExecutionContext
 }
 ```
 
-A per-flow key/value bag. MongODM stores per-operation handlers in it: the current db context, the
+A per-flow key/value bag. Scrinium stores per-operation handlers in it: the current db context, the
 resolved source repository, active [serializer modifiers](Querying), the ambient
 [transaction](Transactions) session, the [exclusive-access](Exclusive-access) allowance, the
 [dry run](Migrations) marker, and the [resource lock](Resource-locks) leases of the flow. Enabling a
@@ -30,9 +30,9 @@ one yourself is below.
 
 ## It's wired for you
 
-`AddMongODM` registers an `IExecutionContext` that **selects** the right backing store: the current
+`AddScrinium` registers an `IExecutionContext` that **selects** the right backing store: the current
 `HttpContext.Items` for web requests, and an **async-local** context otherwise. Hangfire jobs get their
-own async-local context from the filter `AddMongODMWithHangfire` installs. So inside a request or a
+own async-local context from the filter `AddScriniumWithHangfire` installs. So inside a request or a
 Hangfire job, everything just works.
 
 ## When you must open one yourself
@@ -52,7 +52,7 @@ On a **background thread with no ambient context** — a hosted `BackgroundServi
 task — open an isolated one for the duration of the work:
 
 ```csharp
-using Etherna.MongODM.Core.ExecContext.AsyncLocal;
+using Etherna.Scrinium.Core.ExecContext.AsyncLocal;
 
 using (AsyncLocalContext.Instance.InitAsyncLocalContext())
 using (db.Engine.SerializerModifierAccessor.EnableCacheSerializerModifier(noCache: true))

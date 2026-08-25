@@ -1,7 +1,7 @@
-A database context is MongODM's **unit of work**: it groups the [repositories](Repositories) of one
+A database context is Scrinium's **unit of work**: it groups the [repositories](Repositories) of one
 domain boundary, tracks what you change, and flushes it on `SaveChangesAsync`. Every context is backed
 by a process-wide **engine**. Understanding this split — and the per-scope **identity map** — is key
-to using MongODM correctly.
+to using Scrinium correctly.
 
 ## Defining a context
 
@@ -26,7 +26,7 @@ public class SampleDbContext : DbContext, ISampleDbContext
 ```
 
 Register it with [`AddDbContext`](Startup-and-configuration). You never write a constructor that
-takes dependencies — MongODM builds and wires the context.
+takes dependencies — Scrinium builds and wires the context.
 
 ## Engine vs context
 
@@ -61,7 +61,7 @@ takes dependencies — MongODM builds and wires the context.
 | `ChangedModelsList` | Proxy models flagged as change candidates; the save diff decides what actually writes (see [[Change tracking and saving]]). |
 | `SaveChangesAsync(ct)` | Persist pending changes (see [[Change tracking and saving]]). |
 | `ExecuteInTransactionAsync(...)` | Run a block in a [transaction](Transactions). |
-| `DbOperations` | Log of MongODM's own operations (`_db_ops`). |
+| `DbOperations` | Log of Scrinium's own operations (`_db_ops`). |
 | `DocumentMigrationList` | Registered [migrations](Migrations). |
 | `IsSeeded` / `SeedIfNeededAsync(lockWaitTimeout?, lockLeaseDuration?)` | [Seeding](Database-seeding) state and trigger. |
 | `ExecuteMigrationAsync`, `TryStartMigrationAsync`, `GetLastMigrationsAsync`, `GetMigrationAsync`, `IsMigrationRunningAsync` | [Migration](Migrations) control. |
@@ -79,7 +79,7 @@ only.
 
 ## The identity map
 
-Within one context instance (one scope), MongODM keeps an **identity map**: each document materializes
+Within one context instance (one scope), Scrinium keeps an **identity map**: each document materializes
 **one** model instance, EF-style.
 
 - Loading the same document twice returns the **same instance**; a reference to an already-loaded
@@ -138,7 +138,7 @@ repository, whether you load it from that context directly or reach it through a
 don't enlist in the parent's transaction). Children can even live in a different physical database:
 
 ```csharp
-services.AddMongODMWithHangfire()
+services.AddScriniumWithHangfire()
     .AddDbContext<IMainDbContext, MainDbContext>(options =>
     {
         options.ConnectionString = "mongodb://localhost/main";

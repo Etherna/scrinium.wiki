@@ -176,7 +176,7 @@ while the removal throws `UnauthorizedAccessException` there, like every write.
 ## The collection escape hatch
 
 `AccessToCollectionAsync` hands you the driver `IMongoCollection<TModel>` surface — guarded by the
-engine's access limitations — for operations MongODM doesn't wrap; most usefully **atomic server-side
+engine's access limitations — for operations Scrinium doesn't wrap; most usefully **atomic server-side
 updates** (see the balance example in [[CRUD operations]]):
 
 ```csharp

@@ -1,21 +1,21 @@
-# MongODM
+# Etherna Scrinium
 
-**MongODM** is an **Object-Documental Mapper (ODM)** for **MongoDB** on .NET, built for ASP.NET Core
+**Etherna Scrinium** (**Scrinium** for short) is an **Object-Documental Mapper (ODM)** for **MongoDB** on .NET, built for ASP.NET Core
 applications. It maps your domain objects to documents and takes care of the hard parts of a
 documental data layer for you: **denormalized references** between documents with **automatic
 dependency updates**, **versioned document schemas** in the same collection, and **data migrations**.
 
-> **Version.** This wiki documents **MongODM `0.25.0`**, currently in **`dev`** (not yet released) —
+> **Version.** This wiki documents **Scrinium `0.25.0`**, currently in **`dev`** (not yet released) —
 > examples track the `dev` branch and become the `0.25.0` docs on release. See [[Versions]] for status.
 
-## Why MongODM
+## Why Scrinium
 
 Document databases are fast because they let you **denormalize** — store together what you read
 together, and read a whole aggregate in a single query without joins. The price is usually paid at
 the application layer: when a denormalized value changes you must find and update every copy, and
 when your schema evolves you must migrate or guard every stored document.
 
-MongODM removes that price. You model a plain domain, declare how it serializes, and the framework
+Scrinium removes that price. You model a plain domain, declare how it serializes, and the framework
 keeps denormalized copies in sync, serves versioned schemas side by side, and migrates documents on
 your terms — so you get **denormalized-document efficiency with a clean domain model**.
 
@@ -34,21 +34,21 @@ your terms — so you get **denormalized-document efficiency with a clean domain
 - First-class **dependency injection**, ASP.NET Core and Hangfire integration
 - Optional **admin dashboard** to monitor and run migrations
 
-> **Status.** MongODM is pre-beta: features are still being added and the public API can change
+> **Status.** Scrinium is pre-beta: features are still being added and the public API can change
 > between minor versions.
 
 ## Start here
 
 - **[[Packages and feeds]]** — which NuGet package to install
 - **[[First steps]]** — build a small app end to end with the `AspNetCoreSample`
-- **[[Startup and configuration]]** — register MongODM in ASP.NET Core and set its options
+- **[[Startup and configuration]]** — register Scrinium in ASP.NET Core and set its options
 
 The full page set is in the sidebar, grouped by topic.
 
 ## Resources
 
-- Source code: <https://github.com/Etherna/mongodm> · sample: [`samples/AspNetCoreSample`](https://github.com/Etherna/mongodm/tree/dev/samples/AspNetCoreSample)
+- Source code: <https://github.com/Etherna/scrinium> · sample: [`samples/AspNetCoreSample`](https://github.com/Etherna/scrinium/tree/dev/samples/AspNetCoreSample)
 - Issue tracker (Jira **MODM**): <https://etherna.atlassian.net/projects/MODM>
-- Underlying driver: MongODM uses the Etherna MongoDB driver fork (`Etherna.MongoDB.*`); for
+- Underlying driver: Scrinium uses the Etherna MongoDB driver fork (`Etherna.MongoDB.*`); for
   driver-level topics see the [MongoDB C# Driver docs](https://www.mongodb.com/docs/drivers/csharp/)
 - License: GNU LGPL-3.0-or-later · Questions: [info@etherna.io](mailto:info@etherna.io)

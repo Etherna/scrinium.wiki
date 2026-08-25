@@ -1,4 +1,4 @@
-MongODM stores a **schema id** in every document, so several versions of a type can live in one
+Scrinium stores a **schema id** in every document, so several versions of a type can live in one
 collection at once. The id lives in the `_s` element of the document
 (`ModelMapSchema.IdElementName`); documents carrying it in the deprecated `_m` element
 (`ModelMapSchema.DeprecatedIdElementName`) deserialize the same way, and the [[Admin dashboard]]
@@ -9,7 +9,7 @@ you register the old shape as a **secondary schema**, and old documents keep des
 
 - The **active schema** (the one you pass to [`AddModelMap`](Model-mapping)) serializes new writes and
   is stamped into the documents it produces.
-- **Secondary schemas** are **read-only**: they teach MongODM how to deserialize documents written by
+- **Secondary schemas** are **read-only**: they teach Scrinium how to deserialize documents written by
   earlier versions. Add them on the builder returned by `AddModelMap`.
 
 A document read through a secondary schema is **upgraded to the active schema the next time it's
@@ -69,7 +69,7 @@ model:
 ```
 
 > **Note** — The fix function is the last point where `ExtraElements` is readable: right after it
-> runs, MongODM empties the bag, so a loaded model doesn't carry stale extra data around and never
+> runs, Scrinium empties the bag, so a loaded model doesn't carry stale extra data around and never
 > persists it back.
 
 A single map can carry one active schema plus several secondary ones, each with its own fix function
@@ -106,7 +106,7 @@ deserializes by reading **only its reference id** (other members lazy-load from 
 root document is read by the **active** schema. The id `fallback` is reserved for these schemas and
 can't be used as a normal schema id.
 
-Both those defaults are **reported**: MongODM logs a warning naming the model type and the
+Both those defaults are **reported**: Scrinium logs a warning naming the model type and the
 unrecognized id, once per pair (up to a hundred distinct pairs per serializer). The warning is the
 only signal of an otherwise invisible degradation. A **configured**
 fallback logs nothing: there the handling of unknown documents is your decision, not a surprise.

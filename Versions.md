@@ -1,4 +1,4 @@
-This wiki documents **one** line of MongODM at a time — the current development line — and tracks its
+This wiki documents **one** line of Scrinium at a time — the current development line — and tracks its
 release status here. Behavior that is specific to a version is flagged inline on the affected pages
 (**Since `x.y.z`**, **Changed in `x.y.z`**), so a single set of pages serves both the released and the
 in-development line.

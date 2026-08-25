@@ -1,5 +1,5 @@
 **Resource locks** coordinate your application's work on its own resources across **every application
-instance** connected to the database, with the same server side lease lock MongODM uses for its
+instance** connected to the database, with the same server side lease lock Scrinium uses for its
 [db context lock](Db-context-lock): an atomic acquisition, a lease renewed in background with a lost
 lease signal, and holders that die unblocking the resource on their own.
 
@@ -154,9 +154,9 @@ public async Task HoldRepeatedOperationsAsync(IDbContext dbContext, string order
 
 `TryAcquireAsync(mode?, leaseDuration?)` is the one-call acquisition behind the facade;
 `TryClaimAsync` / `TryResumeClaimAsync` / `TryReleaseAsync` and `TryGetAmbientLease` are the
-claim-then-resume machinery, described on [[Db context lock]] where MongODM itself uses them.
+claim-then-resume machinery, described on [[Db context lock]] where Scrinium itself uses them.
 
 ---
 
-Next: [[Db context lock]] for the lock MongODM claims on its own works, [[Exclusive access]] for the
+Next: [[Db context lock]] for the lock Scrinium claims on its own works, [[Exclusive access]] for the
 in-process denial the locks don't do.

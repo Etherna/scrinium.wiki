@@ -1,4 +1,4 @@
-MongODM offloads three kinds of maintenance work to a **task runner** so it runs off the request path:
+Scrinium offloads three kinds of maintenance work to a **task runner** so it runs off the request path:
 propagating denormalized [reference](References-and-denormalization) updates, propagating domain
 deletes to the referencing documents, and running [migrations](Migrations). By default that runner is
 [Hangfire](https://www.hangfire.io/); you can plug in your own.
@@ -55,40 +55,40 @@ context never serves a stale payload.
 
 ## With Hangfire (default)
 
-`AddMongODMWithHangfire` registers `HangfireTaskRunner` and wires Hangfire's MongoDB storage. You only
+`AddScriniumWithHangfire` registers `HangfireTaskRunner` and wires Hangfire's MongoDB storage. You only
 need a running Hangfire server to process the jobs:
 
 ```csharp
 builder.Services.AddHangfireServer();
-builder.Services.AddMongODMWithHangfire()
+builder.Services.AddScriniumWithHangfire()
     .AddDbContext<ISampleDbContext, SampleDbContext>();
 ```
 
-Maintenance jobs are enqueued on the queue named by `MongODMOptions.DbMaintenanceQueueName`
+Maintenance jobs are enqueued on the queue named by `ScriniumOptions.DbMaintenanceQueueName`
 (default `"default"`). Point it at a dedicated queue to isolate maintenance load:
 
 ```csharp
-builder.Services.AddMongODMWithHangfire(
-    configureMongODMOptions: o => o.DbMaintenanceQueueName = "mongodm-maintenance");
+builder.Services.AddScriniumWithHangfire(
+    configureScriniumOptions: o => o.DbMaintenanceQueueName = "scrinium-maintenance");
 
 // The Hangfire server must listen on that queue too, or the jobs are never processed:
-builder.Services.AddHangfireServer(o => o.Queues = ["mongodm-maintenance", "default"]);
+builder.Services.AddHangfireServer(o => o.Queues = ["scrinium-maintenance", "default"]);
 ```
 
 Each Hangfire job runs in its own DI scope (a fresh [DbContext](DbContext-and-engine)) — provided by
 Hangfire's ASP.NET Core integration — and gets its own async-local
-[execution context](Execution-contexts) from the filter `AddMongODMWithHangfire` registers — nothing
+[execution context](Execution-contexts) from the filter `AddScriniumWithHangfire` registers — nothing
 to wire yourself.
 
 ## A custom task runner
 
-To use another scheduler, implement `ITaskRunner` **and** `ITaskRunnerBuilder`, then register MongODM
-with `AddMongODM<TTaskRunner>` (from `MongODM.AspNetCore`) instead of the Hangfire helper:
+To use another scheduler, implement `ITaskRunner` **and** `ITaskRunnerBuilder`, then register Scrinium
+with `AddScrinium<TTaskRunner>` (from `Etherna.Scrinium.AspNetCore`) instead of the Hangfire helper:
 
 ```csharp
 public sealed class MyTaskRunner : ITaskRunner, ITaskRunnerBuilder
 {
-    public void SetMongODMOptions(MongODMOptions options) { /* receive options at build */ }
+    public void SetScriniumOptions(ScriniumOptions options) { /* receive options at build */ }
 
     public void RunDeleteDocDependenciesTask(
         Type dbContextType, Type deletedDbContextType, string deletedRepositoryName,
@@ -103,13 +103,13 @@ public sealed class MyTaskRunner : ITaskRunner, ITaskRunnerBuilder
 ```
 
 ```csharp
-builder.Services.AddMongODM<MyTaskRunner>()
+builder.Services.AddScrinium<MyTaskRunner>()
     .AddDbContext<ISampleDbContext, SampleDbContext>();
 ```
 
 Your runner is responsible for **scheduling** each call onto its own worker; the actual task bodies
 (`IUpdateDocDependenciesTask`, `IDeleteDocDependenciesTask`, `IMigrateDbContextTask`) are provided by
-MongODM and resolved per job.
+Scrinium and resolved per job.
 Give each job a fresh DI scope and an [execution context](Execution-contexts), as the Hangfire runner
 does — and **retry failed jobs**, as Hangfire does automatically: a propagation task executed while a
 flow holds [exclusive access](Exclusive-access) fails by design, and converges through the retry.

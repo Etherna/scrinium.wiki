@@ -1,4 +1,4 @@
-MongODM ships serializers for common shapes and lets you register your own for value types. You attach
+Scrinium ships serializers for common shapes and lets you register your own for value types. You attach
 a serializer in one of two places:
 
 - **On a member**, inside a [model map](Model-mapping): `map.GetMemberMap(x => x.Member).SetSerializer(...)`.
@@ -6,7 +6,7 @@ a serializer in one of two places:
 
 ## Built-in serializers
 
-All live in `Etherna.MongODM.Core.Serialization.Serializers`.
+All live in `Etherna.Scrinium.Core.Serialization.Serializers`.
 
 | Serializer | For | Notes |
 |---|---|---|

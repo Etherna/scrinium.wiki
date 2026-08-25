@@ -1,5 +1,5 @@
 Seeding initializes a database context **once** — to create default data, an admin account, initial
-configuration. MongODM tracks whether a context has been seeded and skips it on subsequent starts, and
+configuration. Scrinium tracks whether a context has been seeded and skips it on subsequent starts, and
 serializes seeding across application instances — so a context is seeded once however many instances
 start together.
 
@@ -65,7 +65,7 @@ the database between attempts. It returns `false` without seeding as soon as a r
 context seeded; a lock freed by a migration or a dry run instead lets the wait claim it and seed.
 
 The wait is **bounded**, since the caller blocks on it: when the timeout elapses with the lock still
-held, seeding fails with a `MongodmDbSeedingException`. Its default is the lease duration of that
+held, seeding fails with a `ScriniumDbSeedingException`. Its default is the lease duration of that
 call (`ResourceLock.DefaultLeaseDuration`, 10 minutes, unless you pass another). So with every
 instance on the same lease duration, a dead owner's lease always expires inside the wait, and only an
 owner **still alive**, working longer than the wait, fails your seeding.
@@ -89,7 +89,7 @@ app.SeedDbContexts(lockWaitTimeout: TimeSpan.FromMinutes(30));
 
 > **Tip.** Seeding runs in its own scope. If your application raises its own domain events on
 > create/save and you don't want them firing during seed, disable that dispatch inside `SeedAsync` —
-> MongODM itself has no event facility to turn off. Seed logic runs once, so it needn't be
+> Scrinium itself has no event facility to turn off. Seed logic runs once, so it needn't be
 > idempotent.
 
 ---

@@ -7,7 +7,7 @@ collections owned by another application, with no possibility of writing to them
 Make a **whole context** read-only from its [options](Startup-and-configuration):
 
 ```csharp
-builder.Services.AddMongODMWithHangfire()
+builder.Services.AddScriniumWithHangfire()
     .AddDbContext<IReadOnlySampleDbContext, ReadOnlySampleDbContext>(options =>
     {
         options.ConnectionString = connectionString;   // the owner application's database
@@ -55,7 +55,7 @@ The database lifecycle belongs to the owner application, so a read-only context 
 - **There are no locks**: reading `Engine.DbContextLock`, and asking for a
   [resource lock](Resource-locks) (`GetResourceLock`, or the `TryAcquireResourceLockAsync` and
   `IsResourceLockedAsync` facades), throw `InvalidOperationException`, since claiming a lock would
-  write the lock collection of a database this context can only read. Nothing in MongODM reaches for
+  write the lock collection of a database this context can only read. Nothing in Scrinium reaches for
   the [db context lock](Db-context-lock) on a read-only context — the works it coordinates are
   already denied; coordinate your own locking through a db context the application can write.
 

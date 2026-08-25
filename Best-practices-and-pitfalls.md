@@ -1,4 +1,4 @@
-The rules that keep a MongODM app correct and fast, each drawn from real-world production use — the good
+The rules that keep a Scrinium app correct and fast, each drawn from real-world production use — the good
 patterns to copy and the traps to avoid. Most bugs in practice trace back to the **scope model** and
 the **identity map**, so start there.
 
@@ -173,15 +173,15 @@ process exits.
 
 ### Sharing the driver with another consumer, in the same process
 The MongoDB driver resolves discriminators and serializers through **process wide** static entry
-points, so `AddMongODM` configures them: MongODM has no other way to be found by the driver internals.
+points, so `AddScrinium` configures them: Scrinium has no other way to be found by the driver internals.
 Their effect on other code using `Etherna.MongoDB.Driver` directly in the same process is bounded —
-outside a MongODM operation types resolve with the driver's own conventions, and enums persist as
+outside a Scrinium operation types resolve with the driver's own conventions, and enums persist as
 strings only in the maps of your db contexts — with one exception worth knowing.
 
-Inside a MongODM operation every static serializer lookup answers from the registry of the ambient db
+Inside a Scrinium operation every static serializer lookup answers from the registry of the ambient db
 context engine. A foreign type whose class map has its member serializers resolved *there first* keeps
 them for the life of the process, because class maps are cached. If another library shares the process
-with MongODM, serialize its types once outside a db operation — at startup, for instance — so they
+with Scrinium, serialize its types once outside a db operation — at startup, for instance — so they
 bind to the driver serializers.
 
 ### Don't expose the dashboard with a permit-all filter

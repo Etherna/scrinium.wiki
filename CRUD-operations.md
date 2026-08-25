@@ -21,7 +21,7 @@ the references.
 
 ## Read one
 
-`FindOneAsync` returns the entity and **throws** `MongodmEntityNotFoundException` if it's missing;
+`FindOneAsync` returns the entity and **throws** `ScriniumEntityNotFoundException` if it's missing;
 `TryFindOneAsync` returns `null` instead. Both accept an id or a predicate:
 
 ```csharp
@@ -37,7 +37,7 @@ full document.
 
 ## Update — mutate and save
 
-MongODM has **no `UpdateAsync`**. You load a tracked entity, mutate it (directly or through its
+Scrinium has **no `UpdateAsync`**. You load a tracked entity, mutate it (directly or through its
 domain methods — see [[Domain models]]), and flush the unit of work:
 
 ```csharp

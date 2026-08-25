@@ -1,4 +1,4 @@
-You declare a repository's indexes on its `RepositoryOptions`; MongODM builds and rebuilds them during
+You declare a repository's indexes on its `RepositoryOptions`; Scrinium builds and rebuilds them during
 a [migration](Migrations) run (drop old → migrate → build new) — the first
 [seeding](Database-seeding) executes one, which is what creates the indexes on a fresh database.
 

@@ -1,5 +1,5 @@
 Some maintenance operations must run **alone** — no other flow of the application reading or writing
-the same collections while they proceed. MongODM provides exclusive access for exactly this, and uses
+the same collections while they proceed. Scrinium provides exclusive access for exactly this, and uses
 it internally for [seeding](Database-seeding) and [migrations](Migrations). Exclusive access lives on
 the engine, so it binds the flows of **this application process**; other processes on the same
 database keep reading and writing normally. Excluding them is the job of the
@@ -51,7 +51,7 @@ working while it scans (it holds the db context lock all the same).
 
 The flow that acquired exclusive access keeps working normally. Work that legitimately must continue
 **during** a migration — the [[Admin dashboard]]'s migration-status reads, for instance — runs with an
-internal exclusive-access *allowance*, so it isn't blocked. This allowance is managed by MongODM; its
+internal exclusive-access *allowance*, so it isn't blocked. This allowance is managed by Scrinium; its
 handler type is internal, so app code can't create one.
 
 An allowance opens **only the engine that granted it**. It matters when one flow touches more than one

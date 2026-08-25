@@ -1,24 +1,24 @@
-MongODM ships an optional web dashboard to monitor your database contexts and run
+Scrinium ships an optional web dashboard to monitor your database contexts and run
 [migrations](Migrations) from a UI — no need to build your own. It's a self-contained Razor Pages
-area in the `MongODM.AspNetCore.UI` package.
+area in the `Etherna.Scrinium.AspNetCore.UI` package.
 
 ## Install and register
 
 ```
-PM> Install-Package MongODM.AspNetCore.UI
+PM> Install-Package Etherna.Scrinium.AspNetCore.UI
 ```
 
-Add `AddMongODMAdminDashboard()` in service registration, and make sure ASP.NET Core's **authorization
+Add `AddScriniumAdminDashboard()` in service registration, and make sure ASP.NET Core's **authorization
 middleware** is in the pipeline (the dashboard is guarded by an authorization policy):
 
 ```csharp
-using Etherna.MongODM.AspNetCore.UI;
-using Etherna.MongODM.Extensions;
+using Etherna.Scrinium.AspNetCore.UI;
+using Etherna.Scrinium.Extensions;
 
 builder.Services.AddRazorPages();            // the dashboard is a Razor Pages area
-builder.Services.AddMongODMWithHangfire()
+builder.Services.AddScriniumWithHangfire()
     .AddDbContext<ISampleDbContext, SampleDbContext>();
-builder.Services.AddMongODMAdminDashboard();
+builder.Services.AddScriniumAdminDashboard();
 
 var app = builder.Build();
 app.UseStaticFiles();        // serves the dashboard's own script and stylesheet
@@ -27,22 +27,22 @@ app.UseAuthorization();      // required by the dashboard
 app.MapRazorPages();
 ```
 
-The dashboard is then reachable at its base path — by default `/MongODM`.
+The dashboard is then reachable at its base path — by default `/Scrinium`.
 
 ## Options
 
-Pass a `DashboardOptions` to `AddMongODMAdminDashboard`:
+Pass a `DashboardOptions` to `AddScriniumAdminDashboard`:
 
 | Property | Default | Meaning |
 |---|---|---|
-| `BasePath` | `"MongODM"` | Path where the dashboard is served (`/MongODM`, `/admin/db`, …). Leading, trailing and repeated `/` are normalized away; **empty** mounts it on the application root — what an application dedicated to the dashboard wants, and a collision with the pages of any other. |
+| `BasePath` | `"Scrinium"` | Path where the dashboard is served (`/Scrinium`, `/admin/db`, …). Leading, trailing and repeated `/` are normalized away; **empty** mounts it on the application root — what an application dedicated to the dashboard wants, and a collision with the pages of any other. |
 | `AuthFilters` | `[LocalRequestsOnlyAuthFilter]` | Filters that must **all** pass to access the dashboard. |
 | `AppPath` | `"/"` | Target of the back link to your app shown in the UI: a **relative path**, or an **absolute `http`/`https` URL**. Any other URL scheme, and any control character, is refused at registration with an `ArgumentException`, since the value renders as the `href` of the link. Set `null` to hide the link. |
 
 ```csharp
-builder.Services.AddMongODMAdminDashboard(new DashboardOptions
+builder.Services.AddScriniumAdminDashboard(new DashboardOptions
 {
-    BasePath = "admin/mongodm",
+    BasePath = "admin/scrinium",
     AuthFilters = [new AdminOnlyAuthFilter()]
 });
 ```
