@@ -154,7 +154,7 @@ if not yet released — never planned, "todo" or future work. Write current beha
 as plain fact: a genuine limitation is documented as *how it works today*, with the workaround the code
 already supports, not as something "not yet" done, "coming", or tied to a future change.
 
-Do **not** cite specific Jira issues (`MODM-<id>`) in published pages to explain a feature or
+Do **not** cite specific Jira issues (`SCR-<id>`) in published pages to explain a feature or
 limitation, and don't frame behavior as pending work — document the observable behavior instead. (Issue
 keys belong in commit messages and code, not in page prose.) A plain link to the issue tracker as a
 **resource** — in the `Home` resources list or the footer — is fine; it's a pointer, not a todo. This

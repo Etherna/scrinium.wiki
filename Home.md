@@ -48,7 +48,7 @@ The full page set is in the sidebar, grouped by topic.
 ## Resources
 
 - Source code: <https://github.com/Etherna/scrinium> · sample: [`samples/AspNetCoreSample`](https://github.com/Etherna/scrinium/tree/dev/samples/AspNetCoreSample)
-- Issue tracker (Jira **MODM**): <https://etherna.atlassian.net/projects/MODM>
+- Issue tracker (Jira **SCR**): <https://etherna.atlassian.net/projects/SCR>
 - Underlying driver: Scrinium uses the Etherna MongoDB driver fork (`Etherna.MongoDB.*`); for
   driver-level topics see the [MongoDB C# Driver docs](https://www.mongodb.com/docs/drivers/csharp/)
 - License: GNU LGPL-3.0-or-later · Questions: [info@etherna.io](mailto:info@etherna.io)
