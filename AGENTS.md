@@ -60,8 +60,8 @@ them when writing a page and again when the code a page depends on changes:
 ## Documented version & versioning
 
 The wiki documents **one** line of Scrinium at a time — the **current development line** — and tracks its
-release status on the [[Versions]] page. Today that line is **`0.25.0`**, still in **`dev`** (not yet
-released): the first supported release, the API of the current `dev` branch (scoped `DbContext` over a
+release status on the [[Versions]] page. Today that line is **`0.25.0`**, released on 2026-09-03: the
+first supported release, which the current `dev` branch continues (scoped `DbContext` over a
 singleton `DbContextEngine`, `MapRegistry`, member-level saves, per-scope identity map, source
 repositories; no `DbCache`). Do **not** document pre-0.25.0 APIs (`DbCache`,
 `SchemaRegister.AddModelMapsSchema`, `ICollectionRepository`, the `<TModelBase>` generic on

@@ -5,7 +5,7 @@ in-development line.
 
 | Version | Status |
 |---------|--------|
-| **`0.25.0`** | `dev` — not yet released (first supported release) |
+| **`0.25.0`** | Released on 2026-09-03 — the first supported release |
 
 When a newer line opens, it takes over as the `dev` entry above; the most recent released version
 stays listed here.
