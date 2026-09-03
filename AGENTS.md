@@ -93,7 +93,12 @@ table — not on every page. Keep the two in sync.
 - Images live under `img/` and are embedded with `[[img/<folder>/<file>.png]]`. For schematic diagrams
   prefer inline **Mermaid** fenced blocks (```` ```mermaid ````), which GitHub renders natively and keep
   the diagram in the page source; reserve exported `img/` assets (authored with
-  <https://www.diagrams.net/>) for rich graphics Mermaid can't express.
+  <https://www.diagrams.net/>) for rich graphics Mermaid can't express. The one theme-aware image, the
+  brand logo on `Home`, is a `<picture>` element instead: the dark variant in a
+  `<source media="(prefers-color-scheme: dark)">` and the light one as the `<img>` fallback, both
+  addressed through the raw wiki URL (`https://raw.githubusercontent.com/wiki/Etherna/scrinium/img/...`),
+  since the wiki link syntax carries no theme. The logo files under `img/brand/` are exports of the
+  brand lockup, 400 px wide and shown at 200 px: regenerate them from the brand source, never edit them.
 - No page front-matter, no folders for content pages (keep the tree flat); GitHub renders standard
   GitHub-Flavored Markdown.
 

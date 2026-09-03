@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/Etherna/scrinium/img/brand/logo-dark.png">
+  <img alt="" src="https://raw.githubusercontent.com/wiki/Etherna/scrinium/img/brand/logo-light.png" width="200">
+</picture>
+
 # Etherna Scrinium
 
 **Etherna Scrinium** (**Scrinium** for short) is an **Object-Documental Mapper (ODM)** for **MongoDB** on .NET, built for ASP.NET Core
