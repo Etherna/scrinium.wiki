@@ -60,23 +60,29 @@ them when writing a page and again when the code a page depends on changes:
 ## Documented version & versioning
 
 The wiki documents **one** line of Scrinium at a time — the **current development line** — and tracks its
-release status on the [[Versions]] page. Today that line is **`0.25.0`**, released on 2026-09-03: the
-first supported release, which the current `dev` branch continues (scoped `DbContext` over a
+release status on the [[Versions]] page. Today that line is **`0.25`**, released on 2026-09-03: the
+first supported line, which the current `dev` branch continues (scoped `DbContext` over a
 singleton `DbContextEngine`, `MapRegistry`, member-level saves, per-scope identity map, source
-repositories; no `DbCache`). Do **not** document pre-0.25.0 APIs (`DbCache`,
+repositories; no `DbCache`). Do **not** document pre-0.25 APIs (`DbCache`,
 `SchemaRegister.AddModelMapsSchema`, `ICollectionRepository`, the `<TModelBase>` generic on
 `AddScriniumWithHangfire`, the standalone `ExecutionContext` package).
 
 Version status lives in exactly two places — the banner near the top of `Home` and the `Versions`
 table — not on every page. Keep the two in sync.
 
+Versions are always named as `major.minor` lines (`0.25`, `1.0`) — in page prose, inline flags,
+`Versions` rows, the `Home` banner and wiki tags alike — never as a full `x.y.z`. A hotfix release
+(`x.y.z` with `z > 0`) belongs to its line and fixes behavior the line already declares by design, so
+the pages state the fixed behavior as plain fact: no **Since**/**Changed in** mark, no row, no tag, no
+mention of the hotfix version.
+
 **When a version ships or a new line opens:**
 - On **release**, flip that version's row on `Versions` from `dev` to released and drop the `dev` mark
-  from the `Home` banner. Tag the wiki repo (e.g. `v0.25.0`) so the released page set stays recoverable.
-- When the **next line** opens (`1.0.0`, with new principles), it becomes the new `dev` entry at
+  from the `Home` banner. Tag the wiki repo (e.g. `v0.25`) so the released page set stays recoverable.
+- When the **next line** opens (`1.0`, with new principles), it becomes the new `dev` entry at
   the top of `Versions` and the `Home` banner; the last released line stays listed. Document the new
-  behavior in place and flag what differs **inline** on the affected pages — **Since `1.0.0`** for new
-  behavior, **Changed in `1.0.0`** / **Until `0.25.0`** where it changed — so one page set serves both
+  behavior in place and flag what differs **inline** on the affected pages — **Since `1.0`** for new
+  behavior, **Changed in `1.0`** / **Until `0.25`** where it changed — so one page set serves both
   lines. Add the "upgrading" guide at that point.
 
 ## How a GitHub wiki works

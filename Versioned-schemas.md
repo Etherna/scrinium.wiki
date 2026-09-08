@@ -105,7 +105,7 @@ they are loaded state, never changes to save.
 
 | Member | Behavior |
 |---|---|
-| `SetValue(destination, memberLambda, value)` | **Since `0.25.1`.** Writes the member the lambda selects, whatever the accessibility of its setter. The member resolves on the runtime type of `destination`: a lambda typed on an interface writes the property implementing it. |
+| `SetValue(destination, memberLambda, value)` | Writes the member the lambda selects, whatever the accessibility of its setter. The member resolves on the runtime type of `destination`: a lambda typed on an interface writes the property implementing it. |
 | `SetValue(destination, memberInfo, value)` | Writes a field or a property through its `MemberInfo`, whatever its accessibility. A `readonly` field and a property without a setter are left untouched, without error. |
 | `GetValue(source, memberInfo)` | Reads a field or a readable property; `null` for any other member. |
 | `GetMemberInfoFromLambda(memberLambda, actualType = null)` | The `MemberInfo` of the property or field a member access lambda selects. With `actualType` a class, a property declared by an interface resolves to its implementation on that type. |

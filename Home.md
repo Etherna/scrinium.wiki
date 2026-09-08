@@ -10,8 +10,8 @@ applications. It maps your domain objects to documents and takes care of the har
 documental data layer for you: **denormalized references** between documents with **automatic
 dependency updates**, **versioned document schemas** in the same collection, and **data migrations**.
 
-> **Version.** This wiki documents **Scrinium `0.25.0`**, released on 2026-09-03 — the first supported
-> release. See [[Versions]] for status.
+> **Version.** This wiki documents the **Scrinium `0.25`** line, released on 2026-09-03 — the first
+> supported line. See [[Versions]] for status.
 
 ## Why Scrinium
 
