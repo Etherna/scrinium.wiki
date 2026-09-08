@@ -81,6 +81,42 @@ The fix function belongs to root model maps: the schemas of a
 summary — repair logic lives on the schemas of the origin document, and every member a summary
 doesn't carry lazy-loads from the repaired origin.
 
+### Writing non-public members — `ReflectionHelper`
+
+A fix function repairs a model from outside it, and a persisted model keeps its setters
+[non-public](Domain-models). `Etherna.Scrinium.Core.ReflectionHelper`, the static helper the serializers
+themselves read and write members with, writes a member whatever the accessibility of its setter:
+
+```csharp
+.AddSecondarySchema(
+    "c3d…v1",
+    fixDeserializedModelFunc: (dbContext, order) =>
+    {
+        // the v1 document carried the status in a "State" element: write it through the protected setter
+        ReflectionHelper.SetValue(order, o => o.Status, (string)order.ExtraElements!["State"]);
+        return Task.FromResult(order);
+    });
+```
+
+The lambda selects a property or a field of the model with a direct member access (`o => o.Status`);
+a lambda selecting no member throws `InvalidOperationException`. The writes of a fix function precede
+the capture of the model document that [change tracking](Change-tracking-and-saving) diffs against:
+they are loaded state, never changes to save.
+
+| Member | Behavior |
+|---|---|
+| `SetValue(destination, memberLambda, value)` | **Since `0.25.1`.** Writes the member the lambda selects, whatever the accessibility of its setter. The member resolves on the runtime type of `destination`: a lambda typed on an interface writes the property implementing it. |
+| `SetValue(destination, memberInfo, value)` | Writes a field or a property through its `MemberInfo`, whatever its accessibility. A `readonly` field and a property without a setter are left untouched, without error. |
+| `GetValue(source, memberInfo)` | Reads a field or a readable property; `null` for any other member. |
+| `GetMemberInfoFromLambda(memberLambda, actualType = null)` | The `MemberInfo` of the property or field a member access lambda selects. With `actualType` a class, a property declared by an interface resolves to its implementation on that type. |
+| `FindPropertyImplementation(interfacePropertyInfo, actualType)` | The property of `actualType` implementing an interface property, explicit implementations included. |
+| `GetWritableInstanceProperties(objectType)` | The instance properties with a setter, public and non-public, declared on the type and on its bases; computed once per type. |
+
+> **Warning** — Outside a fix function, a loaded entity is a proxy flagging itself as changed through the
+> setter overrides it emits for public, protected and protected internal setters
+> ([[Change tracking and saving]]): a reflection write through a **private** setter flags nothing, and
+> unless another member set or method call flags the model, the save skips it.
+
 ### Inheritance chaining and subtype changes
 
 - **`baseSchemaId`** names which schema **of the base model type's map** this schema chains to for its

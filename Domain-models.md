@@ -85,7 +85,8 @@ protected Cat() { }   // for the serializer
 ### 3. Writable members need a setter — non-public is fine
 A member is serialized both ways only if it has a setter. Keep setters `protected` to protect your
 invariants; the serializer sets them by reflection. A property **without** a setter (a computed value
-like `Age`) is ignored by the serializer by default.
+like `Age`) is ignored by the serializer by default. A schema fix function writes a member behind a
+non-public setter with `ReflectionHelper.SetValue` — see [[Versioned schemas]].
 
 ### 4. Encapsulate collections, expose read-only
 Back a collection with a private field and expose it as `IEnumerable<T>` (or another read-only
