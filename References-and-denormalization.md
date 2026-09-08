@@ -202,7 +202,9 @@ never grows a single command nor materializes its whole result at once — a pre
 summaries still costs ten round trips and ten thousand materialized documents, so **page** what you
 preload, and keep a reference array from growing unbounded in a document.
 `IsMemberLoaded(model, m => m.Member)` inspects the current state; the id member is definitionally
-always loaded. How the context reacts to the
+always loaded. **Since `0.25.1`** reading the `ExtraElements` bag of a summary never lazy loads
+either: the bag lives only inside a load (see [Domain models](Domain-models)), so a summary has
+nothing to load into it. How the context reacts to the
 implicit loads that still happen is configured by the `ImplicitLazyLoad`
 [option](Startup-and-configuration): warn once per member per scope (the default), stay silent, or
 deny them throwing `ScriniumLazyLoadingException`.
