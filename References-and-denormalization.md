@@ -196,11 +196,14 @@ var email = team.Members.First().Email;   // no lazy load: already full
 ```
 
 The members are a **precondition, not a projection**: a summary already carrying all of them is
-untouched, any other loads its **whole** document, merged in place through the identity map. Each
-repository loads its missing documents with one `$in` query per chunk of a thousand ids, so a batch
-never grows a single command nor materializes its whole result at once — a preload of ten thousand
-summaries still costs ten round trips and ten thousand materialized documents, so **page** what you
-preload, and keep a reference array from growing unbounded in a document.
+untouched, any other loads its **whole** document, merged in place through the identity map. A summary
+the identity map doesn't hold — read under the [no-cache modifier](Querying), or evicted by a
+[transient models scope](Best-practices-and-pitfalls) — upgrades from the loaded instance of its
+document, and [invalidates](#referenced-model-type-changes) like a held one when the document carries
+another type. Each repository loads its missing documents with one `$in` query per chunk of a thousand
+ids, so a batch never grows a single command nor materializes its whole result at once — a preload of
+ten thousand summaries still costs ten round trips and ten thousand materialized documents, so
+**page** what you preload, and keep a reference array from growing unbounded in a document.
 `IsMemberLoaded(model, m => m.Member)` inspects the current state; the id member is definitionally
 always loaded. Reading the `ExtraElements` bag of a summary never lazy loads
 either: the bag lives only inside a load (see [Domain models](Domain-models)), so a summary has

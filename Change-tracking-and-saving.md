@@ -59,6 +59,9 @@ After the write, Scrinium refreshes the saved model in place from the returned d
 - Members you **didn't** change locally pick up **concurrent changes** from other scopes — the save is
   where your in-memory model re-synchronizes.
 - A saved **summary upgrades to a full** model.
+- **Reference members** resolve through the [identity map](DbContext-and-engine) like any load: a
+  referenced instance the scope already holds, full or summary, stays the value of its member, and a
+  document the scope hasn't loaded enters it as a summary.
 
 ### Concurrency is per member
 
