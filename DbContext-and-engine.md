@@ -84,11 +84,15 @@ Within one context instance (one scope), Scrinium keeps an **identity map**: eac
 
 - Loading the same document twice returns the **same instance**; a reference to an already-loaded
   document resolves to it instead of a new object.
+- A **created** model is the instance of its document too: `CreateAsync` registers it (the
+  [auto-created](References-and-denormalization) referred models included), so a load of that document
+  in the creating scope returns the plain instance you built, and a save referencing it keeps it as the
+  member value.
 - A full load **upgrades a summary in place**: if you first saw an entity as a denormalized
   [summary](References-and-denormalization) and later load it fully, the same instance gains the
   extra data.
-- `FindOneAsync` by id returns an already-loaded **full** instance **without a database round trip**;
-  a loaded summary still queries, to be upgraded in place.
+- `FindOneAsync` by id returns an already-loaded **full** instance, or a created one, **without a
+  database round trip**; a loaded summary still queries, to be upgraded in place.
 - Deleting a document **evicts** it from the map; so does a reload that finds the document has
   changed type (the outdated instance is replaced).
 

@@ -11,9 +11,11 @@ await db.Cats.CreateAsync(cat);              // inserts, assigns the Id
 await db.Cats.CreateAsync([cat1, cat2]);     // batch insert
 ```
 
-> **Note.** A just-created instance is not a proxy, but it **is** tracked: `CreateAsync` captures its
-> model document, so mutations made after the create persist on the next
-> `SaveChangesAsync` — no re-read needed. See [[Change tracking and saving]].
+> **Note.** A just-created instance is not a proxy, but it **is** tracked and it **is** the instance of
+> its document on the scope: `CreateAsync` captures its model document, so mutations made after the
+> create persist on the next `SaveChangesAsync`, and registers it on the
+> [identity map](DbContext-and-engine), so a same-scope find of it returns the created instance itself
+> — no re-read needed. See [[Change tracking and saving]].
 
 New [referred models](References-and-denormalization) linked to the creating instance — models whose
 id is still `null` — are **created too**, into their own repositories, before the insert serializes
@@ -31,7 +33,7 @@ Cat byName = await db.Cats.FindOneAsync(c => c.Name == "Milo");
 ```
 
 Within a scope, a find by id is served from the [identity map](DbContext-and-engine) — no database
-round trip — when a **full** instance is already loaded. A loaded
+round trip — when a **full** instance is already loaded or created. A loaded
 [summary](References-and-denormalization) still hits the database, to be upgraded in place to the
 full document.
 

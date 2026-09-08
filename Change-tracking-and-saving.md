@@ -16,8 +16,9 @@ methods — because a change made through the handed-out value can't be observed
 for how to expose members so that reads stay free.
 
 Models that are **not proxies** are tracked as well: an instance you `new` up and pass to
-`CreateAsync` is tracked with its model document and always diffed at save, so mutations after the create persist. Models
-read under the **no-cache** modifier aren't tracked at all — that's the point of using it for
+`CreateAsync` is tracked with its model document, always diffed at save, so mutations after the create
+persist, and registered on the [identity map](DbContext-and-engine) as the instance of its document.
+Models read under the **no-cache** modifier aren't tracked at all — that's the point of using it for
 [large scans](Querying).
 
 ## Saving
@@ -60,8 +61,8 @@ After the write, Scrinium refreshes the saved model in place from the returned d
   where your in-memory model re-synchronizes.
 - A saved **summary upgrades to a full** model.
 - **Reference members** resolve through the [identity map](DbContext-and-engine) like any load: a
-  referenced instance the scope already holds, full or summary, stays the value of its member, and a
-  document the scope hasn't loaded enters it as a summary.
+  referenced instance the scope already holds — loaded or created, full or summary — stays the value
+  of its member, and a document the scope hasn't loaded enters it as a summary.
 
 ### Concurrency is per member
 

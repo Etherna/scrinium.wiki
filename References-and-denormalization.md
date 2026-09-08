@@ -146,7 +146,9 @@ await db.Orders.CreateAsync(order);     // creates the User first, then the Orde
   included (a new `Order` holding a new `User` that references the `Order` back works).
 - Discovery is **transitive**: a new model referred by another new model is created too.
 - Each auto-created model joins the [unit of work](Change-tracking-and-saving) like an explicit
-  `CreateAsync`: later mutations are diffed and saved. Inside `SaveChangesAsync` the creations into
+  `CreateAsync`: later mutations are diffed and saved, and the created instance is the instance of its
+  document on the [identity map](DbContext-and-engine), kept as the reference value by the save
+  refresh. Inside `SaveChangesAsync` the creations into
   this context's repositories enlist in the [implicit save transaction](Transactions); a creation
   into a child context's source repository runs on the child's connection, outside it.
 - A model that already **has** an id is never re-created: auto-creation triggers on the `null` id only.

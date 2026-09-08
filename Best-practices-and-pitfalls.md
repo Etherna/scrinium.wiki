@@ -98,9 +98,11 @@ counters, balances and sets, use an [atomic server-side update](CRUD-operations)
 invariant in the filter — the balance-debit example is on that page.
 
 ### Mutating after `CreateAsync` needs no re-read
-A just-created instance isn't a proxy, but `CreateAsync` captures its model document: later
-mutations are diffed
-and saved by the next `SaveChangesAsync` ([[Change tracking and saving]]).
+A just-created instance isn't a proxy, but `CreateAsync` captures its model document, so later
+mutations are diffed and saved by the next `SaveChangesAsync` ([[Change tracking and saving]]), and
+registers it on the [identity map](DbContext-and-engine), so a re-read in the same scope returns the
+created instance itself. The plain instance can't flag its own mutations: every save of the scope
+diffs it, and `ChangedModelsList` doesn't list it.
 
 ### Deletes that don't propagate leave references dangling
 A domain delete repairs its own references in background: each
