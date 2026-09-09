@@ -22,15 +22,19 @@ var receipt = await db.ExecuteInTransactionAsync(async () => { /* ... */ return 
 Every operation on **this context's** repositories inside the block — CRUD, LINQ [queries](Querying),
 and `SaveChangesAsync` — **enlists automatically** in the transaction (the LINQ3 provider runs through
 the collection's `Aggregate*` methods, so queries enlist too). The transaction **commits** when the
-block completes and **aborts** if it throws, discarding every enlisted operation.
+block completes and **aborts** if it throws, discarding every enlisted operation. The
+[change tracking](Change-tracking-and-saving) of the saves inside the block follows the commit: a saved
+model refreshes and leaves the change candidates only when the transaction commits, so after an abort
+it is still tracked and still dirty, and the next `SaveChangesAsync` writes its changes again.
 
 ## Requirements and limits
 
 - **Needs a deployment supporting transactions** — a replica set, sharded cluster or load-balanced
   topology, detected at runtime from the cluster topology (`context.Engine.SupportsTransactions`); on
   a standalone server transactions aren't available.
-- **No automatic retry.** A retry would replay a unit of work whose in-memory state the first attempt
-  already consumed — handle failures yourself.
+- **No automatic retry.** A failed transaction throws to the caller; the saves it rolled back stay
+  pending on the db context, so the next `SaveChangesAsync` writes them again — handle the retry
+  yourself.
 - **Sequential only.** A session can't run concurrent operations; don't `Task.WhenAll` repository calls
   inside the block.
 - **Scoped to this context's connection.** Operations on other db contexts — [

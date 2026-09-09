@@ -64,6 +64,12 @@ After the write, Scrinium refreshes the saved model in place from the returned d
   referenced instance the scope already holds — loaded or created, full or summary — stays the value
   of its member, and a document the scope hasn't loaded enters it as a summary.
 
+Inside a [transaction](Transactions) — the implicit one, or an ambient `ExecuteInTransactionAsync` —
+the refresh, the model document update and the change candidate clearing happen **at the commit**:
+until then the model stays a change candidate, and an abort leaves it as it was before the
+transaction, its changes still pending for the next `SaveChangesAsync`. A whole-document replace
+inside a transaction follows the same rule.
+
 ### Concurrency is per member
 
 Conflict granularity is the **member**: concurrent changes to **disjoint** members all survive;
