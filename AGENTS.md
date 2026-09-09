@@ -4,8 +4,9 @@ This repository is the **GitHub wiki** for [Scrinium](https://github.com/Etherna
 Object-Documental Mapper for MongoDB on .NET. It is the user-facing documentation: what Scrinium
 is, how to install and configure it, and how to use every feature with concrete, working examples.
 It contains **only Markdown content**, no source code. Published at
-<https://github.com/Etherna/scrinium/wiki>; the repo is `https://github.com/Etherna/scrinium.wiki.git`,
-default branch `master`.
+<https://github.com/Etherna/scrinium/wiki> from the `master` branch of
+`https://github.com/Etherna/scrinium.wiki.git`, which holds released documentation only: the work
+happens on the branches mirroring the code repository (see "Branches mirror the code repository").
 
 ## Source of truth
 
@@ -52,7 +53,7 @@ them when writing a page and again when the code a page depends on changes:
    actually wraps or guards.
 
 - The Scrinium repo is checked out next to this one: `../scrinium`. Read from it to verify anything you
-  document.
+  document, with both checkouts on the same work line (the wiki branch mirroring the code branch).
 - The wiki is kept in step with the code by the code changes themselves: every substantial change to
   the public API, configuration, features or architecture updates the affected wiki pages in the same
   work line (the `scrinium` repo's `AGENTS.md` mandates this).
@@ -74,16 +75,36 @@ Versions are always named as `major.minor` lines (`0.25`, `1.0`) — in page pro
 `Versions` rows, the `Home` banner and wiki tags alike — never as a full `x.y.z`. A hotfix release
 (`x.y.z` with `z > 0`) belongs to its line and fixes behavior the line already declares by design, so
 the pages state the fixed behavior as plain fact: no **Since**/**Changed in** mark, no row, no tag, no
-mention of the hotfix version.
+mention of the hotfix version. Its edits live on the `hotfix/x.y.z` wiki branch and publish with the
+release merge into `master`.
 
 **When a version ships or a new line opens:**
-- On **release**, flip that version's row on `Versions` from `dev` to released and drop the `dev` mark
+- On **release** of a line, merge its wiki branch into `master` (then `master` back into `dev`, as the
+  code repo does), flip that version's row on `Versions` from `dev` to released and drop the `dev` mark
   from the `Home` banner. Tag the wiki repo (e.g. `v0.25`) so the released page set stays recoverable.
+  A hotfix release merges its `hotfix/x.y.z` branch the same way, touching neither `Versions`, `Home`
+  nor tags.
 - When the **next line** opens (`1.0`, with new principles), it becomes the new `dev` entry at
-  the top of `Versions` and the `Home` banner; the last released line stays listed. Document the new
+  the top of `Versions` and the `Home` banner; the last released line stays listed. Its pages live on
+  the wiki `dev` branch until it releases. Document the new
   behavior in place and flag what differs **inline** on the affected pages — **Since `1.0`** for new
   behavior, **Changed in `1.0`** / **Until `0.25`** where it changed — so one page set serves both
   lines. Add the "upgrading" guide at that point.
+
+## Branches mirror the code repository
+
+GitHub publishes the wiki from `master`, so `master` holds **released** documentation only: the page
+set of the last released version. Every documentation change is made on the wiki branch mirroring the
+code branch of its work line, with the same name: `dev` for the `dev` branch of `../scrinium`,
+`hotfix/x.y.z` for a hotfix line, `release/x.y.z` for a release line. Create the branch from `master`
+(from `dev` for a release line) when the code line opens, check it out before editing, commit and push
+there, and merge it into `master` only when the code line releases; then merge `master` back into
+`dev`, as the code repo does. Documentation content never lands on `master` directly: it would publish
+behavior that isn't released.
+
+`AGENTS.md` and `CLAUDE.md` are process files, not documentation content: a convention change lands on
+`master` and merges forward into the open line branches right away, so every branch reads the same
+conventions.
 
 ## How a GitHub wiki works
 
