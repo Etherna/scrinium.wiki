@@ -77,7 +77,9 @@ With `EnableTransactionsWithReplicaSet` (default `true`) and a deployment that s
 `db.SaveChangesAsync()` flushes its changed models inside an **implicit transaction** of its own —
 atomic with no extra code. It's skipped when there are no changes, and when a session is already
 ambient (inside [`ExecuteInTransactionAsync`](Transactions)) the saves **enlist in it** instead of
-nesting. A direct `repository.SaveChangesAsync(model)` opens none: its update is a single atomic
+nesting. `CreateAsync` uses the same implicit transaction: its insert and the `SaveChangesAsync` it
+triggers run together, so a failing flush rolls the insert back instead of leaving an orphan document.
+A direct `repository.SaveChangesAsync(model)` opens none: its update is a single atomic
 statement, but its auto-creations are separate writes.
 [Child contexts](DbContext-and-engine) save on their own connections, outside both. Standalone
 servers use plain saves. See [[Transactions]].
