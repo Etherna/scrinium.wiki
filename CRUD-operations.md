@@ -21,6 +21,11 @@ New [referred models](References-and-denormalization) linked to the creating ins
 id is still `null` — are **created too**, into their own repositories, before the insert serializes
 the references.
 
+Inside a [transaction](Transactions) that aborts, the create is undone in the scope too: the assigned
+ids return to `null` (those of the auto created referred models included) and the instances leave the
+identity map and the change tracking, so the same instance creates anew — by the automatic retry of a
+transient failure, or by your own code.
+
 ## Read one
 
 `FindOneAsync` returns the entity and **throws** `ScriniumEntityNotFoundException` if it's missing;

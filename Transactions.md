@@ -22,19 +22,47 @@ var receipt = await db.ExecuteInTransactionAsync(async () => { /* ... */ return 
 Every operation on **this context's** repositories inside the block — CRUD, LINQ [queries](Querying),
 and `SaveChangesAsync` — **enlists automatically** in the transaction (the LINQ3 provider runs through
 the collection's `Aggregate*` methods, so queries enlist too). The transaction **commits** when the
-block completes and **aborts** if it throws, discarding every enlisted operation. The
-[change tracking](Change-tracking-and-saving) of the saves inside the block follows the commit: a saved
-model refreshes and leaves the change candidates only when the transaction commits, so after an abort
-it is still tracked and still dirty, and the next `SaveChangesAsync` writes its changes again.
+block completes and **aborts** if it throws, discarding every enlisted operation.
+
+## Automatic retry of transient failures
+
+A failure the server labels **transient** (`TransientTransactionError`: a write conflict with a
+concurrent transaction, a primary election) **retries the whole block** on a new transaction of the
+same session, with the policy of the driver `WithTransactionAsync`: a random delay between the
+attempts (up to 5 ms growing by 1.5 per failed attempt, at most 500 ms), the commit retried on the
+same transaction when its result is unknown (`UnknownTransactionCommitResult`), and every attempt
+bounded by the `TransactionRetryTimeout` [db context option](Startup-and-configuration) (2 minutes by
+default), measured from the first start. A transient failure past the budget throws to the caller like
+any other failure, and a cancelled flow never retries. Each retry logs a warning with the failed
+attempt and its exception.
+
+The replay starts from the unit of work as the aborted attempt left it:
+
+- the [change tracking](Change-tracking-and-saving) of the saves inside the block follows the commit:
+  a saved model refreshes and leaves the change candidates only when the transaction commits, so after
+  an abort it is still tracked and still dirty, and the next `SaveChangesAsync` — the replay included —
+  writes its changes again;
+- the creates inside the block are **undone** at the abort: the ids the create assigned return to
+  `null`, and the created instances leave the identity map and the change tracking, so a replayed
+  `CreateAsync` inserts the model anew, with its new [referred models](References-and-denormalization)
+  created again.
+
+A save re-applies only the members changed against the model snapshot, so a retry landing after the
+conflicting transaction committed is last-writer-wins per member, like a save outside transactions:
+disjoint members of the two writers both survive.
+
+> **Warning.** The block must be **replayable**: any side effect it has outside the db context (a
+> message sent, a file written) runs once per attempt.
 
 ## Requirements and limits
 
 - **Needs a deployment supporting transactions** — a replica set, sharded cluster or load-balanced
   topology, detected at runtime from the cluster topology (`context.Engine.SupportsTransactions`); on
   a standalone server transactions aren't available.
-- **No automatic retry.** A failed transaction throws to the caller; the saves it rolled back stay
-  pending on the db context, so the next `SaveChangesAsync` writes them again — handle the retry
-  yourself.
+- **A non transient failure throws at once.** Only the failures the server labels transient retry;
+  any other exception aborts the transaction and throws to the caller, with the saves it rolled back
+  still pending on the db context (the next `SaveChangesAsync` writes them again) and the creates it
+  rolled back undone.
 - **Sequential only.** A session can't run concurrent operations; don't `Task.WhenAll` repository calls
   inside the block.
 - **Scoped to this context's connection.** Operations on other db contexts — [
