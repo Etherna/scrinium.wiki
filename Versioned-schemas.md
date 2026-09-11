@@ -26,6 +26,13 @@ Not every model change is a new version — the document model is flexible:
 - **Renaming a member or changing its type needs a new active schema id**, keeping the old shape
   as a secondary schema: the same element can't deserialize two ways under one id.
 
+A member added without a new schema id relies on the [model contract](Domain-models): Scrinium builds
+a model through its parameterless constructor, so a member the document doesn't carry keeps its
+default. A model that isn't an entity model and declares no parameterless
+constructor, or whose own constructor feeds a member with no setter, is built by that constructor
+instead: it takes every argument from the document, so a member added to it as a constructor argument
+needs a new schema id, like a rename.
+
 ## Registering an old version
 
 ```csharp
