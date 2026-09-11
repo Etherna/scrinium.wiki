@@ -79,11 +79,13 @@ mention of the hotfix version. Its edits live on the `hotfix/x.y.z` wiki branch 
 release merge into `master`.
 
 **When a version ships or a new line opens:**
-- On **release** of a line, merge its wiki branch into `master` (then `master` back into `dev`, as the
-  code repo does), flip that version's row on `Versions` from `dev` to released and drop the `dev` mark
-  from the `Home` banner. Tag the wiki repo (e.g. `v0.25`) so the released page set stays recoverable.
-  A hotfix release merges its `hotfix/x.y.z` branch the same way, touching neither `Versions`, `Home`
-  nor tags.
+- On **release** of a line, merge its wiki branch into `master` **and**, as a second merge of the same
+  branch, into `dev` — never propagate `master` into `dev`: with the two in sync it lands the same,
+  but it isn't true in general. Then flip that version's row on `Versions` from `dev` to released and
+  drop the `dev` mark from the `Home` banner, and tag the wiki repo (e.g. `v0.25`) so the released page
+  set stays recoverable. A hotfix release merges its `hotfix/x.y.z` branch the same way, touching
+  neither `Versions`, `Home` nor tags. Once both merges are pushed, delete the line branch, locally and
+  on origin.
 - When the **next line** opens (`1.0`, with new principles), it becomes the new `dev` entry at
   the top of `Versions` and the `Home` banner; the last released line stays listed. Its pages live on
   the wiki `dev` branch until it releases. Document the new
@@ -98,9 +100,9 @@ set of the last released version. Every documentation change is made on the wiki
 code branch of its work line, with the same name: `dev` for the `dev` branch of `../scrinium`,
 `hotfix/x.y.z` for a hotfix line, `release/x.y.z` for a release line. Create the branch from `master`
 (from `dev` for a release line) when the code line opens, check it out before editing, commit and push
-there, and merge it into `master` only when the code line releases; then merge `master` back into
-`dev`, as the code repo does. Documentation content never lands on `master` directly: it would publish
-behavior that isn't released.
+there, and merge it into `master` only when the code line releases; merge the same branch into `dev`
+as a second, separate merge, and delete it afterwards on both sides. Documentation content never lands
+on `master` directly: it would publish behavior that isn't released.
 
 `AGENTS.md` and `CLAUDE.md` are process files, not documentation content: a convention change lands on
 `master` and merges forward into the open line branches right away, so every branch reads the same
