@@ -112,6 +112,9 @@ another owner holds the [db context lock](Db-context-lock).
   are page handlers polled by the dashboard's own script). Operations carry a *Dry run* and a *Stop at
   first error* badge for the options they were started with, and their document migration logs list
   the failing documents with id and error.
+- The **migrations history** of a context, showing its latest operations: *Show all* expands it to
+  every operation that context ran, loading the older ones one page at a time on request, so the
+  polled status keeps carrying the latest ones alone whatever the history size.
 - An **Advanced** section per card, collapsed by default, carrying the *Lock lease duration* of the
   start — see below.
 - A **Model schemas**, a **Deprecated schema id elements**, a **Document structures** and a
