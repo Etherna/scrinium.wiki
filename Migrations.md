@@ -54,6 +54,10 @@ Running a db-context migration, under [exclusive access](Exclusive-access), perf
 2. migrate the documents (each registered `DocumentMigration`),
 3. build the new [indexes](Indexes).
 
+A start can add one more kind of document migration to step 2 — the rewrite of the documents left on
+a deprecated schema, described below — which runs after the registered ones, inside the same
+operation.
+
 The index steps skip the context's [read-only](Read-only-access) repositories, whose indexes belong
 to the collection owner. A dry run — described below — skips both index steps entirely and takes no
 exclusive access.
@@ -82,6 +86,30 @@ document, which is recorded like the others.
 ```csharp
 var op = await db.TryStartMigrationAsync(stopAtFirstError: true);
 ```
+
+## Rewriting the documents left on a deprecated schema
+
+A registered `DocumentMigration` migrates the documents you point it at. The documents whose stored
+schema id isn't the active one of their concrete type — written by a previous version of your
+application, and readable through a [secondary schema](Versioned-schemas) — are migrated only if one
+of your migrations selects them.
+
+`rewriteDeprecatedSchemas` asks the operation to rewrite them all, on every writable repository of
+the context:
+
+```csharp
+var op = await db.TryStartMigrationAsync(rewriteDeprecatedSchemas: true);
+```
+
+Each selected document is deserialized and written back whole with its current active schema. The
+documents carrying their schema id under the deprecated `_m` element are selected too, and the
+rewrite stamps `_s` at every level of them — a document nests a schema id as deep as its
+sub-documents and its [summaries](References-and-denormalization) go, so renaming the root element
+wouldn't be enough.
+
+The rewrite runs inside the same operation as your registered migrations, after them, so one
+[exclusive access](Exclusive-access) and one pair of index steps cover both, and the dry run, the
+failing-document handling and the operation log work on it exactly as they do on yours.
 
 The choice is per run and is carried by the operation
 (`DbMigrationOperation.IsStopAtFirstErrorEnabled`); it applies to a dry run too. Aborting a documents

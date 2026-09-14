@@ -54,6 +54,7 @@ you do, references to that type need to know which repository is their origin â€
 | **Delete** | `DeleteAsync(id\|model)`, `DeleteManyAsync(filter)` | [[CRUD operations]] |
 | **Indexes** | `RepositoryOptions.IndexBuilders`, `GetDefinedIndexModelsAsync`, `BuildNewIndexesAsync`, `DeleteOldIndexesAsync` | [[Indexes]] |
 | **Counts** | `EstimatedDocumentCountAsync()`, `CountDocumentsBySchemaIdAsync()` | below |
+| **Deprecated schemas** | `BuildDeprecatedSchemaDocumentsMigration()` | [[Migrations]] |
 | **Deprecated schema id elements** | `CountDeprecatedSchemaIdDocumentsAsync()`, `MigrateDeprecatedSchemaIdDocumentsAsync()` | below |
 | **Missing origin references** | `FindMissingOriginReferencesAsync()`, `RemoveMissingOriginReferencesAsync()` | below |
 

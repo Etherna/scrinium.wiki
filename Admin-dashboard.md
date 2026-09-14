@@ -108,10 +108,10 @@ another owner holds the [db context lock](Db-context-lock).
 
 - Each registered [database context](DbContext-and-engine), listed as its own card.
 - The ability to **start a migration** for a context — for real or as a [dry run](Migrations), with a
-  *Stop at first error* option applying to both — and see migration status (the status/start endpoints
-  are page handlers polled by the dashboard's own script). Operations carry a *Dry run* and a *Stop at
-  first error* badge for the options they were started with, and their document migration logs list
-  the failing documents with id and error.
+  *Stop at first error* and a *Rewrite deprecated schemas* option applying to both — and see migration
+  status (the status/start endpoints are page handlers polled by the dashboard's own script).
+  Operations carry a badge for each option they were started with, and their document migration logs
+  list the failing documents with id and error.
 - The **migrations history** of a context, showing its latest operations: *Show all* expands it to
   every operation that context ran, loading the older ones one page at a time on request, so the
   polled status keeps carrying the latest ones alone whatever the history size.
@@ -121,8 +121,8 @@ another owner holds the [db context lock](Db-context-lock).
   **Missing origin references** section per context — each detailed below.
 - A [read-only](Read-only-access) context renders with a *Read-only* badge and without migration
   controls or status polling; its counting and scanning sections work, since counting and scanning
-  are reads and the structures come from the maps — only the writes they offer, the documents
-  migration and the references removal, aren't available there.
+  are reads and the structures come from the maps — only the write they offer, the references
+  removal, isn't available there.
 
 Static assets are bundled in the package — no external client libraries or CDNs.
 
@@ -180,21 +180,16 @@ counted for those documents, on request, one collection at a time; the count mat
 the **root** of a document, which tells the whole document: a root carrying `_s` was written whole by
 a version writing it, its sub-documents included.
 
-On writable repositories, **Migrate documents** rewrites what a fresh count selects — the migration
-never trusts the rendered number. Renaming the root element wouldn't be enough, since a document
-nests a schema id as deep as its sub-documents and its
-[summaries](References-and-denormalization) go: each document is deserialized and written back whole
-with its current active schema, which stamps `_s` at every level. It is a [migration](Migrations)
-restricted to those documents and behaves like one — the documents failing it are skipped and
-rendered with their error, keeping the content they have — and the page recounts right after,
-showing what is left. The handler rejects read-only repositories also when the request doesn't come
-from the page.
+The section counts, and nothing else: what it counts is rewritten by the *Rewrite deprecated
+schemas* option of a migration start, which brings those documents onto the current name along with
+every other document left on a deprecated schema — see [[Migrations]]. A non-zero count is what tells
+you the option is worth turning on.
 
-> **Warning.** The count scans the collection, and the migration reads and rewrites every document it
-> selects. Like the schema ids count, both belong to on-demand maintenance.
+> **Warning.** The count scans the collection, so it belongs to on-demand maintenance, like the
+> schema ids count.
 
-The same count and migration are available in code on every repository, outside the dashboard: see
-[[Repositories]].
+The same count, and a migration restricted to these documents alone, are available in code on every
+repository, outside the dashboard: see [[Repositories]].
 
 ## Document structures: how a document looks
 
