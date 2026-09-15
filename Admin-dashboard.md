@@ -95,7 +95,9 @@ script as a request header — so a cross-site page can't drive them through an 
 Every dashboard response denies storing and content type sniffing (`Cache-Control: no-store`,
 `X-Content-Type-Options: nosniff`), and the page also denies framing and any foreign content source
 (`X-Frame-Options: DENY` and a `default-src 'none'` content security policy), which it can afford
-being entirely first party.
+being entirely first party. The page carries `Cache-Control: no-cache, no-store` instead: it renders
+the antiforgery token, and a response carrying one is denied both by the framework anyway —
+declaring both leaves it nothing to override.
 
 **Throttling is yours.** The dashboard endpoints run at the rate your pipeline allows: a status poll
 queries every db context, a migration start — dry run included — scans every migrated collection, and
