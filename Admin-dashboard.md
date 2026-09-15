@@ -120,8 +120,8 @@ Each registered [database context](DbContext-and-engine) is a card, ordered by w
 - A **Migrations** section: what a start executes, the *Stop at first error* and *Rewrite deprecated
   schemas* options applying to both buttons, **Start migration** and **Dry run**, and an *Advanced*
   block carrying the *Lock lease duration* — see below.
-- A **Model schemas**, a **Deprecated schema id elements**, a **Document structures** and a
-  **Missing origin references** section — each detailed below.
+- A **Model schemas**, a **Document structures** and a **Missing origin references** section —
+  each detailed below.
 - A [read-only](Read-only-access) context renders with a *Read-only* badge and without the operations
   block or the migrations section; its counting and scanning sections work, since counting and
   scanning are reads and the structures come from the maps — only the write they offer, the
@@ -179,8 +179,20 @@ every schema id found on documents that no map declares, and one for documents c
 | *deprecated* | A registered secondary schema: documents still read fine, and keep their old shape on disk. |
 | *unrecognized* | A schema id no map declares — read through the [fallback](Versioned-schemas), when you register one. |
 | *no schema id* | Documents written without the schema id element. |
+| *of the above, on the deprecated schema id element* | How many of the counted documents carry their schema id in the deprecated `_m` element instead of `_s` — see [[Versioned schemas]]. |
 
 Every non-zero count outside the *current* rows is what a [migration](Migrations) rewrites.
+
+That last row is **not an addend** of the column. The count reads the schema id from `_s` or from
+`_m`, so a document written under the previous name is already counted above, under its own schema
+id; the row says how many of them are, and the *Rewrite deprecated schemas* option of a migration
+start has to bring those onto the current name too, whatever schema id they carry. The count matches
+the element at the **root** of a document, which tells the whole document: a root carrying `_s` was
+written whole by a version writing it, its sub-documents included.
+
+Both counts run on the same request and fail together: an [exclusive access](Exclusive-access)
+denying the collection between them reports it unavailable, rather than rendering a count you would
+read as complete.
 
 Expanding the section sizes each collection from its metadata, at constant cost, and shows the size
 next to the collection name. Counting by schema id is a separate button, one collection at a time.
@@ -189,27 +201,8 @@ next to the collection name. Counting by schema id is a separate button, one col
 > schema id element does not change that — so its cost grows with the collection. The collection size
 > shown next to the button tells you what a count is about to read.
 
-The same two counts are available in code on every repository, outside the dashboard: see
-[[Repositories]].
-
-## Deprecated schema id elements: bringing documents onto the current name
-
-A document written before the schema id element took its `_s` name carries it in the deprecated `_m`
-element, still recognized while reading it — see [[Versioned schemas]]. Each collection can be
-counted for those documents, on request, one collection at a time; the count matches the element at
-the **root** of a document, which tells the whole document: a root carrying `_s` was written whole by
-a version writing it, its sub-documents included.
-
-The section counts, and nothing else: what it counts is rewritten by the *Rewrite deprecated
-schemas* option of a migration start, which brings those documents onto the current name along with
-every other document left on a deprecated schema — see [[Migrations]]. A non-zero count is what tells
-you the option is worth turning on.
-
-> **Warning.** The count scans the collection, so it belongs to on-demand maintenance, like the
-> schema ids count.
-
-The same count, and a migration restricted to these documents alone, are available in code on every
-repository, outside the dashboard: see [[Repositories]].
+The same counts are available in code on every repository, outside the dashboard, together with a
+migration restricted to the documents on the deprecated element alone: see [[Repositories]].
 
 ## Document structures: how a document looks
 

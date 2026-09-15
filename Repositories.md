@@ -118,8 +118,9 @@ The count works on [read-only](Read-only-access) repositories and db contexts â€
 while the migration throws `UnauthorizedAccessException` there, like every write.
 
 > **Warning.** The count scans the collection, and the migration reads and rewrites every document it
-> selects: both belong to on-demand maintenance. The [[Admin dashboard]] exposes them, one collection
-> per request.
+> selects: both belong to on-demand maintenance. The [[Admin dashboard]] counts them with the model
+> schemas of a collection, on request, and rewrites them through the *Rewrite deprecated schemas*
+> option of a migration start, which covers every document left on a deprecated schema.
 
 ## Missing origin references
 
