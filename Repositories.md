@@ -54,8 +54,9 @@ you do, references to that type need to know which repository is their origin �
 | **Delete** | `DeleteAsync(id\|model)`, `DeleteManyAsync(filter)` | [[CRUD operations]] |
 | **Indexes** | `RepositoryOptions.IndexBuilders`, `GetDefinedIndexModelsAsync`, `BuildNewIndexesAsync`, `DeleteOldIndexesAsync` | [[Indexes]] |
 | **Counts** | `EstimatedDocumentCountAsync()`, `CountDocumentsBySchemaIdAsync()` | below |
+| **Deprecated schemas** | `BuildDeprecatedSchemaDocumentsMigration()` | [[Migrations]] |
 | **Deprecated schema id elements** | `CountDeprecatedSchemaIdDocumentsAsync()`, `MigrateDeprecatedSchemaIdDocumentsAsync()` | below |
-| **Missing origin references** | `FindMissingOriginReferencesAsync()`, `RemoveMissingOriginReferencesAsync()` | below |
+| **Missing origin references** | `FindMissingOriginReferencesAsync()`, `RepairMissingOriginReferencesAsync()` | below |
 
 Every repository also exposes `ModelType`, `KeyType`, `Name`, `IsReadOnly`, `ModelIdToString`, and
 its `DbContext`.
@@ -117,8 +118,9 @@ The count works on [read-only](Read-only-access) repositories and db contexts �
 while the migration throws `UnauthorizedAccessException` there, like every write.
 
 > **Warning.** The count scans the collection, and the migration reads and rewrites every document it
-> selects: both belong to on-demand maintenance. The [[Admin dashboard]] exposes them, one collection
-> per request.
+> selects: both belong to on-demand maintenance. The [[Admin dashboard]] counts them with the model
+> schemas of a collection, on request, and rewrites them through the *Rewrite deprecated schemas*
+> option of a migration start, which covers every document left on a deprecated schema.
 
 ## Missing origin references
 
@@ -143,35 +145,50 @@ foreach (var pathReport in report.PathReports)
 Each `MissingOriginReferencesPathReport` carries the reference element path, the origin repositories
 the ids were verified against — a source declared on a child db context resolves like a lazy load
 would — the full count of the missing origin ids with a listing capped at
-`MissingOriginReferencesPathReport.MaxTrackedMissingOriginIds` entries (100), and the count of the
-documents referencing the listed ids, a lower bound when the cap drops some. Null references are not
-reported: they address no origin document. `UnverifiableElementPaths` lists apart the reference paths
+`MissingOriginReferencesPathReport.MaxTrackedMissingOriginIds` entries (100), the count of the
+documents referencing the listed ids — a lower bound when the cap drops some — with their ids listed
+under their own cap (`MaxTrackedReferencingDocumentIds`, 100), and the `OriginDelete` its mapping
+declares. Null references are not reported: they address no origin document. `UnverifiableElementPaths` lists apart the reference paths
 the scan can't verify — a dictionary written with its keys as element names, a fixed array position in
 the path (an `ArrayOfArrays` dictionary value), or an origin repository that doesn't resolve on the
 current scope.
 
-`RemoveMissingOriginReferencesAsync` runs the same scan and **removes** what it verifies: a reference
-hosted as an array item is pulled out of its array, any other one is set to null — reading as a null
-reference from then on — and unverifiable paths stay untouched. Every update matches the missing
-origin id itself, so a reference concurrently rewritten to another document is left alone. This is a
-raw bulk repair: it writes server side without loading models, deletes no document, and doesn't touch
-the tracked models of any scope.
+`RepairMissingOriginReferencesAsync` runs the same scan and repairs each path the way its mapping
+declares a deleted origin is propagated — the dangling references it finds are exactly the ones that
+propagation never reached:
+
+| `OriginDelete` | What the repair does |
+|---|---|
+| `KeepReference` | Leaves the path alone, and doesn't even scan it: those references dangle by design. |
+| `RemoveReference` | Pulls a reference hosted as an array item out of its array, sets any other one to null — reading as a null reference from then on. A raw bulk repair: it writes server side without loading models. |
+| `DeleteReferencingDocument` | Deletes the referencing documents through the repository domain delete, batch by batch inside a transient models scope, so they propagate their own reference policies in turn. |
+
+Every update matches the missing origin id itself, so a reference concurrently rewritten to another
+document is left alone, and unverifiable paths stay untouched.
 
 ```csharp
-var removal = await Cats.RemoveMissingOriginReferencesAsync();
-foreach (var pathRemoval in removal.PathRemovals)
+var repair = await Cats.RepairMissingOriginReferencesAsync();
+foreach (var pathRepair in repair.PathRepairs)
     Console.WriteLine(
-        $"{pathRemoval.ElementPath}: removed the references to " +
-        $"{pathRemoval.MissingOriginIdsCount} missing origin documents");
+        $"{pathRepair.ElementPath} ({pathRepair.RepairMode}): " +
+        $"{pathRepair.MissingOriginIdsCount} missing origins, " +
+        $"{pathRepair.UpdatedDocumentsCount} documents updated, " +
+        $"{pathRepair.DeletedDocumentsCount} deleted");
 ```
 
+`repairModesByElementPath` overrides the declared policy of the paths it names, and a name that isn't
+a verifiable reference of the collection fails with a detailed `ArgumentException` instead of applying
+to nothing. `dryRun` executes the whole repair with its collection writes simulated, and `progressAsync`
+reports what a path brought so far while it runs.
+
 The find works on [read-only](Read-only-access) repositories and db contexts — scanning is a read —
-while the removal throws `UnauthorizedAccessException` there, like every write.
+while the repair throws `UnauthorizedAccessException` there, like every write.
 
 > **Warning.** The scan reads every referenced id of the collection — one aggregation per reference
 > path, plus chunked existence reads on the origin collections — so its cost grows with the collection
 > and its references. Size the collection with `EstimatedDocumentCountAsync` before scanning a large
-> one. The [[Admin dashboard]] exposes both find and removal, one collection per request.
+> one. The [[Admin dashboard]] exposes the find on request, and runs the repair as an operation, one
+collection at a time.
 
 ## The collection escape hatch
 
