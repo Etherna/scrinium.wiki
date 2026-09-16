@@ -212,14 +212,17 @@ either: the bag lives only inside a load (see [Domain models](Domain-models)), s
 nothing to load into it. How the context reacts to the
 implicit loads that still happen is configured by the `ImplicitLazyLoad`
 [option](Startup-and-configuration): warn once per member per scope (the default), stay silent, or
-deny them throwing `ScriniumLazyLoadingException`.
+deny them throwing `ScriniumLazyLoadingException`. The modes govern the loads a **read** triggers.
+Writing a reference serializes every member its schema declares, so a summary missing one of them
+loads its origin document to complete the document being written: that load always runs, whatever the
+mode, and reports with a warning of its own.
 
 ### Missing origin documents
 
 A load has nothing to read when the referred document doesn't exist on the origin collection anymore —
 deleted, or never created by a flow that persisted the referencing document alone. That is an
-inconsistency of the database, and each reference declares how its summaries react to it, with its
-`MissingOriginDocument` mode (a `ReactionMode`, from `Etherna.Scrinium.Core.Options`):
+inconsistency of the database, and each reference declares how its summaries react to it on a read,
+with its `MissingOriginDocument` mode (a `ReactionMode`, from `Etherna.Scrinium.Core.Options`):
 
 | Mode | Reaction |
 |---|---|
@@ -247,16 +250,18 @@ Declare `Throw` on the references your code takes **decisions** on: a business f
 values in place of real data is worse than an exception. The trade is availability inside the
 deletion window — a `Throw` reference can fail a read that a `Warn` one would have degraded.
 
-Both load paths react the same way: the implicit lazy load of a member, and `LoadValuesAsync`, which
+Both read paths react the same way: the implicit lazy load of a member, and `LoadValuesAsync`, which
 reports every summary whose document the preload didn't find — where the inconsistency is, instead of at
 the next member read. A **denormalized** member is unaffected: it reads from the summary, and no load
 runs.
 
-> **Warning** — a save of the **referencing** model can hit this too. Writing it serializes its
-> reference members, and a reference schema denormalizing a member the summary doesn't carry reads that
-> member, which loads. With `Throw`, a dangling reference fails the save of the document pointing at
-> it; with the default `Warn`, the save writes the **default values** into the denormalized copy,
-> reported only by the warning — one more reason to declare `Throw` on references with rich summaries.
+> **Warning** — a save of the **referencing** model hits this too, and it never degrades. Writing it
+> serializes its reference members, and a reference schema denormalizing a member the summary doesn't
+> carry reads that member, which loads. A dangling reference therefore **fails that save**, whatever
+> mode the reference declares: the write can't complete the summary it has to persist, and writing the
+> not loaded members at their default values would store them as real data. Repair what dangles
+> before rewriting the documents carrying it — every repository finds and removes such references
+> ([[Repositories]]).
 
 Two references to the same model type can declare different modes — one critical, one pointing at
 documents allowed to disappear. Within a scope one document materializes **one instance**, whatever the
@@ -322,7 +327,7 @@ one update per hosting repository and reference member path, matching the delete
 concurrently rewritten to another document stays untouched — while cascades load the referencing
 models batch by batch and delete them through their repository. Until the task runs, the references
 dangle: reads inside that window react per the `MissingOriginDocument` mode, whose `Warn` default
-exists exactly for it.
+exists exactly for it, while a write that has to complete one of those summaries fails.
 
 What the propagation **doesn't** cover:
 
