@@ -95,7 +95,9 @@ script as a request header — so a cross-site page can't drive them through an 
 Every dashboard response denies storing and content type sniffing (`Cache-Control: no-store`,
 `X-Content-Type-Options: nosniff`), and the page also denies framing and any foreign content source
 (`X-Frame-Options: DENY` and a `default-src 'none'` content security policy), which it can afford
-being entirely first party.
+being entirely first party. The page carries `Cache-Control: no-cache, no-store` instead: it renders
+the antiforgery token, and a response carrying one is denied both by the framework anyway —
+declaring both leaves it nothing to override.
 
 **Throttling is yours.** The dashboard endpoints run at the rate your pipeline allows: a status poll
 queries every db context, a migration start — dry run included — scans every migrated collection, and
@@ -106,20 +108,37 @@ another owner holds the [db context lock](Db-context-lock).
 
 ## What it shows
 
-- Each registered [database context](DbContext-and-engine), listed as its own card.
-- The ability to **start a migration** for a context — for real or as a [dry run](Migrations), with a
-  *Stop at first error* option applying to both — and see migration status (the status/start endpoints
-  are page handlers polled by the dashboard's own script). Operations carry a *Dry run* and a *Stop at
-  first error* badge for the options they were started with, and their document migration logs list
-  the failing documents with id and error.
-- An **Advanced** section per card, collapsed by default, carrying the *Lock lease duration* of the
-  start — see below.
-- A **Model schemas**, a **Deprecated schema id elements**, a **Document structures** and a
-  **Missing origin references** section per context — each detailed below.
-- A [read-only](Read-only-access) context renders with a *Read-only* badge and without migration
-  controls or status polling; its counting and scanning sections work, since counting and scanning
-  are reads and the structures come from the maps — only the writes they offer, the documents
-  migration and the references removal, aren't available there.
+Each registered [database context](DbContext-and-engine) is a card, ordered by what it answers.
+
+- The **header** carries the context identifier and its status badge.
+- An **operations block**, right under it and always visible, carries everything that happens on
+  that context: the operation in progress — whatever kind — with its own detail, and the history
+  below it. Nothing that runs is behind a collapsed section, so you never have to go looking for it.
+  *Latest operations* shows the most recent ones; *Show all* expands to every operation the context
+  ran, loading the older ones one page at a time on request, so the polled status keeps carrying the
+  latest ones alone whatever the history size.
+- A **Migrations** section: what a start executes, the *Stop at first error* and *Rewrite deprecated
+  schemas* options applying to both buttons, **Start migration** and **Dry run**, and an *Advanced*
+  block carrying the *Lock lease duration* — see below.
+- A **Model schemas**, a **Document structures** and a **Missing origin references** section —
+  each detailed below.
+- A [read-only](Read-only-access) context renders with a *Read-only* badge and without the operations
+  block or the migrations section; its counting and scanning sections work, since counting and
+  scanning are reads and the structures come from the maps — only the write they offer, the
+  references repair, isn't available there.
+
+The status and start endpoints are page handlers polled by the dashboard's own script.
+
+### The operations history
+
+The operations collection holds every kind of operation a context runs, so the history reads it as
+it is stored, without filtering by type:
+
+| Kind | What its entry shows |
+|---|---|
+| Migration | Its status, a badge per option it was started with, and its logs — the document migration ones listing the failing documents with id and error. |
+| References repair | Its status, the collection it repairs, and the state of each reference path it was started with. |
+| Seed | The instant it happened. A seeding records nothing else: the document is written only when a seed succeeds, so its existence is the whole fact. |
 
 Static assets are bundled in the package — no external client libraries or CDNs.
 
@@ -136,13 +155,17 @@ The start handler validates the value server side, so a request bypassing the co
 a missing, non-positive or over-maximum duration is rejected with an error the card renders in its
 feedback line, and nothing starts.
 
-The start controls — including this one — are disabled while a migration is in progress, or while an
-[exclusive access](Exclusive-access) is running in this process. "In progress" is **not** the
-operation status alone: the dashboard reports a migration as running only when an open operation is
-paired with a live db context lock lease. An operation left open by a dead instance therefore keeps
-the controls enabled, which matters because starting a migration is what closes those orphaned
-operations (as *cancelled* or *failed*, per [[Migrations]]). Cancelled operations get their own badge
-in the history, marked *cancelled before executing* — they have no completion instant to show.
+The same duration is claimed by a [references repair](#missing-origin-references-repairing-dangling-references)
+started from the card: the kinds share the db context lock, so one runs at a time.
+
+The start controls — including this one, and the repair ones — are disabled while an operation is in
+progress, or while an [exclusive access](Exclusive-access) is running in this process. "In progress"
+is **not** the operation status alone: the dashboard reports one as running only when an open
+operation is paired with a live db context lock lease. An operation left open by a dead instance
+therefore keeps the controls enabled, which matters because starting any operation is what closes
+those orphaned ones (as *cancelled* or *failed*, per [[Migrations]]) — of every kind, since a claim
+only succeeds when nobody live holds the lock. Cancelled operations get their own badge in the
+history, marked *cancelled before executing* — they have no completion instant to show.
 
 ## Model schemas: what still needs a migration
 
@@ -156,8 +179,20 @@ every schema id found on documents that no map declares, and one for documents c
 | *deprecated* | A registered secondary schema: documents still read fine, and keep their old shape on disk. |
 | *unrecognized* | A schema id no map declares — read through the [fallback](Versioned-schemas), when you register one. |
 | *no schema id* | Documents written without the schema id element. |
+| *of the above, on the deprecated schema id element* | How many of the counted documents carry their schema id in the deprecated `_m` element instead of `_s` — see [[Versioned schemas]]. |
 
 Every non-zero count outside the *current* rows is what a [migration](Migrations) rewrites.
+
+That last row is **not an addend** of the column. The count reads the schema id from `_s` or from
+`_m`, so a document written under the previous name is already counted above, under its own schema
+id; the row says how many of them are, and the *Rewrite deprecated schemas* option of a migration
+start has to bring those onto the current name too, whatever schema id they carry. The count matches
+the element at the **root** of a document, which tells the whole document: a root carrying `_s` was
+written whole by a version writing it, its sub-documents included.
+
+Both counts run on the same request and fail together: an [exclusive access](Exclusive-access)
+denying the collection between them reports it unavailable, rather than rendering a count you would
+read as complete.
 
 Expanding the section sizes each collection from its metadata, at constant cost, and shows the size
 next to the collection name. Counting by schema id is a separate button, one collection at a time.
@@ -166,32 +201,8 @@ next to the collection name. Counting by schema id is a separate button, one col
 > schema id element does not change that — so its cost grows with the collection. The collection size
 > shown next to the button tells you what a count is about to read.
 
-The same two counts are available in code on every repository, outside the dashboard: see
-[[Repositories]].
-
-## Deprecated schema id elements: bringing documents onto the current name
-
-A document written before the schema id element took its `_s` name carries it in the deprecated `_m`
-element, still recognized while reading it — see [[Versioned schemas]]. Each collection can be
-counted for those documents, on request, one collection at a time; the count matches the element at
-the **root** of a document, which tells the whole document: a root carrying `_s` was written whole by
-a version writing it, its sub-documents included.
-
-On writable repositories, **Migrate documents** rewrites what a fresh count selects — the migration
-never trusts the rendered number. Renaming the root element wouldn't be enough, since a document
-nests a schema id as deep as its sub-documents and its
-[summaries](References-and-denormalization) go: each document is deserialized and written back whole
-with its current active schema, which stamps `_s` at every level. It is a [migration](Migrations)
-restricted to those documents and behaves like one — the documents failing it are skipped and
-rendered with their error, keeping the content they have — and the page recounts right after,
-showing what is left. The handler rejects read-only repositories also when the request doesn't come
-from the page.
-
-> **Warning.** The count scans the collection, and the migration reads and rewrites every document it
-> selects. Like the schema ids count, both belong to on-demand maintenance.
-
-The same count and migration are available in code on every repository, outside the dashboard: see
-[[Repositories]].
+The same counts are available in code on every repository, outside the dashboard, together with a
+migration restricted to the documents on the deprecated element alone: see [[Repositories]].
 
 ## Document structures: how a document looks
 
@@ -243,7 +254,9 @@ element path:
 | *Reference path* | The element path of the reference, as the documents nest it (`Owner`, `Blog.LastPost`, …). |
 | *Origin collection* | The collection the referenced ids were verified against — resolved from the reference serializer, sources on a child db context included. |
 | *Missing origins* | How many distinct referenced ids have no origin document. Expanding the count lists them; the listing is capped (100 ids per path), the count is always complete. |
-| *Referencing documents* | How many documents carry at least one of the listed missing origin ids — a lower bound (`≥`) when the listing is capped. |
+| *Referencing documents* | How many documents carry at least one of the listed missing origin ids — a lower bound (`≥`) when the listing is capped. Expanding the count lists their ids, capped the same way: the documents a repair would touch. |
+| *On origin delete* | What the mapping declares the deletion of an origin document does to the documents referencing it — the policy a repair of this path follows by default. |
+| *Repair with* | What to apply to this path, preselected on that policy and changeable before confirming. |
 
 Null references are never reported: they address no origin document. Reference paths the scan
 **can't verify** are listed apart, tagged *unverifiable*: a dictionary written with its keys as
@@ -251,17 +264,27 @@ element names, a fixed array position in the path (an `ArrayOfArrays` dictionary
 repository that doesn't resolve on the current scope. Their references are not scanned, and a removal
 leaves them untouched.
 
-On writable repositories, **Remove references** repairs what a fresh scan verifies — the removal never
-trusts the rendered listing: a reference hosted as an **array item** is pulled out of its array, any
-other one is **set to null**, reading as a null reference from then on. No document is deleted. The
-handler rejects read-only repositories also when the request doesn't come from the page, and the page
-rescans right after the removal, showing the repaired state.
+On writable repositories, **Fix** and **Dry run** start the repair of that collection as an
+[operation](#the-operations-history), claiming the db context lock with the lease duration of the
+migrations section and reporting in the operations block like any other one: the plan is readable the
+moment it opens, and each path advances through it. Only the chosen action per path travels — the
+repair scans the collection again server side, and never trusts the rendered listing.
+
+What each action does is declared by `OriginDeleteMode`, and explained on
+[[References and denormalization]]: *Keep the reference* leaves the path alone, and doesn't even scan
+it; *Remove the reference* pulls an array item out of its array and sets any other reference to null;
+*Delete the document* deletes the referencing documents through a domain delete, so they propagate
+their own reference policies in turn. The confirmation names the paths whose documents get deleted.
+
+The handler rejects read-only repositories also when the request doesn't come from the page, and
+refuses a mode that isn't one of the origin delete modes, an empty path list, or a lease duration
+outside the accepted range.
 
 > **Warning.** The scan reads **every referenced id** of the collection — one aggregation per
 > reference path, plus the existence checks on the origin collections — so its cost grows with the
 > collection and its references. Like the schema ids count, it belongs to on-demand diagnostics.
 
-The same scan and removal are available in code on every repository, outside the dashboard: see
+The same scan and repair are available in code on every repository, outside the dashboard: see
 [[Repositories]].
 
 ---

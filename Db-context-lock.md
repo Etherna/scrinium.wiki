@@ -1,10 +1,11 @@
-The **db context lock** serializes a db context's exclusive works — [seeding](Database-seeding) and
-[migrations](Migrations) — across **every application instance** connected to the database. It is the
+The **db context lock** serializes a db context's exclusive works — [seeding](Database-seeding),
+[migrations](Migrations) and the missing origin references repairs of the
+[admin dashboard](Admin-dashboard) — across **every application instance** connected to the database. It is the
 cross-instance counterpart of [exclusive access](Exclusive-access), which only binds the flows of one
 process: two instances of your app starting together seed once, and a migration started on one
 instance is denied on the others.
 
-You rarely touch it: seeding and migrations claim it for you. It is the engine-bound instance of the
+You rarely touch it: those works claim it for you. It is the engine-bound instance of the
 same lease lock primitive your application can use on its own resources — see [[Resource locks]].
 
 ## What it is
@@ -113,6 +114,12 @@ validates it server side and reports a rejected value in the card's feedback lin
   [exclusive access](Exclusive-access), since it persists nothing.
 - **[Seeding](Database-seeding).** `SeedIfNeededAsync` claims the lock around its whole flow. While
   another owner holds it the call **waits** — see [[Database seeding]].
+- **References repairs.** `TryStartReferencesRepairAsync` claims it exactly like a migration start,
+  so a repair, a migration and a seeding never overlap — see [[Admin dashboard]].
+
+Whichever kind claims it, the claim closes the operations left open by dead owners, of **every**
+kind: a claim only succeeds when nobody live holds the lock, so any other operation still open is
+orphaned.
 
 ## Reading and holding it yourself
 
