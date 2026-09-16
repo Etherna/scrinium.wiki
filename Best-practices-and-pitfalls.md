@@ -86,7 +86,8 @@ the modelling mistake behind those batches — keep the id on the other side and
 
 The `ImplicitLazyLoad` [option](Startup-and-configuration) makes the implicit loads observable:
 `Warn` (the default) logs each first occurrence per member per scope — your map of the spots worth
-preloading — and `Throw` denies them, for code that must never lazy load implicitly.
+preloading — and `Throw` denies them, for code that must never lazy load implicitly. The denial
+covers the reads: a write completing a summary it has to persist always loads.
 
 ### Save once per unit of work
 `SaveChangesAsync` is the synchronization point. Do your mutations, then save once — not after every
@@ -110,9 +111,9 @@ A domain delete repairs its own references in background: each
 referred model is deleted through its repository — by default the reference is removed. What dangles
 comes from the deletes that don't propagate: raw bulk deletes (`DeleteManyAsync`), deletes by other
 applications, and `KeepReference` references. Those summaries react per the reference's
-`MissingOriginDocument` mode — the default `Warn` logs and degrades the summary; `Throw` denies the
-reads of missing members and the saves that denormalize them. Find and repair what dangles with the
-missing origin references scan ([[Repositories]]).
+`MissingOriginDocument` mode — the default `Warn` logs and degrades the summary on a read, `Throw`
+denies that read, and a save that denormalizes one of those members fails whatever the mode declares.
+Find and repair what dangles with the missing origin references scan ([[Repositories]]).
 
 ## Comparing entities
 
