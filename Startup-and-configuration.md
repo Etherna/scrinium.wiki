@@ -122,8 +122,8 @@ app.SeedDbContexts();
 app.Run();
 ```
 
-It resolves every registered context in a dedicated scope and runs its seeding only if not already
-seeded. Seeding is serialized across application instances by the
+It seeds every registered context not already seeded, each one on its own scope and after its child
+contexts. Seeding is serialized across application instances by the
 [db context lock](Db-context-lock), so a context is seeded once however many instances start
 together; the `SeedDbContexts(lockWaitTimeout, lockLeaseDuration)` parameters are documented in
 [[Database seeding]].
@@ -160,8 +160,8 @@ Configured via the `Action<DbContextOptions>` passed to `AddDbContext`.
 | `TransactionRetryTimeout` | 2 minutes | How long a [transaction](Transactions) keeps retrying after its transient failures (a write conflict with a concurrent transaction, a primary election), measured from its first start; the implicit transactions of `SaveChangesAsync` and of the creates retry under the same budget. Past it the failure throws to the caller. Zero disables the retries. |
 
 `DbContextOptions` also exposes `ParentFor<TChildDbContext>()` to declare a **child context**
-relationship: it cascades this context's `SaveChangesAsync` to the child, and makes the child's
-repositories available as sources for
+relationship: it cascades this context's `SaveChangesAsync` to the child, [seeds](Database-seeding)
+the child before this context, and makes the child's repositories available as sources for
 [cross-context references](References-and-denormalization) — see [[DbContext and engine]].
 
 ### HangfireOptions
