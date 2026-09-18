@@ -26,9 +26,9 @@ The default `SeedAsync` does nothing, so override it only when you have data to 
 
 ## Trigger it at startup
 
-Call `SeedDbContexts()` on the built app. It resolves every registered context in a dedicated scope,
-gives each one its own [execution context](Execution-contexts), and runs their seeds in parallel,
-each **only if not already seeded**:
+Call `SeedDbContexts()` on the built app. It seeds every registered context **only if not already
+seeded**, each one on its own DI scope and [execution context](Execution-contexts). The seedings run
+in parallel, except that a context waits for its [child contexts](#child-contexts-seed-first):
 
 ```csharp
 var app = builder.Build();
@@ -39,19 +39,34 @@ app.Run();
 
 You can also trigger a single context directly with `SeedIfNeededAsync()`.
 
+## Child contexts seed first
+
+A context seeds **after** the [child contexts](DbContext-and-engine) it declares with
+`ParentFor<TChild>()`, at any depth of the hierarchy, so its `SeedAsync` can use what they seeded:
+
+- `SeedIfNeededAsync()` first calls `SeedIfNeededAsync()` on each child attached to its scope, with
+  the same arguments. It does so whatever the state of the parent — already seeded, or
+  [read-only](Read-only-access) — so a child declared after its parent was seeded still seeds.
+- `SeedDbContexts()` starts the seeding of a context when the seedings of its children completed.
+  Contexts that don't depend on each other still seed in parallel.
+- When the seeding of a child fails, `SeedDbContexts()` doesn't seed its parents: each of them fails
+  with a `ScriniumDbSeedingException` naming the failed children, reported in the startup
+  `AggregateException` beside the error of the child itself.
+
 ## Once-only semantics
 
-- `SeedIfNeededAsync()` checks `IsSeeded`, claims the [db context lock](Db-context-lock), then
-  re-checks and runs `SeedAsync` **under [exclusive access](Exclusive-access)**, first executing a
-  full db-context [migration](Migrations) (a new operation — on a fresh database this is what builds
-  the [indexes](Indexes)). On success it marks the context seeded (cached on the engine as
-  `IsSeededCache`) and logs a `SeedOperation` in the `_db_ops` collection.
+- After its children, `SeedIfNeededAsync()` checks `IsSeeded`, claims the
+  [db context lock](Db-context-lock), then re-checks and runs `SeedAsync` **under
+  [exclusive access](Exclusive-access)**, first executing a full db-context [migration](Migrations)
+  (a new operation — on a fresh database this is what builds the [indexes](Indexes)). On success it
+  marks the context seeded (cached on the engine as `IsSeededCache`) and logs a `SeedOperation` in
+  the `_db_ops` collection.
 - Three things keep it once-only, at three different scopes: **exclusive access** serializes the flows
   of this process, the **db context lock** serializes the application instances against the same
   database, and the persisted `SeedOperation` — what `IsSeeded` reads — prevents reseeding across
   restarts.
 - On a [read-only](Read-only-access) context, `SeedIfNeededAsync` logs and returns `false` without
-  touching the database: its lifecycle belongs to the owner application.
+  touching its database: its lifecycle belongs to the owner application.
 
 Because it runs under exclusive access, every other flow of this context — in this process — is locked
 out of its collections while seeding proceeds — keep seed logic focused.
