@@ -157,6 +157,11 @@ services.AddScriniumWithHangfire()
 For example, a service can keep some user state in a shared context and still persist both the user and
 its shared info in a single `SaveChangesAsync()` on the parent.
 
+A child [seeds before its parent](Database-seeding). The declarations of the contexts registered with
+`AddDbContext` can't close a cycle — a context declaring itself, or contexts declaring each other as
+children, directly or through other contexts: the `AddDbContext` call that closes the cycle throws an
+`InvalidOperationException` listing it.
+
 ## Building a context outside DI
 
 For tests or non-ASP.NET hosts you can build an engine and attach a context yourself (`BuildEngine` +

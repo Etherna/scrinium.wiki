@@ -23,6 +23,9 @@ A reference serializer whose source can't be resolved at all fails the build wit
 this context doesn't implement and that isn't reachable through **exactly one** declared child —
 missing or ambiguous.
 
+Before any engine builds, the `AddDbContext` call closing a cycle of
+[child context](DbContext-and-engine) declarations throws a plain `InvalidOperationException` too.
+
 ## Runtime
 
 | Exception | Thrown when |
@@ -32,7 +35,7 @@ missing or ambiguous.
 | `ScriniumMissingOriginDocumentException` | A summary's full load finds no origin document — the referred document doesn't exist on its collection anymore — and its [reference](References-and-denormalization) declares the `Throw` missing origin document mode, the strict opt-in (the default `Warn` degrades the summary with a warning instead). A write serializing that reference throws it whatever the mode declares: the write can't complete the summary it has to persist, and the not loaded members would land in the denormalized copy at their default values. Fix the inconsistency — every repository finds and removes such references, also from the [Admin dashboard](Admin-dashboard); see [[Repositories]] — or reconsider the mode of that reference. |
 | `ScriniumOutdatedModelTypeException` | Interacting with a loaded instance whose document [changed type](References-and-denormalization) after the load — its runtime type can't upgrade; reload the model from its repository. |
 | `ScriniumDbMigrationException` | A [migration](Migrations) execution **asked to throw on errors** (`throwOnErrors: true` — the seeding-driven migration is one) completes with errors, or can't resume the [db context lock](Db-context-lock) claim its start made; any other execution records the failure on the operation and logs it, without throwing. |
-| `ScriniumDbSeedingException` | [Seeding](Database-seeding) fails, or another owner held the [db context lock](Db-context-lock) for the whole `lockWaitTimeout`. |
+| `ScriniumDbSeedingException` | [Seeding](Database-seeding) fails, another owner held the [db context lock](Db-context-lock) for the whole `lockWaitTimeout`, or `SeedDbContexts` doesn't seed a context because the seeding of one of its child contexts failed. |
 | `ScriniumIndexBuildingException` | A custom [index](Indexes) definition can't render its keys against the collection serializers. (Server-side index failures during a migration land on the operation — see `ScriniumDbMigrationException`.) |
 | `ScriniumElementPathRenderingException` | A reference member's element path can't be rendered (field names or member-map filters), during the [dependencies propagation](Background-tasks) or the [missing origin references](Repositories) removal. |
 
