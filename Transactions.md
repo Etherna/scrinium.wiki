@@ -65,6 +65,8 @@ disjoint members of the two writers both survive.
   rolled back undone.
 - **Sequential only.** A session can't run concurrent operations; don't `Task.WhenAll` repository calls
   inside the block.
+- **Scoped to the flow.** The ambient session is seen by the flow running the block and by the tasks
+  it starts inside it, not by a parallel task of the same request.
 - **Scoped to this context's connection.** Operations on other db contexts — [
   children](DbContext-and-engine) included — don't enlist. Change-stream watches and estimated document counts stay
   session-less (not allowed in transactions). Background [dependency
