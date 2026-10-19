@@ -71,8 +71,9 @@ exceed `int.MaxValue` are refused with an `ArgumentOutOfRangeException`, before 
 
 ## Streaming large result sets
 
-To stream rather than buffer, `FindAsync` returns a driver `IAsyncCursor<TProjection>` — wrapped so
-the db execution context stays alive until you dispose it:
+To stream rather than buffer, `FindAsync` returns a driver `IAsyncCursor<TProjection>`, wrapped so
+that each batch fetch (`MoveNextAsync`) runs in the db execution context of the repository, in
+whichever flow consumes the cursor:
 
 ```csharp
 using var cursor = await db.Cats.FindAsync<Cat>(Builders<Cat>.Filter.Empty);

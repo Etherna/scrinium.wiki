@@ -21,12 +21,18 @@ resolved source repository, active [serializer modifiers](Querying), the ambient
 `ExecutionContextNotFoundException` when `Items` is `null` (no ambient context) — when you must open
 one yourself is below.
 
-> **One context, one flow.** An execution context carries the ambient state of a single flow: the
-> handlers a flow registers are the ones it resolves. Inside a web request the ambient state is the
-> request's own — `HttpContext.Items` backs it on every branch — so it can't be isolated per
-> parallel branch: open modifier, session or exclusive-access scopes only around **sequential** work
-> there. On an async-local-backed flow (a background thread, a Hangfire job) give each parallel
-> branch its own context with `InitAsyncLocalContext()` (below).
+> **One context, one flow.** An execution context carries the ambient state of a single flow, of
+> two kinds. The **db operation state** — the current db context, the source repository of the
+> models being materialized, the ambient [transaction](Transactions) session — is local to the
+> async flow: a scope opened by a flow applies to the flow itself and to the tasks it starts inside
+> the scope, never to a sibling task, and lasts until its disposal, at the latest until the async
+> method that opened it returns. Parallel reads inside one web request each resolve their own
+> repository. The **other state** — [serializer modifiers](Querying), the
+> [exclusive-access](Exclusive-access) allowance, the [dry run](Migrations) marker,
+> [resource lock](Resource-locks) leases — is shared by every task of the flow owning the context:
+> inside a web request `HttpContext.Items` backs it on every branch, so open those scopes only
+> around **sequential** work there. On an async-local-backed flow (a background thread, a Hangfire
+> job) give each parallel branch its own context with `InitAsyncLocalContext()` (below).
 
 ## It's wired for you
 
