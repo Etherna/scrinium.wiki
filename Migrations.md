@@ -95,7 +95,8 @@ application, and readable through a [secondary schema](Versioned-schemas) — ar
 of your migrations selects them.
 
 `rewriteDeprecatedSchemas` asks the operation to rewrite them all, on every writable repository of
-the context:
+the context — Scrinium's own `_db_ops` collection included: the operations left on a secondary schema
+of the library's own operation maps are rewritten like any other document.
 
 ```csharp
 var op = await db.TryStartMigrationAsync(rewriteDeprecatedSchemas: true);
@@ -173,7 +174,7 @@ Each start claims the db context lock for a `lockLeaseDuration`, defaulted to
 
 Each `DocumentMigration.MigrateAsync` accepts a progress callback (`callbackEveryTotDocuments`,
 `callbackAsync`), a `dryRun` and a `stopAtFirstError` flag, an `evictEveryTotDocuments` interval, and
-returns a `MigrationResult`: `Succeded`, `MigratedDocuments` (the documents processed without errors),
+returns a `MigrationResult`: `IsSucceeded`, `MigratedDocuments` (the documents processed without errors),
 `ProcessedDocuments` (the whole scan), `DocumentErrors` and `TotDocumentErrors`, plus the `Exception`
 that aborted the scan.
 
