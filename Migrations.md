@@ -70,7 +70,7 @@ Two different locks apply while it runs:
 - The **[db context lock](Db-context-lock)** is claimed with the operation and kept leased for the
   whole run, so **no other instance** can start a migration or a seeding of the same context
   meanwhile. If that lease is lost, the running steps are cancelled and the operation closes
-  *failed* rather than writing outside its window.
+  *failed*, naming the lost lease as its reason, rather than writing outside its window.
 
 ## Failing documents
 
@@ -201,6 +201,11 @@ Migrations are logged as `DbMigrationOperation` documents in the `_db_ops` colle
 and logs at error level; it's never left on *running*, which would misreport a migration in progress.
 An exception is thrown only when the caller asked for errors (`throwOnErrors: true`).
 
+A failed operation records why on `FailureReason`, one line per failed step: the step and its
+repository, then the type and message of the exception that failed it — for a documents migration,
+the exception aborting the scan, or the count of its failing documents when the scan completed. The
+steps are independent: a failed one reports, and the following ones run.
+
 An operation keeps **one document migration log per collection**: the periodic progress replaces it,
 carrying the running count of migrated documents, and the ended log replaces it in turn with the
 outcome and the failing documents. The index steps add two entries per repository each. So the
@@ -213,9 +218,12 @@ status write always fits the document size limit MongoDB imposes.
 |---|---|
 | *New* | Created by the start, waiting for the [task runner](Background-tasks) to execute it. |
 | *Running* | Executing. |
-| *Completed* | Every step succeeded. `CompletedDateTime` is set only here. |
-| *Failed* | A step failed — a failing document included — or the operation was still *running* when a later start closed it as orphaned by a dead instance. |
+| *Completed* | Every step succeeded. |
+| *Failed* | A step failed — a failing document included — the lock lease was lost, or the operation was still *running* when a later start closed it as orphaned by a dead instance. `FailureReason` says which; the orphan sweep names the start that ran it. |
 | *Cancelled* | Never executed: its task couldn't resume the [db context lock](Db-context-lock) claim of the start — released, or taken over by another owner — or it was still *new* when a later start closed it as orphaned. |
+
+`CompletedDateTime` is the closing instant of every terminal status. A *cancelled* operation records
+no reason.
 
 ---
 

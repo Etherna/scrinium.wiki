@@ -136,8 +136,8 @@ it is stored, without filtering by type:
 
 | Kind | What its entry shows |
 |---|---|
-| Migration | Its status, a badge per option it was started with, and its logs — the document migration ones listing the failing documents with id and error. |
-| References repair | Its status, the collection it repairs, and the state of each reference path it was started with. |
+| Migration | Its status, a badge per option it was started with, how and when it closed (*completed*, *failed* or *cancelled*, with the closing instant), the reason of a failed one, and its logs — the document migration ones listing the failing documents with id and error. |
+| References repair | Its status, how and when it closed, the reason of a failed one, the collection it repairs, and the state of each reference path it was started with. |
 | Seed | The instant it happened. A seeding records nothing else: the document is written only when a seed succeeds, so its existence is the whole fact. |
 
 Static assets are bundled in the package — no external client libraries or CDNs.
@@ -165,7 +165,7 @@ operation is paired with a live db context lock lease. An operation left open by
 therefore keeps the controls enabled, which matters because starting any operation is what closes
 those orphaned ones (as *cancelled* or *failed*, per [[Migrations]]) — of every kind, since a claim
 only succeeds when nobody live holds the lock. Cancelled operations get their own badge in the
-history, marked *cancelled before executing* — they have no completion instant to show.
+history, with their closing instant; one stored without it is marked *cancelled before executing*.
 
 ## Model schemas: what still needs a migration
 
