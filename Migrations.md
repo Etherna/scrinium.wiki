@@ -212,6 +212,14 @@ outcome and the failing documents. The index steps add two entries per repositor
 operation document stays bounded whatever the size of the collections it migrates, and its final
 status write always fits the document size limit MongoDB imposes.
 
+An operation closing while a step executes — failed, cancelled, or swept as orphaned — closes the
+logs still *Executing* as *Interrupted*, keeping their collection and counters: the history says
+which step was running and how far it got. A references repair does the same with its executing
+path states, its pending ones staying pending. An execution finding its operation already *Running*
+is the job of a worker that died with it in progress, re-executed by the task runner: the
+operation closes *failed* naming the re-execution as reason, nothing of that run resumes, and the
+job completes instead of failing on the denied start.
+
 `DbMigrationOperation.CurrentStatus` carries one of five values:
 
 | Status | Means |
@@ -219,7 +227,7 @@ status write always fits the document size limit MongoDB imposes.
 | *New* | Created by the start, waiting for the [task runner](Background-tasks) to execute it. |
 | *Running* | Executing. |
 | *Completed* | Every step succeeded. |
-| *Failed* | A step failed — a failing document included — the lock lease was lost, or the operation was still *running* when a later start closed it as orphaned by a dead instance. `FailureReason` says which; the orphan sweep names the start that ran it. |
+| *Failed* | A step failed — a failing document included — the lock lease was lost, the job was re-executed after the worker running it died, or the operation was still *running* when a later start closed it as orphaned by a dead instance. `FailureReason` says which; the orphan sweep names the start that ran it. |
 | *Cancelled* | Never executed: its task couldn't resume the [db context lock](Db-context-lock) claim of the start — released, or taken over by another owner — or it was still *new* when a later start closed it as orphaned. |
 
 `CompletedDateTime` is the closing instant of every terminal status. A *cancelled* operation records

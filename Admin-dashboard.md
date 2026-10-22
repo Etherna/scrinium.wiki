@@ -136,8 +136,8 @@ it is stored, without filtering by type:
 
 | Kind | What its entry shows |
 |---|---|
-| Migration | Its status, a badge per option it was started with, how and when it closed (*completed*, *failed* or *cancelled*, with the closing instant), the reason of a failed one, and its logs — the document migration ones listing the failing documents with id and error. |
-| References repair | Its status, how and when it closed, the reason of a failed one, the collection it repairs, and the state of each reference path it was started with. |
+| Migration | Its status, a badge per option it was started with, how and when it closed (*completed*, *failed* or *cancelled*, with the closing instant), the reason of a failed one, and its logs — the document migration ones listing the failing documents with id and error; a log still *executing* on a closed operation renders as *interrupted*. |
+| References repair | Its status, how and when it closed, the reason of a failed one, the collection it repairs, and the state of each reference path it was started with — a path still *executing* on a closed operation renders as *interrupted*. |
 | Seed | The instant it happened. A seeding records nothing else: the document is written only when a seed succeeds, so its existence is the whole fact. |
 
 Static assets are bundled in the package — no external client libraries or CDNs.
