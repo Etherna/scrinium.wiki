@@ -66,7 +66,9 @@ documents no claim reclaims are garbage collected by the server-side TTL index �
 [[Resource locks]].
 
 The migration operations left open by dead owners are closed on the server by the next migration
-start: those still *New* become *Cancelled*, those *Running* become *Failed*. Until then the
+start: those still *New* become *Cancelled*, those *Running* become *Failed*, both with the closing
+instant, the failed ones naming the sweep and its start as reason, and their logs and repair paths
+still executing closed as interrupted in the same update. Until then the
 [[Admin dashboard]] doesn't report them as running either — it pairs the open operation with a live
 lease before saying a migration is in progress, so an orphaned operation leaves the start controls
 enabled.
@@ -109,6 +111,8 @@ validates it server side and reports a rejected value in the card's feedback lin
   with the operation id as owner; a denied claim deletes that operation and returns `null`. The
   execution resumes the claim and releases it when the operation closes — an execution that **can't**
   resume (the lock was taken over, or released) closes the operation *Cancelled* without migrating.
+  An aborted operation releases it once its steps have stopped, never on the request itself: the
+  exclusive window ends when the work does.
 - **[Dry runs](Migrations).** A dry run claims and holds the lock like any other migration, so it
   denies other migrations and seedings while it scans — it only skips the in-process
   [exclusive access](Exclusive-access), since it persists nothing.
