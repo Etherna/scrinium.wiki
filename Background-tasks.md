@@ -113,6 +113,9 @@ Scrinium and resolved per job.
 Give each job a fresh DI scope and an [execution context](Execution-contexts), as the Hangfire runner
 does — and **retry failed jobs**, as Hangfire does automatically: a propagation task executed while a
 flow holds [exclusive access](Exclusive-access) fails by design, and converges through the retry.
+A migration or repair job re-executed after the worker running it died finds its operation still
+*running* and completes, closing the operation *failed*: nothing of the dead run resumes, so a retry
+would only meet the same operation — see [[Migrations]].
 
 Mind the **pickup delay** of your queue: from the moment a migration starts to the moment your runner
 executes it, nothing renews the [db context lock](Db-context-lock) claim, which the start sizes with
