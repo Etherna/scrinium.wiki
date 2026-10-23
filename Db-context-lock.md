@@ -111,6 +111,8 @@ validates it server side and reports a rejected value in the card's feedback lin
   with the operation id as owner; a denied claim deletes that operation and returns `null`. The
   execution resumes the claim and releases it when the operation closes — an execution that **can't**
   resume (the lock was taken over, or released) closes the operation *Cancelled* without migrating.
+  An aborted operation releases it once its steps have stopped, never on the request itself: the
+  exclusive window ends when the work does.
 - **[Dry runs](Migrations).** A dry run claims and holds the lock like any other migration, so it
   denies other migrations and seedings while it scans — it only skips the in-process
   [exclusive access](Exclusive-access), since it persists nothing.

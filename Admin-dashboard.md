@@ -116,7 +116,10 @@ Each registered [database context](DbContext-and-engine) is a card, ordered by w
   below it. Nothing that runs is behind a collapsed section, so you never have to go looking for it.
   *Latest operations* shows the most recent ones; *Show all* expands to every operation the context
   ran, loading the older ones one page at a time on request, so the polled status keeps carrying the
-  latest ones alone whatever the history size.
+  latest ones alone whatever the history size. The operation in progress carries an **Abort**
+  control, behind a confirmation: once asked, the block says so until the operation closes — see
+  [Aborting a migration](Migrations#aborting-a-migration). The handler refuses a request for any
+  operation other than the open one of the context with a live lease.
 - A **Migrations** section: what a start executes, the *Stop at first error* and *Rewrite deprecated
   schemas* options applying to both buttons, **Start migration** and **Dry run**, and an *Advanced*
   block carrying the *Lock lease duration* — see below.
@@ -136,7 +139,7 @@ it is stored, without filtering by type:
 
 | Kind | What its entry shows |
 |---|---|
-| Migration | Its status, a badge per option it was started with, how and when it closed (*completed*, *failed* or *cancelled*, with the closing instant), the reason of a failed one, and its logs — the document migration ones listing the failing documents with id and error; a log still *executing* on a closed operation renders as *interrupted*. |
+| Migration | Its status, a badge per option it was started with, how and when it closed (*completed*, *failed* or *cancelled*, with the closing instant), the reason of a failed one, and its logs — the document migration ones listing the failing documents with id and error; a log still *executing* on a closed operation renders as *interrupted*, and the operations stored with two entries per index step render one. An aborted operation reads *aborted*, with the instant it was asked. |
 | References repair | Its status, how and when it closed, the reason of a failed one, the collection it repairs, and the state of each reference path it was started with — a path still *executing* on a closed operation renders as *interrupted*. |
 | Seed | The instant it happened. A seeding records nothing else: the document is written only when a seed succeeds, so its existence is the whole fact. |
 
@@ -165,7 +168,8 @@ operation is paired with a live db context lock lease. An operation left open by
 therefore keeps the controls enabled, which matters because starting any operation is what closes
 those orphaned ones (as *cancelled* or *failed*, per [[Migrations]]) — of every kind, since a claim
 only succeeds when nobody live holds the lock. Cancelled operations get their own badge in the
-history, with their closing instant; one stored without it is marked *cancelled before executing*.
+history, with their closing instant: *aborted* on a request, or *cancelled* when they never executed;
+one stored without the instant is marked *cancelled before executing*.
 
 ## Model schemas: what still needs a migration
 

@@ -172,6 +172,24 @@ migration would fail on those documents.
 Each start claims the db context lock for a `lockLeaseDuration`, defaulted to
 `ResourceLock.DefaultLeaseDuration` (10 minutes); choosing it is covered on [[Db context lock]].
 
+### Aborting a migration
+
+An open migration can be aborted, from the dashboard or programmatically:
+
+```csharp
+var requested = await db.TryAbortMigrationAsync(op.Id);   // false when not open, or already asked
+```
+
+The request is stored on the operation (`AbortRequestedDateTime`), so it reaches the execution
+whatever instance runs it: the execution re-reads it every few seconds and stops at its next safe
+point — between one document and the next of a scan, between one repository and the next of an index
+step. The operation then closes *cancelled*, with the logs of what it did until the stop, and the
+[db context lock](Db-context-lock) releases only when the steps have actually stopped. A request on an
+operation still queued closes it without running anything. Nothing is rolled back: the documents
+already rewritten stay rewritten, and an index build already sent to the server completes there.
+`TryAbortReferencesRepairAsync` does the same for a [references repair](Admin-dashboard). A migration
+run by a seeding belongs to it, and doesn't observe the request.
+
 Each `DocumentMigration.MigrateAsync` accepts a progress callback (`callbackEveryTotDocuments`,
 `callbackAsync`), a `dryRun` and a `stopAtFirstError` flag, an `evictEveryTotDocuments` interval, and
 returns a `MigrationResult`: `IsSucceeded`, `MigratedDocuments` (the documents processed without errors),
@@ -204,11 +222,14 @@ An exception is thrown only when the caller asked for errors (`throwOnErrors: tr
 A failed operation records why on `FailureReason`, one line per failed step: the step and its
 repository, then the type and message of the exception that failed it — for a documents migration,
 the exception aborting the scan, or the count of its failing documents when the scan completed. The
-steps are independent: a failed one reports, and the following ones run.
+steps are independent: a failed one reports, and the following ones run. A cancellation stops them
+instead — an abort, or a lost lease: the step it reaches closes *Interrupted*, and the following ones
+never start.
 
 An operation keeps **one document migration log per collection**: the periodic progress replaces it,
 carrying the running count of migrated documents, and the ended log replaces it in turn with the
-outcome and the failing documents. The index steps add two entries per repository each. So the
+outcome and the failing documents. Each index step keeps one entry per repository, closed with the
+step outcome. So the
 operation document stays bounded whatever the size of the collections it migrates, and its final
 status write always fits the document size limit MongoDB imposes.
 
@@ -228,7 +249,7 @@ job completes instead of failing on the denied start.
 | *Running* | Executing. |
 | *Completed* | Every step succeeded. |
 | *Failed* | A step failed — a failing document included — the lock lease was lost, the job was re-executed after the worker running it died, or the operation was still *running* when a later start closed it as orphaned by a dead instance. `FailureReason` says which; the orphan sweep names the start that ran it. |
-| *Cancelled* | Never executed: its task couldn't resume the [db context lock](Db-context-lock) claim of the start — released, or taken over by another owner — or it was still *new* when a later start closed it as orphaned. |
+| *Cancelled* | Aborted on request (`AbortRequestedDateTime` says when it was asked), or never executed: its task couldn't resume the [db context lock](Db-context-lock) claim of the start — released, or taken over by another owner — or it was still *new* when a later start closed it as orphaned. |
 
 `CompletedDateTime` is the closing instant of every terminal status. A *cancelled* operation records
 no reason.
