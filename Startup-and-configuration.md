@@ -76,9 +76,10 @@ builder.Services.AddHangfire(config =>
 builder.Services.AddHangfireServer();
 ```
 
-`config.UseScrinium()` registers the filter that opens a Scrinium execution context for each Hangfire
-job and disposes it when the job completes. See [[Background tasks]] to implement a custom
-`ITaskRunner`.
+`config.UseScrinium()` registers the filter that opens a Scrinium execution context for each
+performance of a Hangfire job and disposes it when that performance ends; a second performance of
+the same job, in the same process or in another, gets a context of its own. See [[Background tasks]]
+to implement a custom `ITaskRunner`.
 
 ## Registering database contexts
 
