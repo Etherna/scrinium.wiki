@@ -75,10 +75,10 @@ builder.Services.AddScriniumWithHangfire(
 builder.Services.AddHangfireServer(o => o.Queues = ["scrinium-maintenance", "default"]);
 ```
 
-Each Hangfire job runs in its own DI scope (a fresh [DbContext](DbContext-and-engine)) — provided by
-Hangfire's ASP.NET Core integration — and gets its own async-local
-[execution context](Execution-contexts) from the filter `AddScriniumWithHangfire` registers — nothing
-to wire yourself.
+Each performance of a Hangfire job runs in its own DI scope (a fresh
+[DbContext](DbContext-and-engine)) — provided by Hangfire's ASP.NET Core integration — and gets its
+own async-local [execution context](Execution-contexts) from the filter `AddScriniumWithHangfire`
+registers — nothing to wire yourself.
 
 ## A custom task runner
 
